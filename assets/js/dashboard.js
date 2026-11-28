@@ -344,6 +344,7 @@ async function loadDashboard(user, opts = {}) {
   const demoQuery = user.email === 'demo@callmagnet.com.au'
     ? sb.from('clients').select('*').eq('email', user.email).eq('demo_active', true).limit(1)
     : sb.from('clients').select('*').eq('email', user.email).limit(1);
+  console.log('[CM-DEBUG] login email:', JSON.stringify(user.email));
   console.time('client-fetch');
   let clients, error;
   try {
