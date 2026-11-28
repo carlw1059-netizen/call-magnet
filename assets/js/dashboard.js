@@ -341,9 +341,10 @@ async function loadDashboard(user, opts = {}) {
     setTimeout(maybeShowInstallBanner, 1500);
     return true;
   }
+  const CLIENT_COLS = 'id,email,business_name,vertical,owner_phone,twilio_number,twilio_number_2,middle_man_slug,middle_man_enabled,account_status,demo_active,must_change_password,sms_template,sms_template_mm_on,sms_template_2,link_url,link_url_2,link_label,link_label_2,booking_url,terms_accepted,terms_accepted_at,stripe_customer_id,stripe_subscription_id,stripe_subscription_status,setup_fee_paid,is_test_account,forwarded_from,created_at';
   const demoQuery = user.email === 'demo@callmagnet.com.au'
-    ? sb.from('clients').select('*').eq('email', user.email).eq('demo_active', true).limit(1)
-    : sb.from('clients').select('*').eq('email', user.email).limit(1);
+    ? sb.from('clients').select(CLIENT_COLS).eq('email', user.email).eq('demo_active', true).limit(1)
+    : sb.from('clients').select(CLIENT_COLS).eq('email', user.email).limit(1);
   console.time('client-fetch');
   let clients, error;
   try {
