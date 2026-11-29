@@ -3,7 +3,7 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 // CACHE_VERSION must be bumped on every significant visual or functional change.
 // Format: callmagnet-v[N]-[short-description]
 // Last bumped: 01 Nov 2026 — fix stored XSS in mmRow, bump cache to v75
-const CACHE_VERSION = 'callmagnet-v78-remove-old-push';
+const CACHE_VERSION = 'callmagnet-v79-remove-old-click';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const HTML_CACHE = `${CACHE_VERSION}-html`;
 
@@ -84,18 +84,4 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Everything else: network-only
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url.startsWith('https://app.callmagnet.com.au') && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      return clients.openWindow('https://app.callmagnet.com.au');
-    })
-  );
 });
