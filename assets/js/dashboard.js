@@ -1888,13 +1888,6 @@ function _escMgr(s) {
   });
 }
 
-function urlBase64ToUint8Array(base64String) {
-  const padding = '='.repeat((4 - base64String.length % 4) % 4);
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-  return Uint8Array.from([...atob(base64)].map(c => c.charCodeAt(0)));
-}
-
-
 document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible' && typeof currentClient !== 'undefined' && currentClient?.id) {
     if (typeof OneSignal !== 'undefined') OneSignal.login(currentClient.id);
