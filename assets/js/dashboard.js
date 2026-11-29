@@ -369,6 +369,7 @@ async function loadDashboard(user, opts = {}) {
   }
   console.timeEnd('client-fetch');
 
+  console.log('[CM-DEBUG] query result:', JSON.stringify({ error, clientCount: clients ? clients.length : 'null' }));
   if (error || !clients || clients.length === 0) {
     document.getElementById('errorMsg').textContent = 'No client record found. Contact hello@callmagnet.com.au';
     document.getElementById('errorMsg').style.display = 'block';
