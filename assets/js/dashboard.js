@@ -395,9 +395,7 @@ async function loadDashboard(user, opts = {}) {
     return false;
   }
 
-  if (typeof OneSignal !== 'undefined' && currentClient?.id) {
-    OneSignal.login(currentClient.id);
-  }
+  cmOneSignalLogin(false);
 
   if (!opts.skipScreenSwap) {
     document.getElementById('loginScreen').style.display = 'none';
@@ -1148,25 +1146,109 @@ function isMobileDevice() {
   return window.matchMedia('(max-width: 768px)').matches;
 }
 
+// ── Push: OneSignal login + Progressier-style permission popup ──
+function cmOneSignalLogin(allowAuthFallback) {
+  try {
+    var OS = window._cmOS;
+    if (!OS) return;
+    var id = (typeof currentClient !== 'undefined' && currentClient && currentClient.id) ? currentClient.id : null;
+    if (id) { OS.login(id); return; }
+    if (allowAuthFallback && typeof sb !== 'undefined' && sb && sb.auth) {
+      sb.auth.getUser().then(function (r) {
+        var uid = (r && r.data && r.data.user) ? r.data.user.id : null;
+        if (uid) OS.login(uid);
+      }).catch(function () {});
+    }
+  } catch (e) { console.warn('[push] login failed', e); }
+}
+
+function cmMarkAskedIfAnswered() {
+  try {
+    if (typeof Notification !== 'undefined' &&
+        (Notification.permission === 'granted' || Notification.permission === 'denied')) {
+      localStorage.setItem('cm_push_asked', '1');
+    }
+  } catch (e) {}
+}
+
+function cmIsInstalledApp() {
+  return window.navigator.standalone === true ||
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches;
+}
+
+// optIn() MUST be the first call so iPhone counts it as the user's tap.
+function cmRequestPush(OS) {
+  var p;
+  try { p = OS.User.PushSubscription.optIn(); }
+  catch (e) { console.warn('[push] optIn threw', e); return Promise.resolve(); }
+  return Promise.resolve(p).then(function () {
+    cmMarkAskedIfAnswered();
+    cmOneSignalLogin(true);
+  }).catch(function (err) { console.warn('[push] optIn failed', err); });
+}
+
+function cmMaybeShowPushPopup() {
+  try {
+    var OS = window._cmOS;
+    if (!OS || !OS.Notifications || !OS.User || !OS.User.PushSubscription) return;
+    if (!cmIsInstalledApp()) return;
+    if (typeof Notification === 'undefined') return;
+    if (Notification.permission !== 'default') return;
+    if (OS.User.PushSubscription.optedIn) return;
+    if (typeof OS.Notifications.isPushSupported === 'function' && !OS.Notifications.isPushSupported()) return;
+    try { if (localStorage.getItem('cm_push_asked') === '1') return; } catch (e) {}
+    if (document.getElementById('cmPushPopup')) return;
+
+    var overlay = document.createElement('div');
+    overlay.id = 'cmPushPopup';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:99998;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#0E1419;color:#fff;border-radius:16px;padding:24px;max-width:340px;width:100%;box-sizing:border-box;text-align:center;font-family:inherit';
+    var h = document.createElement('div');
+    h.textContent = 'Allow notifications';
+    h.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:10px';
+    var t = document.createElement('div');
+    t.textContent = 'Get an alert the moment a customer taps your link, so you never miss a booking.';
+    t.style.cssText = 'font-size:15px;line-height:1.4;margin-bottom:20px;color:#d1d5db';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Allow notifications';
+    btn.style.cssText = 'display:block;width:100%;background:#10b981;color:#fff;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:600;cursor:pointer';
+    var later = document.createElement('button');
+    later.type = 'button';
+    later.textContent = 'Not now';
+    later.style.cssText = 'display:block;width:100%;background:none;border:0;color:#9ca3af;font-size:14px;margin-top:12px;padding:8px;cursor:pointer';
+
+    btn.addEventListener('click', function () {
+      cmRequestPush(OS);
+      overlay.remove();
+    });
+    later.addEventListener('click', function () { overlay.remove(); });
+
+    card.appendChild(h);
+    card.appendChild(t);
+    card.appendChild(btn);
+    card.appendChild(later);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  } catch (e) { console.warn('[push] popup failed', e); }
+}
+
+window.addEventListener('cm-onesignal-ready', function () {
+  cmOneSignalLogin(false);
+  cmMaybeShowPushPopup();
+});
+if (window._cmOS) { cmOneSignalLogin(false); cmMaybeShowPushPopup(); }
+
 function requestNotifyPermission() {
   var btn = document.getElementById('notifyBtn');
   if (btn) btn.style.display = 'none';
-  if (typeof Notification === 'undefined') { return; }
-  var p;
-  try { p = Notification.requestPermission(); } catch (e) { return; }
-  Promise.resolve(p).then(function (res) {
-    if (res === 'granted' && typeof OneSignal !== 'undefined' && OneSignal.User && OneSignal.User.PushSubscription) {
-      Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function () {
-        var pushId = (currentClient && currentClient.id) ? currentClient.id : null;
-        if (pushId) {
-          OneSignal.login(pushId);
-        } else {
-          try { sb.auth.getUser().then(function (r) { var id = (r && r.data && r.data.user) ? r.data.user.id : null; if (id) OneSignal.login(id); }).catch(function(){}); } catch (e) {}
-        }
-      }).catch(function () {});
-    }
+  var OS = window._cmOS;
+  if (!OS || !OS.User || !OS.User.PushSubscription) return;
+  cmRequestPush(OS).then(function () {
     try { maybeShowInstallBanner(); } catch (e) {}
-  }).catch(function () {});
+  });
 }
 
 function installSnoozed() {
@@ -1897,6 +1979,6 @@ function _escMgr(s) {
 
 document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible' && typeof currentClient !== 'undefined' && currentClient?.id) {
-    if (typeof OneSignal !== 'undefined') OneSignal.login(currentClient.id);
+    cmOneSignalLogin(false);
   }
 });
