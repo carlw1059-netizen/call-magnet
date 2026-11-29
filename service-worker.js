@@ -3,7 +3,7 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 // CACHE_VERSION must be bumped on every significant visual or functional change.
 // Format: callmagnet-v[N]-[short-description]
 // Last bumped: 01 Nov 2026 — fix stored XSS in mmRow, bump cache to v75
-const CACHE_VERSION = 'callmagnet-v79-remove-old-click';
+const CACHE_VERSION = 'callmagnet-v80-same-origin-only';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const HTML_CACHE = `${CACHE_VERSION}-html`;
 
@@ -38,6 +38,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  // Only handle this site's own files. Never touch OneSignal, Supabase, fonts or any other site.
+  if (url.origin !== self.location.origin) return;
+
+  // Always go to the network for these, never cache them.
+  if (url.pathname === '/version.json' || url.pathname === '/service-worker.js') return;
 
   // Caller pages (/b/<slug>) must never be touched by the service worker —
   // they are public, per-restaurant, and must never fall back to the PWA root.
