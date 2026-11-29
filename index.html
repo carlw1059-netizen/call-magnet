@@ -105,31 +105,25 @@
   var BUILD='20261128a';
   var STORED_KEY='cm_build';
   if(localStorage.getItem(STORED_KEY)===BUILD)return;
-  fetch('/version.json?t='+Date.now())
+  if(sessionStorage.getItem('cm_reloaded')==='1')return;
+  fetch('/version.json?t='+Date.now(),{cache:'no-store'})
     .then(function(r){return r.json();})
     .then(function(d){
-      if(d.build===BUILD){
-        localStorage.setItem(STORED_KEY,BUILD);
-        return;
-      }
-      // stale — wipe and reload once
       localStorage.setItem(STORED_KEY,BUILD);
+      if(d.build===BUILD)return;
+      sessionStorage.setItem('cm_reloaded','1');
+      var tasks=[];
       if('serviceWorker' in navigator){
-        navigator.serviceWorker.getRegistrations().then(function(regs){
-          var ps=regs.map(function(r){return r.unregister();});
-          return Promise.all(ps);
-        }).then(function(){
-          return caches.keys();
-        }).then(function(keys){
-          return Promise.all(keys.map(function(k){return caches.delete(k);}));
-        }).then(function(){
-          location.reload(true);
-        }).catch(function(){
-          location.reload(true);
-        });
-      } else {
-        location.reload(true);
+        tasks.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+          return Promise.all(regs.map(function(r){return r.update().catch(function(){});}));
+        }));
       }
+      if(window.caches){
+        tasks.push(caches.keys().then(function(keys){
+          return Promise.all(keys.map(function(k){return caches.delete(k);}));
+        }));
+      }
+      Promise.all(tasks).then(function(){location.reload();},function(){location.reload();});
     })
     .catch(function(){});
 })();
