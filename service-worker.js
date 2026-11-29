@@ -3,7 +3,7 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 // CACHE_VERSION must be bumped on every significant visual or functional change.
 // Format: callmagnet-v[N]-[short-description]
 // Last bumped: 01 Nov 2026 — fix stored XSS in mmRow, bump cache to v75
-const CACHE_VERSION = 'callmagnet-v77-onesignal';
+const CACHE_VERSION = 'callmagnet-v78-remove-old-push';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const HTML_CACHE = `${CACHE_VERSION}-html`;
 
@@ -84,32 +84,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Everything else: network-only
-});
-
-self.addEventListener('push', (event) => {
-  let data = { title: 'CallMagnet', body: 'New notification' };
-  try { data = event.data.json(); } catch (_) {}
-
-  var debugUrl = 'https://iskvvnhacqdxybpmwuni.supabase.co/rest/v1/vapid_debug_log';
-  var debugKey = '%%SUPABASE_ANON_KEY%%';
-  fetch(debugUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'apikey': debugKey, 'Authorization': 'Bearer ' + debugKey, 'Prefer': 'return=minimal' },
-    body: JSON.stringify({ step: 'sw-push-received', detail: JSON.stringify({ source: data.source, title: data.title }).substring(0, 200) })
-  }).catch(function() {});
-
-  if (data.source === 'callmagnet-vapid') {
-    event.stopImmediatePropagation();
-  }
-
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'CallMagnet', {
-      body:  data.body || 'New notification',
-      icon:  '/android-chrome-192x192.png',
-      badge: '/favicon-32x32.png',
-      data:  { url: data.url || 'https://app.callmagnet.com.au' },
-    })
-  );
 });
 
 self.addEventListener('notificationclick', (event) => {
