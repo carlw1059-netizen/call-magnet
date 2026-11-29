@@ -97,6 +97,8 @@
       serviceWorkerPath: "service-worker.js",
       serviceWorkerParam: { scope: "/" },
     });
+    window._cmOS = OneSignal;
+    window.dispatchEvent(new Event('cm-onesignal-ready'));
   });
 </script>
 
