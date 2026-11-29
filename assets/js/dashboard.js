@@ -1097,11 +1097,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Register service worker for offline support and instant reopens
+  // OneSignal registers /service-worker.js itself (with its own query string).
+  // Remove any other leftover service workers (old /assets/js/sw.js, old Progressier).
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).catch((err) => {
-      console.warn('Service worker registration failed:', err);
-    });
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      regs.forEach(function (r) {
+        var w = r.active || r.waiting || r.installing;
+        if (!w) return;
+        var path = '';
+        try { path = new URL(w.scriptURL).pathname; } catch (e) {}
+        if (path !== '/service-worker.js') r.unregister().catch(function () {});
+      });
+    }).catch(function () {});
   }
 });
 
