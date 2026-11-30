@@ -1,26 +1,19 @@
-// send-test-notification: sends a fake missed-call push notification to the
-// authenticated admin's registered device(s) via Progressier. Used for demo
-// screenshots and testing the notification pipeline without a real missed call.
-//
-// Auth: verify_jwt = true (Supabase gateway validates the JWT before this
-// function runs). We additionally enforce app_metadata.is_admin === true by
-// decoding the JWT payload — no extra network hop required.
-//
-// Request body (application/json):
-//   client_id  string  optional — Progressier subscriber ID to notify.
-//                      Falls back to looking up the admin's own client row
-//                      by email if omitted or null.
-//
-// Progressier push:
-//   title:  'CallMagnet — Test Alert'
-//   body:   '📱 Test — missed call from 0412 000 000. SMS sent to caller.'
-//   url:    'https://app.callmagnet.com.au'
+// send-test-notification: sends a test push via OneSignal to the admin's phone(s).
+// Called by the "Send test notification" buttons (dashboard, admin menu, onboarding).
+// Auth: deployed with verify_jwt = false (so CORS preflight works). The caller's
+// token is verified here by asking Supabase Auth who it belongs to. Only the admin
+// email may use this function.
+// Targets (OneSignal external_id): the client_id passed in the body (or the admin's
+// own client row, or the test account), PLUS the admin's own auth user id, so it
+// reaches the admin's phone whichever way that phone is linked.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const PROGRESSIER_API_KEY = Deno.env.get("PROGRESSIER_API_KEY");
+const ONESIGNAL_APP_ID = Deno.env.get("ONESIGNAL_APP_ID");
+const ONESIGNAL_REST_API_KEY = Deno.env.get("ONESIGNAL_REST_API_KEY");
 const ADMIN_EMAIL = "car312@hotmail.com";
 
 const PUSH_TITLE = "CallMagnet — Test Alert";
@@ -28,177 +21,149 @@ const PUSH_BODY =
 	"📱 Test — missed call from 0412 000 000. SMS sent to caller.";
 const PUSH_URL = "https://app.callmagnet.com.au";
 
+const corsHeaders = {
+	"Access-Control-Allow-Origin": "*",
+	"Access-Control-Allow-Headers":
+		"authorization, x-client-info, apikey, content-type",
+	"Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 Deno.serve(async (req) => {
-	if (req.method === "OPTIONS") {
-		return new Response("ok", {
-			headers: {
-				"Access-Control-Allow-Origin": "*",
-				"Access-Control-Allow-Headers":
-					"authorization, x-client-info, apikey, content-type",
-			},
-		});
-	}
+	if (req.method === "OPTIONS")
+		return new Response("ok", { headers: corsHeaders });
 
 	if (new URL(req.url).searchParams.get("warmup") === "1") {
-		return new Response(JSON.stringify({ warmup: "ok" }), {
-			status: 200,
-			headers: { "Content-Type": "application/json" },
-		});
+		return json(200, { warmup: "ok" });
 	}
-
-	if (req.method !== "POST") {
-		return json(405, { error: "method_not_allowed" });
-	}
+	if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
 	try {
-		// ── Decode JWT payload (gateway already verified the signature) ──────────
-		const authHeader = req.headers.get("Authorization") ?? "";
-		const token = authHeader.replace(/^Bearer\s+/i, "");
-		const parts = token.split(".");
-		if (parts.length !== 3) {
-			return json(401, {
-				error: "unauthorized",
-				detail: "invalid token format",
-			});
-		}
+		// ── Verify the caller's token with Supabase Auth ─────────────────────────
+		const token = (req.headers.get("Authorization") ?? "").replace(
+			/^Bearer\s+/i,
+			"",
+		);
+		if (!token)
+			return json(401, { error: "unauthorized", detail: "missing token" });
 
-		let claims: Record<string, unknown>;
-		try {
-			const padded = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-			const jsonStr = atob(
-				padded.padEnd(padded.length + ((4 - (padded.length % 4)) % 4), "="),
-			);
-			claims = JSON.parse(jsonStr);
-		} catch {
-			return json(401, {
-				error: "unauthorized",
-				detail: "could not decode token",
-			});
-		}
-
-		// ── Require is_admin === true ─────────────────────────────────────────────
-		const appMeta = claims.app_metadata as Record<string, unknown> | undefined;
-		if (appMeta?.is_admin !== true) {
+		const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+			headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
+		});
+		if (!userRes.ok)
+			return json(401, { error: "unauthorized", detail: "invalid token" });
+		const user = (await userRes.json()) as { id?: string; email?: string };
+		const userEmail = (user.email ?? "").trim().toLowerCase();
+		if (userEmail !== ADMIN_EMAIL) {
 			return json(403, { error: "forbidden", detail: "admin access required" });
 		}
-		const adminEmail =
-			typeof claims.email === "string" ? claims.email.trim() : "";
-		if (adminEmail.toLowerCase() !== ADMIN_EMAIL) {
-			return json(403, { error: "forbidden", detail: "admin email mismatch" });
-		}
+		const adminUserId = typeof user.id === "string" ? user.id : null;
 
-		// ── Resolve Progressier subscriber ID ────────────────────────────────────
-		// Prefer client_id from the request body; fall back to admin's own client row.
-		let recipientId: string | null = null;
-
+		// ── Work out which client id to target ───────────────────────────────────
 		const body = (await req.json().catch(() => ({}))) as Record<
 			string,
 			unknown
 		>;
-		if (typeof body.client_id === "string" && body.client_id.trim()) {
-			recipientId = body.client_id.trim();
-		}
+		let clientId: string | null =
+			typeof body.client_id === "string" && body.client_id.trim()
+				? body.client_id.trim()
+				: null;
 
-		if (!recipientId && adminEmail) {
-			// Look up client row by admin email (works if admin also has a client account)
-			const lookupRes = await fetch(
-				`${SUPABASE_URL}/rest/v1/clients?email=eq.${encodeURIComponent(adminEmail)}&select=id&limit=1`,
-				{
-					headers: {
-						apikey: SUPABASE_SERVICE_ROLE_KEY,
-						Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-					},
-				},
+		const restHeaders = {
+			apikey: SUPABASE_SERVICE_ROLE_KEY,
+			Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+		};
+
+		if (!clientId) {
+			const r = await fetch(
+				`${SUPABASE_URL}/rest/v1/clients?email=eq.${encodeURIComponent(ADMIN_EMAIL)}&select=id&limit=1`,
+				{ headers: restHeaders },
 			);
-			if (lookupRes.ok) {
-				const rows = (await lookupRes.json()) as { id: string }[];
-				if (rows.length > 0) recipientId = rows[0].id;
+			if (r.ok) {
+				const rows = (await r.json()) as { id: string }[];
+				if (rows.length > 0) clientId = rows[0].id;
 			}
 		}
-
-		if (!recipientId) {
-			// Final fallback: the test account is Carl's demo account — his device is
-			// registered in Progressier under that client's id. Use it as the push target.
-			console.log(
-				"send-test-notification: no client row for admin email, falling back to test account",
-			);
-			const testRes = await fetch(
+		if (!clientId) {
+			const r = await fetch(
 				`${SUPABASE_URL}/rest/v1/clients?is_test_account=eq.true&select=id&limit=1`,
-				{
-					headers: {
-						apikey: SUPABASE_SERVICE_ROLE_KEY,
-						Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-					},
-				},
+				{ headers: restHeaders },
 			);
-			if (testRes.ok) {
-				const testRows = (await testRes.json()) as { id: string }[];
-				if (testRows.length > 0) recipientId = testRows[0].id;
+			if (r.ok) {
+				const rows = (await r.json()) as { id: string }[];
+				if (rows.length > 0) clientId = rows[0].id;
 			}
 		}
 
-		if (!recipientId) {
+		const externalIds = [clientId, adminUserId].filter(
+			(v, i, a): v is string =>
+				typeof v === "string" && v.length > 0 && a.indexOf(v) === i,
+		);
+		if (externalIds.length === 0) {
 			return json(422, {
 				error: "no_recipient",
-				detail:
-					"Could not find a Progressier recipient. Pass client_id in the request body, or ensure a test account exists.",
+				detail: "No client id or admin user id to send to.",
 			});
 		}
 
-		// ── Send Progressier push ─────────────────────────────────────────────────
-		if (!PROGRESSIER_API_KEY) {
-			console.error(
-				"send-test-notification: PROGRESSIER_API_KEY not configured in Vault",
-			);
+		// ── Send via OneSignal ───────────────────────────────────────────────────
+		if (!ONESIGNAL_APP_ID || !ONESIGNAL_REST_API_KEY) {
 			return json(500, {
 				error: "config_error",
-				detail: "PROGRESSIER_API_KEY not set",
+				detail: "OneSignal keys not set",
 			});
 		}
-
-		const progRes = await fetch(
-			"https://progressier.app/9kXZoGF2Dlfeqec880My/send",
-			{
-				method: "POST",
-				headers: {
-					Authorization: `Bearer ${PROGRESSIER_API_KEY}`,
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({
-					recipients: { id: recipientId },
-					title: PUSH_TITLE,
-					body: PUSH_BODY,
-					url: PUSH_URL,
-				}),
+		const res = await fetch("https://api.onesignal.com/notifications", {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Key ${ONESIGNAL_REST_API_KEY}`,
 			},
-		);
-
-		if (!progRes.ok) {
-			const errText = await progRes.text();
+			body: JSON.stringify({
+				app_id: ONESIGNAL_APP_ID,
+				include_aliases: { external_id: externalIds },
+				target_channel: "push",
+				headings: { en: PUSH_TITLE },
+				contents: { en: PUSH_BODY },
+				url: PUSH_URL,
+			}),
+		});
+		const responseText = await res.text();
+		if (!res.ok) {
 			console.error(
-				`send-test-notification: progressier error ${progRes.status}: ${errText}`,
+				`send-test-notification: OneSignal ${res.status}: ${responseText}`,
 			);
 			return json(502, {
-				error: "progressier_error",
-				detail: errText,
-				status: progRes.status,
+				error: "onesignal_error",
+				status: res.status,
+				detail: responseText,
 			});
 		}
-
 		console.log(
-			`send-test-notification: test push sent to recipient=${recipientId} by admin=${adminEmail}`,
+			`send-test-notification: sent to ${externalIds.join(", ")} — ${responseText}`,
 		);
-		return json(200, { ok: true, recipient_id: recipientId });
+		return json(200, {
+			ok: true,
+			external_ids: externalIds,
+			onesignal: safeJson(responseText),
+		});
 	} catch (err) {
-		const errMsg = err instanceof Error ? err.message : String(err);
-		console.error(`send-test-notification fatal: ${errMsg}`);
-		return json(500, { error: "internal_error", detail: errMsg });
+		const msg = err instanceof Error ? err.message : String(err);
+		console.error(`send-test-notification fatal: ${msg}`);
+		return json(500, { error: "internal_error", detail: msg });
 	}
 });
+
+function safeJson(t: string): unknown {
+	try {
+		return JSON.parse(t);
+	} catch {
+		return t;
+	}
+}
 
 function json(status: number, body: unknown): Response {
 	return new Response(JSON.stringify(body), {
 		status,
-		headers: { "Content-Type": "application/json" },
+		headers: { ...corsHeaders, "Content-Type": "application/json" },
 	});
 }
