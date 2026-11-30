@@ -377,6 +377,25 @@ Deno.serve(async (req) => {
 					console.log(
 						`send-missed-call-sms: SMS suppressed — to=${to} is ${lineType}`,
 					);
+					if (smsEventId) {
+						fetch(
+							`${SUPABASE_URL}/rest/v1/sms_events?id=eq.${encodeURIComponent(smsEventId)}`,
+							{
+								method: "PATCH",
+								headers: {
+									apikey: SUPABASE_SERVICE_ROLE_KEY,
+									Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+									"Content-Type": "application/json",
+									Prefer: "return=minimal",
+								},
+								body: JSON.stringify({ line_type: lineType }),
+							},
+						).catch((e) =>
+							console.warn(
+								`send-missed-call-sms: landline patch failed (non-fatal): ${e}`,
+							),
+						);
+					}
 					return json(200, { ok: true, suppressed: true, reason: "landline" });
 				}
 			} else {
