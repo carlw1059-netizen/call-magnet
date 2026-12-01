@@ -163,6 +163,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	let notifyTitle: string | null = null;
 	let notifyMessage: string | null = null;
 	let pushNotify = true;
+	let notifyStaffIds: unknown = [];
 
 	try {
 		const btns: Array<Record<string, unknown>> = Array.isArray(
@@ -180,6 +181,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
 		if (match) {
 			if (match.push_notify === false) pushNotify = false;
+			notifyStaffIds = match.notify_staff_ids ?? [];
 			const hasUrl =
 				typeof match.url === "string" && (match.url as string).trim() !== "";
 			if (!hasUrl) {
@@ -236,6 +238,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 					customer_number: customerNumber ?? "unknown",
 					push_title: notifyTitle,
 					push_message: notifyMessage,
+					notify_staff_ids: notifyStaffIds,
 				},
 			}),
 		}).catch((err) => {
