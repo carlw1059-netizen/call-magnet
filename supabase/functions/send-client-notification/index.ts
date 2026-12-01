@@ -211,11 +211,27 @@ Deno.serve(async (req) => {
 					event,
 					client_id: clientId,
 				});
-			const staffId =
+			const notifyStaffIds: string[] =
+				Array.isArray(context.notify_staff_ids) &&
+				context.notify_staff_ids.length > 0
+					? context.notify_staff_ids.filter(
+							(id: unknown): id is string =>
+								typeof id === "string" && id.trim() !== "",
+						)
+					: [];
+
+			// Legacy single staff_id fallback
+			const legacyStaffId =
 				typeof context.staff_id === "string" && context.staff_id.trim()
 					? context.staff_id.trim()
 					: null;
-			const externalIds = staffId ? [staffId] : [clientId];
+
+			const externalIds =
+				notifyStaffIds.length > 0
+					? notifyStaffIds
+					: legacyStaffId
+						? [legacyStaffId]
+						: [clientId];
 			const result = await sendOneSignalPush({
 				externalUserIds: externalIds,
 				title: pushTitle,
