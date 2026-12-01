@@ -3,32 +3,32 @@
 // Creates a staff login (Supabase Auth) + public.staff row, then emails the
 // staff member a one-time link to set their password.
 //
-// Auth: X-Internal-Secret header (verify_jwt = false).
+// Auth: X-Internal-Secret header OR the admin login token (verify_jwt = false).
 // Request: POST application/json { client_id, name, email }
 // Response: 200 { ok: true, staff_id } | 400 | 401 | 500 { ok: false, error }
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, isSecretOrAdmin } from "../_shared/admin-or-secret.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const INTERNAL_SECRET = Deno.env.get("INTERNAL_SECRET");
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
 function json(status: number, body: unknown): Response {
 	return new Response(JSON.stringify(body), {
 		status,
-		headers: { "Content-Type": "application/json" },
+		headers: { ...corsHeaders, "Content-Type": "application/json" },
 	});
 }
 
 Deno.serve(async (req) => {
+	if (req.method === "OPTIONS")
+		return new Response("ok", { headers: corsHeaders });
 	if (req.method !== "POST")
 		return new Response("Method Not Allowed", { status: 405 });
-	if (
-		!INTERNAL_SECRET ||
-		req.headers.get("X-Internal-Secret") !== INTERNAL_SECRET
-	)
+	const supa = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+	if (!(await isSecretOrAdmin(req, supa)))
 		return json(401, { ok: false, error: "unauthorized" });
 
 	const body = (await req.json().catch(() => null)) as Record<
@@ -46,7 +46,6 @@ Deno.serve(async (req) => {
 			error: "client_id, name and a valid email are required",
 		});
 
-	const supa = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 	let newUserId: string | null = null;
 	let staffRowCreated = false;
 

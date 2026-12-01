@@ -369,7 +369,7 @@ async function loadClientForEdit(clientId) {
   _editClientSchedules = schedResult.data || [];
     const { data: staffRows } = await mmaSb
       .from('staff')
-      .select('id, name')
+      .select('id, name, email')
       .eq('client_id', clientId);
     window._cmStaff = staffRows || [];
     renderEditBody(result.data);
@@ -589,6 +589,18 @@ function renderEditBody(client) {
       '</div>' +
     '</div>';
 
+  // ── 6b. Staff
+  var staffSection =
+    '<div class="mma-section">' +
+      '<div class="mma-section-label">Staff</div>' +
+      '<div id="mmaStaffList">' + buildStaffListHtml() + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:12px;">' +
+        '<input id="mmaStaffName" type="text" placeholder="Name" class="mma-field-input" style="flex:1;min-width:0;" />' +
+        '<input id="mmaStaffEmail" type="text" placeholder="Email" class="mma-field-input" style="flex:1;min-width:0;" />' +
+        '<button type="button" id="mmaAddStaffBtn" class="mma-save-btn">Add Staff</button>' +
+      '</div>' +
+    '</div>';
+
   // ── 7. Social Media
   var SOCIAL_PLATFORMS = [
     { key: 'instagram',  label: 'Instagram',  placeholder: 'https://instagram.com/yourvenue' },
@@ -713,7 +725,7 @@ function renderEditBody(client) {
     : '';
   var formWrapStart = lockedDemo ? '<div style="opacity:0.6;pointer-events:none;">' : '';
   var formWrapEnd   = lockedDemo ? '</div>' : '';
-  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + btnsSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
+  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + btnsSection + staffSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
   document.getElementById('mmaLogoUploadBtn').addEventListener('click', uploadLogo);
@@ -804,6 +816,11 @@ function renderEditBody(client) {
   });
   document.getElementById('mmaSaveBtnsBtn').addEventListener('click', saveButtons);
   document.getElementById('mmaSaveNotifsBtn').addEventListener('click', saveNotifications);
+  document.getElementById('mmaAddStaffBtn').addEventListener('click', addStaff);
+  document.getElementById('mmaStaffList').addEventListener('click', function(e) {
+    var rm = e.target.closest('.mma-staff-remove');
+    if (rm) removeStaff(rm);
+  });
 
   // Social media section
   document.getElementById('mmaSocialToggleBtn').addEventListener('click', toggleSocial);
@@ -994,6 +1011,86 @@ function renderEditBody(client) {
   renderPreview();
 }
 
+// ─── Staff: chips, list, add, remove ──────────────────────────────────────────
+function buildNotifyChipsHtml(ids) {
+  return (window._cmStaff || []).map(function(s) {
+    var selected = ids.includes(s.id);
+    return '<div class="notify-chip" data-staff-id="' + _e(s.id) + '" style="cursor:pointer;padding:4px 10px;border-radius:20px;font-size:12px;border:1px solid #555;background:' + (selected ? '#10b981' : '#1e2a35') + ';color:#fff;">' + _e(s.name) + '</div>';
+  }).join('');
+}
+
+function buildStaffListHtml() {
+  var staff = window._cmStaff || [];
+  if (!staff.length) return '<div style="font-size:14px;color:#888;">No staff yet</div>';
+  return staff.map(function(s) {
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e5e7eb;">' +
+      '<div style="min-width:0;">' +
+        '<div style="font-size:15px;color:#000000;">' + _e(s.name) + '</div>' +
+        '<div style="font-size:12px;color:#555;">' + _e(s.email) + '</div>' +
+      '</div>' +
+      '<button type="button" class="mma-save-btn mma-staff-remove" data-staff-id="' + _e(s.id) + '" data-staff-name="' + _e(s.name) + '" style="background:#cc3333;">Remove</button>' +
+    '</div>';
+  }).join('');
+}
+
+// Re-fetch staff, then redraw the staff list and every button's chip row.
+async function refreshStaff() {
+  var res = await mmaSb.from('staff').select('id,name,email').eq('client_id', _editClientId);
+  if (res.error) { alert('Could not reload staff: ' + res.error.message); return; }
+  window._cmStaff = res.data || [];
+  var list = document.getElementById('mmaStaffList');
+  if (list) list.innerHTML = buildStaffListHtml();
+  var staffIds = window._cmStaff.map(function(s) { return s.id; });
+  document.querySelectorAll('#mmaBtnBuilder .mma-btn-notify-staff').forEach(function(input) {
+    // Drop removed staff so a button is never saved pointing at a deleted login
+    var ids = JSON.parse(input.value || '[]').filter(function(id) { return staffIds.includes(id); });
+    input.value = JSON.stringify(ids);
+    input.parentNode.querySelector('.notify-chips').innerHTML = buildNotifyChipsHtml(ids);
+  });
+}
+
+async function callStaffFn(fn, payload) {
+  var sess = (await mmaSb.auth.getSession()).data.session;
+  var res = await fetch(MMA_SUPABASE_URL + '/functions/v1/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.access_token },
+    body: JSON.stringify(payload)
+  });
+  var body = await res.json().catch(function() { return {}; });
+  if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
+}
+
+async function addStaff() {
+  var nameEl  = document.getElementById('mmaStaffName');
+  var emailEl = document.getElementById('mmaStaffEmail');
+  var btn     = document.getElementById('mmaAddStaffBtn');
+  var name    = nameEl.value.trim();
+  var email   = emailEl.value.trim();
+  if (!name || !email) { alert('Name and email are required.'); return; }
+  btn.disabled = true;
+  try {
+    await callStaffFn('create-staff-member', { client_id: _editClientId, name: name, email: email });
+    nameEl.value = '';
+    emailEl.value = '';
+  } catch (err) {
+    alert('Could not add staff member: ' + err.message + '.');
+  }
+  // Refresh either way — a failed invite email can still leave the staff member created
+  await refreshStaff();
+  btn.disabled = false;
+}
+
+async function removeStaff(btn) {
+  if (!confirm('Remove ' + btn.dataset.staffName + '? They will lose access immediately.')) return;
+  btn.disabled = true;
+  try {
+    await callStaffFn('delete-staff-member', { staff_id: btn.dataset.staffId });
+  } catch (err) {
+    alert('Could not remove staff member.');
+  }
+  await refreshStaff();
+}
+
 // ─── Button row HTML builder ──────────────────────────────────────────────────
 function buildBtnRowHtml(btn, idx) {
   return '<div class="mma-btn-row">' +
@@ -1034,10 +1131,7 @@ function buildBtnRowHtml(btn, idx) {
       '<div class="opt-row" style="margin-top:8px;">' +
         '<label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Notify who?</label>' +
         '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
-          (window._cmStaff || []).map(function(s) {
-            var selected = (btn.notify_staff_ids || []).includes(s.id);
-            return '<div class="notify-chip" data-staff-id="' + _e(s.id) + '" style="cursor:pointer;padding:4px 10px;border-radius:20px;font-size:12px;border:1px solid #555;background:' + (selected ? '#10b981' : '#1e2a35') + ';color:#fff;">' + _e(s.name) + '</div>';
-          }).join('') +
+          buildNotifyChipsHtml(btn.notify_staff_ids || []) +
         '</div>' +
         '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(btn.notify_staff_ids || [])) + '" />' +
       '</div>' +
