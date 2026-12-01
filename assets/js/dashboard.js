@@ -10,6 +10,7 @@ const REAL_ADMIN_EMAIL = 'car312@hotmail.com';
 
 let sb;
 let currentClient = null;
+let _staffMember = null; // { id, client_id, name } when a staff member is signed in
 let currentMode = 'week';
 let currentOffset = 0;
 let autoRefreshTimer = null;
@@ -200,6 +201,8 @@ async function handleLogout() {
   stopAutoRefresh();
   if (mmRefreshInterval !== null) { clearInterval(mmRefreshInterval); mmRefreshInterval = null; }
   currentClient = null;
+  _staffMember = null;
+  document.getElementById('dash').classList.remove('staff-view');
   try { localStorage.removeItem('cm_client_cache'); } catch (e) {}
   document.getElementById('dash').style.display = 'none';
   const loginScreen = document.getElementById('loginScreen');
@@ -328,6 +331,25 @@ async function crossFadeToDashboard(user, fromEl) {
   }
 }
 
+// Staff members have no clients row. Find their staff row, then the client they work for.
+// Returns the client record (and sets _staffMember), or null if this login is not staff.
+async function loadStaffClient(user) {
+  try {
+    const { data: staffRows } = await withTimeout(
+      sb.from('staff').select('id, client_id, name').eq('id', user.id).limit(1), 8000);
+    const staff = staffRows && staffRows[0];
+    if (!staff) return null;
+    const { data: rows } = await withTimeout(
+      sb.from('clients').select('*').eq('id', staff.client_id).limit(1), 8000);
+    if (!rows || !rows[0]) return null;
+    _staffMember = staff;
+    return rows[0];
+  } catch (e) {
+    console.warn('staff lookup failed', e);
+    return null;
+  }
+}
+
 async function loadDashboard(user, opts = {}) {
   if (user.email && user.email.toLowerCase() === REAL_ADMIN_EMAIL.toLowerCase()) {
     currentClient = null;
@@ -370,19 +392,32 @@ async function loadDashboard(user, opts = {}) {
   console.timeEnd('client-fetch');
 
   console.log('[CM-DEBUG] query result:', JSON.stringify({ error, clientCount: clients ? clients.length : 'null' }));
+  _staffMember = null;
   if (error || !clients || clients.length === 0) {
-    document.getElementById('errorMsg').textContent = 'No client record found. Contact hello@callmagnet.com.au';
-    document.getElementById('errorMsg').style.display = 'block';
-    const btn = document.getElementById('loginBtn');
-    btn.disabled = false;
-    btn.textContent = 'Sign in';
-    return false;
+    // Not an owner — check whether this login is a staff member
+    const staffClient = await loadStaffClient(user);
+    if (!staffClient) {
+      document.getElementById('errorMsg').innerHTML = 'Access denied. <button type="button" class="logout-btn" onclick="handleLogout()">Sign out</button>';
+      document.getElementById('errorMsg').style.display = 'block';
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+      return false;
+    }
+    clients = [staffClient];
   }
 
   currentClient = clients[0];
-  try { localStorage.setItem('cm_client_cache', JSON.stringify(clients[0])); } catch(e) {}
+  if (!_staffMember) {
+    try { localStorage.setItem('cm_client_cache', JSON.stringify(clients[0])); } catch(e) {}
+  }
 
-  if (currentClient.must_change_password) {
+  // Staff view: only Customer requests + Sign out (owner-only parts hidden in dashboard.css)
+  document.getElementById('dash').classList.toggle('staff-view', !!_staffMember);
+  const staffWelcomeEl = document.getElementById('staffWelcome');
+  if (staffWelcomeEl) staffWelcomeEl.textContent = _staffMember ? 'Welcome, ' + _staffMember.name : '';
+
+  if (currentClient.must_change_password && !_staffMember) {
     await sb.auth.resetPasswordForEmail(currentClient.email, {
       redirectTo: 'https://app.callmagnet.com.au/reset-password',
     });
@@ -402,7 +437,7 @@ async function loadDashboard(user, opts = {}) {
     document.getElementById('dash').style.display = 'block';
   }
 
-  if (!currentClient.terms_accepted) showTermsModal();
+  if (!currentClient.terms_accepted && !_staffMember) showTermsModal();
 
   if (currentClient.account_status === 'suspended' && !currentClient.is_test_account) {
     document.getElementById('suspensionBanner').classList.add('active');
@@ -1152,6 +1187,8 @@ function cmOneSignalLogin(allowAuthFallback) {
     var OS = window._cmOS;
     if (!OS) return;
     var id = (typeof currentClient !== 'undefined' && currentClient && currentClient.id) ? currentClient.id : null;
+    // Staff get pushes on their own id, not the client's
+    if (_staffMember && _staffMember.id) id = _staffMember.id;
     if (id) { OS.login(id); return; }
     if (allowAuthFallback && typeof sb !== 'undefined' && sb && sb.auth) {
       sb.auth.getUser().then(function (r) {

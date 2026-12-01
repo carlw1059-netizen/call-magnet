@@ -1215,3 +1215,20 @@ body.panel-open .main { pointer-events: none; }
   color: #fff;
 }
 
+
+/* ── Staff view: only Customer requests + Sign out. Class set by loadDashboard. ── */
+#staffWelcome { display: none; }
+.dash.staff-view #staffWelcome { display: block; }
+.dash.staff-view .hero,
+.dash.staff-view #hairdresserMetrics,
+.dash.staff-view #demoBanner,
+.dash.staff-view .log-booking-row,
+.dash.staff-view #heatmapSection,
+.dash.staff-view #refreshBtn,
+.dash.staff-view #periodNav,
+.dash.staff-view #toggleRow,
+.dash.staff-view #verticalToggle,
+.dash.staff-view #birthdayBanner,
+.dash.staff-view #suspensionBanner,
+.dash.staff-view #cancellationBanner,
+.dash.staff-view .main > .section-header { display: none !important; }
