@@ -1,0 +1,62 @@
+// delete-staff-member
+//
+// Removes a staff member: public.staff row + their Supabase Auth account.
+//
+// Auth: X-Internal-Secret header (verify_jwt = false).
+// Request: POST application/json { staff_id }
+// Response: 200 { ok: true } | 400 | 401 | 500 { ok: false, error }
+
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const INTERNAL_SECRET = Deno.env.get("INTERNAL_SECRET");
+
+function json(status: number, body: unknown): Response {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: { "Content-Type": "application/json" },
+	});
+}
+
+Deno.serve(async (req) => {
+	if (req.method !== "POST")
+		return new Response("Method Not Allowed", { status: 405 });
+	if (
+		!INTERNAL_SECRET ||
+		req.headers.get("X-Internal-Secret") !== INTERNAL_SECRET
+	)
+		return json(401, { ok: false, error: "unauthorized" });
+
+	const body = (await req.json().catch(() => null)) as Record<
+		string,
+		unknown
+	> | null;
+	const staffId =
+		typeof body?.staff_id === "string" ? body.staff_id.trim() : "";
+	if (!staffId) return json(400, { ok: false, error: "staff_id is required" });
+
+	try {
+		const supa = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+		// Only delete auth accounts that belong to a staff row — never a client or admin login.
+		const { data: deleted, error: delErr } = await supa
+			.from("staff")
+			.delete()
+			.eq("id", staffId)
+			.select("id");
+		if (delErr) throw new Error(delErr.message);
+		if (!deleted || deleted.length === 0)
+			throw new Error("staff member not found");
+
+		const { error: authErr } = await supa.auth.admin.deleteUser(staffId);
+		if (authErr) throw new Error(authErr.message);
+
+		return json(200, { ok: true });
+	} catch (e) {
+		const message = (e as Error)?.message ?? String(e);
+		console.error(`delete-staff-member: ${message}`);
+		return json(500, { ok: false, error: message });
+	}
+});

@@ -607,3 +607,11 @@ verify_jwt = false
 # stripe-payment-failed receives Stripe webhooks — no Supabase JWT.
 [functions.stripe-payment-failed]
 verify_jwt = false
+
+# create-staff-member is called server-side — X-Internal-Secret validated inside.
+[functions.create-staff-member]
+verify_jwt = false
+
+# delete-staff-member is called server-side — X-Internal-Secret validated inside.
+[functions.delete-staff-member]
+verify_jwt = false
