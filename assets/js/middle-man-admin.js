@@ -1028,7 +1028,7 @@ function notifyIdsOrOwner(ids) {
   return (Array.isArray(ids) && ids.length) ? ids : [_editClientId];
 }
 
-function buildNotifyChipsHtml(ids) {
+function buildNotifyChipsHtml(ids, fallbackId) {
   var people = notifyPeople();
   while (people.length < 4) {
     people.push({ id: null, name: '+ Staff', initials: '+' });
@@ -1037,14 +1037,15 @@ function buildNotifyChipsHtml(ids) {
     if (!p.id) {
       return '<div class="notify-chip-empty" role="button" tabindex="0" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;border:1px dashed #d1d5db;color:#9ca3af;cursor:pointer;user-select:none;">+ Staff</div>';
     }
-    var on = ids.includes(p.id);
-    var isOwner = p.id === _editClientId;
-    return '<div class="notify-chip" role="button" tabindex="0" data-staff-id="' + _e(p.id) + '" data-staff-name="' + _e(p.name) + '" data-staff-email="' + _e(p.email || '') + '" data-owner="' + (isOwner ? '1' : '0') + '" title="' + (isOwner ? 'Tap to select or deselect' : 'Tap to edit name or email') + '" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;user-select:none;' +
+    var on   = ids.includes(p.id);
+    var isFb = fallbackId && p.id === fallbackId;
+    return '<div class="notify-chip" role="button" tabindex="0" data-staff-id="' + _e(p.id) + '" data-staff-name="' + _e(p.name) + '" data-staff-email="' + _e(p.email || '') + '" title="Tap to edit name or email" style="position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;user-select:none;' +
         (on ? 'background:#10b981;border:1px solid #10b981;color:#fff;' : 'background:#fff;border:1px solid #d1d5db;color:#374151;') + '">' +
       '<span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;' +
         (on ? 'background:rgba(255,255,255,0.25);color:#fff;' : 'background:#e5e7eb;color:#374151;') + '">' + _e(p.initials) + '</span>' +
       '<span>' + _e(p.name) + '</span>' +
       (on ? '<span class="notify-chip-x" title="Remove from this button" style="margin-left:2px;padding:0 2px;">×</span>' : '') +
+      (isFb ? '<span title="Fallback for this button" style="position:absolute;top:-7px;right:-7px;width:17px;height:17px;border-radius:50%;background:#CC5500;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;line-height:1;">1</span>' : '') +
     '</div>';
   }).join('');
 }
@@ -1053,10 +1054,18 @@ function notifyCountText(ids) {
   return ids.length + ' of ' + notifyPeople().length + ' selected';
 }
 
-// Redraw one button's Notify Who panel for a new selection.
-function setNotifySelection(panel, ids) {
+function panelFallback(panel) {
+  var el = panel.querySelector('.mma-btn-fallback-staff');
+  return el ? el.value : '';
+}
+// Redraw one button's Notify Who panel. fallbackId undefined = keep current; '' = clear.
+function setNotifySelection(panel, ids, fallbackId) {
+  var fbEl = panel.querySelector('.mma-btn-fallback-staff');
+  var fb = (fallbackId === undefined) ? (fbEl ? fbEl.value : '') : (fallbackId || '');
+  if (!ids.includes(fb)) fb = '';
+  if (fbEl) fbEl.value = fb;
   panel.querySelector('.mma-btn-notify-staff').value = JSON.stringify(ids);
-  panel.querySelector('.notify-chips').innerHTML = buildNotifyChipsHtml(ids);
+  panel.querySelector('.notify-chips').innerHTML = buildNotifyChipsHtml(ids, fb);
   panel.querySelector('.mma-notify-count').textContent = notifyCountText(ids);
 }
 
@@ -1134,7 +1143,8 @@ async function removeStaff(btn) {
 // ─── Button row HTML builder ──────────────────────────────────────────────────
 function buildBtnRowHtml(btn, idx) {
   var pushOn    = btn.push_notify !== false;
-  var notifyIds = (Array.isArray(btn.notify_staff_ids) ? btn.notify_staff_ids : []).filter(function(x) { return x && x !== _editClientId; });
+  var notifyIds  = (Array.isArray(btn.notify_staff_ids) ? btn.notify_staff_ids : []).filter(function(x) { return x && x !== _editClientId; });
+  var fallbackId = (typeof btn.fallback_staff_id === 'string' && notifyIds.includes(btn.fallback_staff_id)) ? btn.fallback_staff_id : '';
   var inp = 'height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid #000000;border-radius:5px;font-size:14px;font-family:inherit;background:#fff;color:#111;min-width:0;outline:none;';
   var sel = 'height:30px;border-radius:6px;border:1px solid #ccc;font-size:12px;padding:0 4px;background:#fff;color:#000;cursor:pointer;';
   var ico = 'width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;';
@@ -1184,11 +1194,12 @@ function buildBtnRowHtml(btn, idx) {
         '<span class="mma-notify-count" style="font-size:11px;color:#6b7280;">' + notifyCountText(notifyIds) + '</span>' +
       '</div>' +
       '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
-        buildNotifyChipsHtml(notifyIds) +
+        buildNotifyChipsHtml(notifyIds, fallbackId) +
       '</div>' +
       '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4 · nobody selected = the owner gets the alert</div>' +
       '<div class="mma-chip-form" style="display:none;margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;"></div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
+      '<input type="hidden" class="mma-btn-fallback-staff" value="' + _e(fallbackId) + '" />' +
     '</div>' +
   '</div>';
 }
@@ -1219,19 +1230,27 @@ function toggleNotifyId(panel, id) {
   }
   setNotifySelection(panel, ids);
 }
+function fbToggleStyle(on) {
+  return 'width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:13px;font-weight:700;line-height:1;flex-shrink:0;' +
+    (on ? 'border:2px solid #CC5500;background:#CC5500;color:#fff;' : 'border:2px solid #d1d5db;background:#fff;color:#9ca3af;');
+}
 function openChipForm(panel, staff) {
   var inp = 'height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid #000000;border-radius:5px;font-size:14px;font-family:inherit;background:#fff;color:#111;min-width:0;outline:none;flex:1 1 140px;';
   var box = panel.querySelector('.mma-chip-form');
+  var isFb = !!(staff && staff.id && panelFallback(panel) === staff.id);
   box.dataset.staffId = staff ? staff.id : '';
   box.innerHTML =
-    '<div style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:#10b981;margin-bottom:8px;">' + (staff ? 'EDIT STAFF MEMBER' : 'ADD STAFF MEMBER') + '</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<span style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:#10b981;">' + (staff ? 'EDIT STAFF MEMBER' : 'ADD STAFF MEMBER') + '</span>' +
+      '<button type="button" class="mma-chip-fb-toggle" data-on="' + (isFb ? '1' : '0') + '" title="1 = fallback. If nobody else gets the alert for this button, this person does." style="' + fbToggleStyle(isFb) + '">1</button>' +
+    '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
       '<input type="text" class="mma-chip-name" placeholder="Name" value="' + _e(staff ? staff.name : '') + '" style="' + inp + '" />' +
       '<input type="email" class="mma-chip-email" placeholder="Email" value="' + _e(staff ? staff.email : '') + '" style="' + inp + '" />' +
       '<button type="button" class="mma-chip-save mma-save-btn" style="white-space:nowrap;">' + (staff ? 'Save' : '+ Add') + '</button>' +
       '<button type="button" class="mma-chip-cancel" style="border:none;background:none;cursor:pointer;color:#6b7280;font-size:13px;">Cancel</button>' +
     '</div>' +
-    '<div style="font-size:11px;color:#6b7280;margin-top:6px;">They get an email to set a password, then log in to receive this button\'s alerts.</div>';
+    '<div style="font-size:11px;color:#6b7280;margin-top:6px;">They get an email to set a password, then log in to receive this button\'s alerts. <b>1</b> in the corner = fallback for this button.</div>';
   box.style.display = 'block';
   box.querySelector('.mma-chip-name').focus();
 }
@@ -1240,6 +1259,7 @@ async function saveChipForm(panel) {
   var name    = box.querySelector('.mma-chip-name').value.trim();
   var email   = box.querySelector('.mma-chip-email').value.trim();
   var saveBtn = box.querySelector('.mma-chip-save');
+  var fbOn    = box.querySelector('.mma-chip-fb-toggle').dataset.on === '1';
   var staffId = box.dataset.staffId || '';
   if (!name || !email) { alert('Name and email are required.'); return; }
   saveBtn.disabled = true;
@@ -1256,11 +1276,17 @@ async function saveChipForm(panel) {
     return;
   }
   await refreshStaff();
+  var targetId = staffId;
   if (!staffId) {
     var created = (window._cmStaff || []).find(function(s) { return (s.email || '').toLowerCase() === email.toLowerCase(); });
-    if (created && !ids.includes(created.id) && ids.length < 4) ids.push(created.id);
+    if (created) {
+      targetId = created.id;
+      if (!ids.includes(created.id) && ids.length < 4) ids.push(created.id);
+    }
   }
-  setNotifySelection(panel, ids);
+  var fb = panelFallback(panel);
+  if (targetId) fb = fbOn ? targetId : (fb === targetId ? '' : fb);
+  setNotifySelection(panel, ids, fb);
   box.style.display = 'none';
   box.innerHTML = '';
 }
@@ -1268,6 +1294,21 @@ document.addEventListener('click', function(e) {
   var empty = e.target.closest('.notify-chip-empty');
   if (empty) { openChipForm(empty.closest('.mma-notify-panel'), null); return; }
 
+  var fbBtn = e.target.closest('.mma-chip-fb-toggle');
+  if (fbBtn) {
+    var fbPanel = fbBtn.closest('.mma-notify-panel');
+    var fbBox   = fbBtn.closest('.mma-chip-form');
+    var nowOn   = fbBtn.dataset.on !== '1';
+    fbBtn.dataset.on = nowOn ? '1' : '0';
+    fbBtn.style.cssText = fbToggleStyle(nowOn);
+    var sid = fbBox.dataset.staffId;
+    if (sid) {
+      var fbIds = panelIds(fbPanel);
+      if (nowOn && !fbIds.includes(sid) && fbIds.length < 4) fbIds.push(sid);
+      setNotifySelection(fbPanel, fbIds, nowOn ? sid : '');
+    }
+    return;
+  }
   if (e.target.closest('.mma-chip-save')) { saveChipForm(e.target.closest('.mma-notify-panel')); return; }
   if (e.target.closest('.mma-chip-cancel')) {
     var b = e.target.closest('.mma-chip-form'); b.style.display = 'none'; b.innerHTML = ''; return;
@@ -1522,6 +1563,7 @@ async function saveButtons() {
     var uiTitle      = titleEl ? titleEl.value.trim() : '';
     var uiMsg        = msgEl   ? msgEl.value.trim()   : '';
     const notifyStaffRaw = row.querySelector('.mma-btn-notify-staff');
+    const fallbackRaw = row.querySelector('.mma-btn-fallback-staff');
     const notifyStaffIds = notifyStaffRaw ? JSON.parse(notifyStaffRaw.value || '[]') : [];
     buttons.push({
       id:           existing.id || slugifyLabel(label),
@@ -1541,6 +1583,7 @@ async function saveButtons() {
       confirmation_message: (row.querySelector('.mma-btn-confirmation') || { value: '' }).value.trim() || (typeof existing.confirmation_message === 'string' ? existing.confirmation_message : ''),
       push_notify: row.querySelector('.mma-btn-push-notify') ? row.querySelector('.mma-btn-push-notify').checked : true,
       notify_staff_ids: notifyStaffIds,
+      fallback_staff_id: fallbackRaw ? fallbackRaw.value : '',
     });
   });
   try {
@@ -1825,6 +1868,7 @@ async function saveNotifications() {
     var existingBtns = Array.isArray(_editClientData && _editClientData.middle_man_buttons) ? _editClientData.middle_man_buttons : [];
     var existing     = existingBtns[i] || {};
     const notifyStaffRaw = row.querySelector('.mma-btn-notify-staff');
+    const fallbackRaw = row.querySelector('.mma-btn-fallback-staff');
     const notifyStaffIds = notifyStaffRaw ? JSON.parse(notifyStaffRaw.value || '[]') : [];
     buttons.push({
       id:           existing.id,
@@ -1844,6 +1888,7 @@ async function saveNotifications() {
       confirmation_message: (row.querySelector('.mma-btn-confirmation') || { value: '' }).value.trim(),
       push_notify: row.querySelector('.mma-btn-push-notify') ? row.querySelector('.mma-btn-push-notify').checked : true,
       notify_staff_ids: notifyStaffIds,
+      fallback_staff_id: fallbackRaw ? fallbackRaw.value : '',
     });
   });
   try {
