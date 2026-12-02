@@ -1018,9 +1018,9 @@ function renderEditBody(client) {
 // ─── Staff: chips, list, add, remove ──────────────────────────────────────────
 // Who can be notified for a button: the owner (their push id is the client id) plus each staff member.
 function notifyPeople() {
-  return [{ id: _editClientId, name: 'Owner', initials: 'OW' }].concat(
+  return [{ id: _editClientId, name: 'Owner', email: '', initials: 'OW' }].concat(
     (window._cmStaff || []).map(function(s) {
-      return { id: s.id, name: s.name, initials: String(s.name || '').trim().slice(0, 2).toUpperCase() };
+      return { id: s.id, name: s.name, email: s.email || '', initials:String(s.name || '').trim().slice(0, 2).toUpperCase() };
     })
   );
 }
@@ -1037,14 +1037,16 @@ function buildNotifyChipsHtml(ids) {
   }
   return people.map(function(p) {
     if (!p.id) {
-      return '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;border:1px dashed #d1d5db;color:#9ca3af;cursor:default;">+ Staff</div>';
+      return '<div class="notify-chip-empty" role="button" tabindex="0" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;border:1px dashed #d1d5db;color:#9ca3af;cursor:pointer;user-select:none;">+ Staff</div>';
     }
     var on = ids.includes(p.id);
-    return '<div class="notify-chip" role="button" tabindex="0" data-staff-id="' + _e(p.id) + '" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;user-select:none;' +
+    var isOwner = p.id === _editClientId;
+    return '<div class="notify-chip" role="button" tabindex="0" data-staff-id="' + _e(p.id) + '" data-staff-name="' + _e(p.name) + '" data-staff-email="' + _e(p.email || '') + '" data-owner="' + (isOwner ? '1' : '0') + '" title="' + (isOwner ? 'Tap to select or deselect' : 'Tap to edit name or email') + '" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;user-select:none;' +
         (on ? 'background:#10b981;border:1px solid #10b981;color:#fff;' : 'background:#fff;border:1px solid #d1d5db;color:#374151;') + '">' +
       '<span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;' +
         (on ? 'background:rgba(255,255,255,0.25);color:#fff;' : 'background:#e5e7eb;color:#374151;') + '">' + _e(p.initials) + '</span>' +
-      '<span>' + _e(p.name) + (on ? ' ×' : '') + '</span>' +
+      '<span>' + _e(p.name) + '</span>' +
+      (on ? '<span class="notify-chip-x" title="Remove from this button" style="margin-left:2px;padding:0 2px;">×</span>' : '') +
     '</div>';
   }).join('');
 }
@@ -1186,7 +1188,8 @@ function buildBtnRowHtml(btn, idx) {
       '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
         buildNotifyChipsHtml(notifyIds) +
       '</div>' +
-      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap a chip to select or deselect · up to 4 · add staff above to see more people</div>' +
+      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4</div>' +
+      '<div class="mma-chip-form" style="display:none;margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;"></div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
     '</div>' +
   '</div>';
@@ -1200,13 +1203,16 @@ function addBtnRow() {
   builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx));
 }
 
-// Notify Who chips: tap to toggle. At least 1 person, at most 4.
-document.addEventListener('click', function(e) {
-  var chip = e.target.closest('.notify-chip');
-  if (!chip) return;
-  var panel = chip.closest('.mma-notify-panel');
-  var id    = chip.dataset.staffId;
-  var ids   = JSON.parse(panel.querySelector('.mma-btn-notify-staff').value || '[]');
+// Notify Who chips.
+// Empty "+ Staff" chip  -> opens the add form under the chips.
+// Owner chip            -> toggles selection.
+// Staff chip, tap on ×  -> removes them from this button.
+// Staff chip, tap name  -> opens the edit form (name / email).
+function panelIds(panel) {
+  return JSON.parse(panel.querySelector('.mma-btn-notify-staff').value || '[]');
+}
+function toggleNotifyId(panel, id) {
+  var ids = panelIds(panel);
   if (ids.includes(id)) {
     if (ids.length === 1) return; // someone must be notified
     ids = ids.filter(function(x) { return x !== id; });
@@ -1215,9 +1221,72 @@ document.addEventListener('click', function(e) {
     ids.push(id);
   }
   setNotifySelection(panel, ids);
+}
+function openChipForm(panel, staff) {
+  var inp = 'height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid #000000;border-radius:5px;font-size:14px;font-family:inherit;background:#fff;color:#111;min-width:0;outline:none;flex:1 1 140px;';
+  var box = panel.querySelector('.mma-chip-form');
+  box.dataset.staffId = staff ? staff.id : '';
+  box.innerHTML =
+    '<div style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:#10b981;margin-bottom:8px;">' + (staff ? 'EDIT STAFF MEMBER' : 'ADD STAFF MEMBER') + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+      '<input type="text" class="mma-chip-name" placeholder="Name" value="' + _e(staff ? staff.name : '') + '" style="' + inp + '" />' +
+      '<input type="email" class="mma-chip-email" placeholder="Email" value="' + _e(staff ? staff.email : '') + '" style="' + inp + '" />' +
+      '<button type="button" class="mma-chip-save mma-save-btn" style="white-space:nowrap;">' + (staff ? 'Save' : '+ Add') + '</button>' +
+      '<button type="button" class="mma-chip-cancel" style="border:none;background:none;cursor:pointer;color:#6b7280;font-size:13px;">Cancel</button>' +
+    '</div>' +
+    '<div style="font-size:11px;color:#6b7280;margin-top:6px;">They get an email to set a password, then log in to receive this button\'s alerts.</div>';
+  box.style.display = 'block';
+  box.querySelector('.mma-chip-name').focus();
+}
+async function saveChipForm(panel) {
+  var box     = panel.querySelector('.mma-chip-form');
+  var name    = box.querySelector('.mma-chip-name').value.trim();
+  var email   = box.querySelector('.mma-chip-email').value.trim();
+  var saveBtn = box.querySelector('.mma-chip-save');
+  var staffId = box.dataset.staffId || '';
+  if (!name || !email) { alert('Name and email are required.'); return; }
+  saveBtn.disabled = true;
+  var ids = panelIds(panel);
+  try {
+    if (staffId) {
+      await callStaffFn('update-staff-member', { staff_id: staffId, name: name, email: email });
+    } else {
+      await callStaffFn('create-staff-member', { client_id: _editClientId, name: name, email: email });
+    }
+  } catch (err) {
+    alert('Could not save staff member: ' + err.message + '.');
+    saveBtn.disabled = false;
+    return;
+  }
+  await refreshStaff();
+  if (!staffId) {
+    var created = (window._cmStaff || []).find(function(s) { return (s.email || '').toLowerCase() === email.toLowerCase(); });
+    if (created && !ids.includes(created.id) && ids.length < 4) ids.push(created.id);
+  }
+  setNotifySelection(panel, ids);
+  box.style.display = 'none';
+  box.innerHTML = '';
+}
+document.addEventListener('click', function(e) {
+  var empty = e.target.closest('.notify-chip-empty');
+  if (empty) { openChipForm(empty.closest('.mma-notify-panel'), null); return; }
+
+  if (e.target.closest('.mma-chip-save')) { saveChipForm(e.target.closest('.mma-notify-panel')); return; }
+  if (e.target.closest('.mma-chip-cancel')) {
+    var b = e.target.closest('.mma-chip-form'); b.style.display = 'none'; b.innerHTML = ''; return;
+  }
+
+  var chip = e.target.closest('.notify-chip');
+  if (!chip) return;
+  var panel = chip.closest('.mma-notify-panel');
+  var id    = chip.dataset.staffId;
+  if (chip.dataset.owner === '1') { toggleNotifyId(panel, id); return; }
+  if (e.target.closest('.notify-chip-x')) { toggleNotifyId(panel, id); return; }
+  if (!panelIds(panel).includes(id)) { toggleNotifyId(panel, id); return; }
+  openChipForm(panel, { id: id, name: chip.dataset.staffName, email: chip.dataset.staffEmail });
 });
 document.addEventListener('keydown', function(e) {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('notify-chip')) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('notify-chip') || e.target.classList.contains('notify-chip-empty'))) {
     e.preventDefault();
     e.target.click();
   }
