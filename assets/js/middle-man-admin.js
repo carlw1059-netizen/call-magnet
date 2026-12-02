@@ -1018,11 +1018,9 @@ function renderEditBody(client) {
 // ─── Staff: chips, list, add, remove ──────────────────────────────────────────
 // Who can be notified for a button: the owner (their push id is the client id) plus each staff member.
 function notifyPeople() {
-  return [{ id: _editClientId, name: 'Owner', email: '', initials: 'OW' }].concat(
-    (window._cmStaff || []).map(function(s) {
-      return { id: s.id, name: s.name, email: s.email || '', initials:String(s.name || '').trim().slice(0, 2).toUpperCase() };
-    })
-  );
+  return (window._cmStaff || []).map(function(s) {
+    return { id: s.id, name: s.name, email: s.email || '', initials: String(s.name || '').trim().slice(0, 2).toUpperCase() };
+  });
 }
 
 // Nobody chosen yet means the owner gets it.
@@ -1087,7 +1085,7 @@ async function refreshStaff() {
   document.querySelectorAll('#mmaBtnBuilder .mma-notify-panel').forEach(function(panel) {
     // Drop removed staff so a button is never saved pointing at a deleted login
     var ids = JSON.parse(panel.querySelector('.mma-btn-notify-staff').value || '[]').filter(function(id) { return knownIds.includes(id); });
-    setNotifySelection(panel, notifyIdsOrOwner(ids));
+    setNotifySelection(panel, ids);
   });
 }
 
@@ -1136,7 +1134,7 @@ async function removeStaff(btn) {
 // ─── Button row HTML builder ──────────────────────────────────────────────────
 function buildBtnRowHtml(btn, idx) {
   var pushOn    = btn.push_notify !== false;
-  var notifyIds = notifyIdsOrOwner(btn.notify_staff_ids);
+  var notifyIds = (Array.isArray(btn.notify_staff_ids) ? btn.notify_staff_ids : []).filter(function(x) { return x && x !== _editClientId; });
   var inp = 'height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid #000000;border-radius:5px;font-size:14px;font-family:inherit;background:#fff;color:#111;min-width:0;outline:none;';
   var sel = 'height:30px;border-radius:6px;border:1px solid #ccc;font-size:12px;padding:0 4px;background:#fff;color:#000;cursor:pointer;';
   var ico = 'width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;';
@@ -1188,7 +1186,7 @@ function buildBtnRowHtml(btn, idx) {
       '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
         buildNotifyChipsHtml(notifyIds) +
       '</div>' +
-      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4</div>' +
+      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4 · nobody selected = the owner gets the alert</div>' +
       '<div class="mma-chip-form" style="display:none;margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;"></div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
     '</div>' +
@@ -1214,7 +1212,6 @@ function panelIds(panel) {
 function toggleNotifyId(panel, id) {
   var ids = panelIds(panel);
   if (ids.includes(id)) {
-    if (ids.length === 1) return; // someone must be notified
     ids = ids.filter(function(x) { return x !== id; });
   } else {
     if (ids.length >= 4) { alert('Up to 4 people per button.'); return; }
@@ -1280,7 +1277,6 @@ document.addEventListener('click', function(e) {
   if (!chip) return;
   var panel = chip.closest('.mma-notify-panel');
   var id    = chip.dataset.staffId;
-  if (chip.dataset.owner === '1') { toggleNotifyId(panel, id); return; }
   if (e.target.closest('.notify-chip-x')) { toggleNotifyId(panel, id); return; }
   if (!panelIds(panel).includes(id)) { toggleNotifyId(panel, id); return; }
   openChipForm(panel, { id: id, name: chip.dataset.staffName, email: chip.dataset.staffEmail });
