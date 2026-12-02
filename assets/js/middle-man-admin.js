@@ -1031,7 +1031,14 @@ function notifyIdsOrOwner(ids) {
 }
 
 function buildNotifyChipsHtml(ids) {
-  return notifyPeople().map(function(p) {
+  var people = notifyPeople();
+  while (people.length < 4) {
+    people.push({ id: null, name: '+ Staff', initials: '+' });
+  }
+  return people.map(function(p) {
+    if (!p.id) {
+      return '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;border:1px dashed #d1d5db;color:#9ca3af;cursor:default;">+ Staff</div>';
+    }
     var on = ids.includes(p.id);
     return '<div class="notify-chip" role="button" tabindex="0" data-staff-id="' + _e(p.id) + '" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;user-select:none;' +
         (on ? 'background:#10b981;border:1px solid #10b981;color:#fff;' : 'background:#fff;border:1px solid #d1d5db;color:#374151;') + '">' +
