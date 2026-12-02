@@ -592,7 +592,7 @@ function renderEditBody(client) {
   // ── 6b. Staff
   var staffSection =
     '<div class="mma-section">' +
-      '<div class="mma-section-label">Staff</div>' +
+      '<div class="mma-section-label">Staff — add people to notify per button below</div>' +
       '<div id="mmaStaffList">' + buildStaffListHtml() + '</div>' +
       '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
         '<div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;">Add staff member</div>' +
@@ -729,7 +729,7 @@ function renderEditBody(client) {
     : '';
   var formWrapStart = lockedDemo ? '<div style="opacity:0.6;pointer-events:none;">' : '';
   var formWrapEnd   = lockedDemo ? '</div>' : '';
-  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + btnsSection + staffSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
+  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + staffSection + btnsSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
   document.getElementById('mmaLogoUploadBtn').addEventListener('click', uploadLogo);
