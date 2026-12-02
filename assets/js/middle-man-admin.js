@@ -1200,7 +1200,7 @@ function buildBtnRowHtml(btn, idx) {
       '<div class="mma-chip-form" style="display:none;margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;"></div>' +
       '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;">' +
         '<span class="mma-notify-save-msg" style="font-size:11px;color:#6b7280;"></span>' +
-        '<button type="button" class="mma-notify-save" title="Save everyone on this button" style="height:26px;padding:0 16px;border-radius:13px;background:#10b981;border:1px solid #10b981;box-shadow:inset 0 0 0 2px #CC0000;color:#CC0000;font-size:12px;font-weight:700;cursor:pointer;line-height:1;">Save</button>' +
+        '<button type="button" class="mma-notify-save" title="Save everyone on this button" style="display:none;height:26px;padding:0 16px;border-radius:13px;background:#10b981;border:1px solid #10b981;box-shadow:inset 0 0 0 2px #CC0000;color:#CC0000;font-size:12px;font-weight:700;cursor:pointer;line-height:1;">Save</button>' +
       '</div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
       '<input type="hidden" class="mma-btn-fallback-staff" value="' + _e(fallbackId) + '" />' +
@@ -1234,6 +1234,10 @@ function toggleNotifyId(panel, id) {
   }
   setNotifySelection(panel, ids);
 }
+// The panel's Save button only shows while the add/edit staff form is open.
+function syncNotifySave(panel) {
+  panel.querySelector('.mma-notify-save').style.display = panel.querySelector('.mma-chip-form').style.display === 'none' ? 'none' : '';
+}
 function fbToggleStyle(on) {
   return 'width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:13px;font-weight:700;line-height:1;flex-shrink:0;' +
     (on ? 'border:2px solid #CC5500;background:#CC5500;color:#fff;' : 'border:2px solid #d1d5db;background:#fff;color:#9ca3af;');
@@ -1256,6 +1260,7 @@ function openChipForm(panel, staff) {
     '</div>' +
     '<div style="font-size:11px;color:#6b7280;margin-top:6px;">They get an email to set a password, then log in to receive this button\'s alerts. <b>1</b> in the corner = fallback for this button.</div>';
   box.style.display = 'block';
+  syncNotifySave(panel);
   box.querySelector('.mma-chip-name').focus();
 }
 async function saveChipForm(panel) {
@@ -1293,6 +1298,7 @@ async function saveChipForm(panel) {
   setNotifySelection(panel, ids, fb);
   box.style.display = 'none';
   box.innerHTML = '';
+  syncNotifySave(panel);
 }
 document.addEventListener('click', function(e) {
   var empty = e.target.closest('.notify-chip-empty');
@@ -1334,7 +1340,7 @@ document.addEventListener('click', function(e) {
   }
   if (e.target.closest('.mma-chip-save')) { saveChipForm(e.target.closest('.mma-notify-panel')); return; }
   if (e.target.closest('.mma-chip-cancel')) {
-    var b = e.target.closest('.mma-chip-form'); b.style.display = 'none'; b.innerHTML = ''; return;
+    var b = e.target.closest('.mma-chip-form'); b.style.display = 'none'; b.innerHTML = ''; syncNotifySave(b.closest('.mma-notify-panel')); return;
   }
 
   var chip = e.target.closest('.notify-chip');
