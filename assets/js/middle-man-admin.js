@@ -594,10 +594,14 @@ function renderEditBody(client) {
     '<div class="mma-section">' +
       '<div class="mma-section-label">Staff</div>' +
       '<div id="mmaStaffList">' + buildStaffListHtml() + '</div>' +
-      '<div style="display:flex;gap:8px;align-items:center;margin-top:12px;">' +
-        '<input id="mmaStaffName" type="text" placeholder="Name" class="mma-field-input" style="flex:1;min-width:0;" />' +
-        '<input id="mmaStaffEmail" type="text" placeholder="Email" class="mma-field-input" style="flex:1;min-width:0;" />' +
-        '<button type="button" id="mmaAddStaffBtn" class="mma-save-btn">Add Staff</button>' +
+      '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
+        '<div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;">Add staff member</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+          '<input id="mmaStaffName" type="text" placeholder="Name" class="mma-field-input" style="flex:1;min-width:120px;" />' +
+          '<input id="mmaStaffEmail" type="text" placeholder="Email" class="mma-field-input" style="flex:1;min-width:160px;" />' +
+          '<button type="button" id="mmaAddStaffBtn" class="mma-save-btn" style="white-space:nowrap;">+ Add</button>' +
+        '</div>' +
+        '<div style="font-size:11px;color:#9ca3af;margin-top:8px;">They will receive an email to set their password and can log in to the dashboard.</div>' +
       '</div>' +
     '</div>';
 
@@ -1050,17 +1054,17 @@ function setNotifySelection(panel, ids) {
 }
 
 function buildStaffListHtml() {
-  var staff = window._cmStaff || [];
-  if (!staff.length) return '<div style="font-size:14px;color:#888;">No staff yet</div>';
-  return staff.map(function(s) {
-    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #e5e7eb;">' +
-      '<div style="min-width:0;">' +
-        '<div style="font-size:15px;color:#000000;">' + _e(s.name) + '</div>' +
-        '<div style="font-size:12px;color:#555;">' + _e(s.email) + '</div>' +
+  return (window._cmStaff || []).map(function(s) {
+    var initials = (s.name || '?').split(' ').map(function(w){return w[0];}).join('').substring(0,2).toUpperCase();
+    return '<div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
+      '<div style="width:36px;height:36px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">' + _e(initials) + '</div>' +
+      '<div style="flex:1;min-width:0;">' +
+        '<div style="font-size:14px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _e(s.name) + '</div>' +
+        '<div style="font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _e(s.email) + '</div>' +
       '</div>' +
-      '<button type="button" class="mma-save-btn mma-staff-remove" data-staff-id="' + _e(s.id) + '" data-staff-name="' + _e(s.name) + '" style="background:#cc3333;">Remove</button>' +
+      '<button type="button" class="mma-staff-remove" data-staff-id="' + _e(s.id) + '" data-staff-name="' + _e(s.name) + '" style="border:none;background:none;cursor:pointer;color:#cc3333;font-size:18px;line-height:1;padding:0 2px;" title="Remove staff member">✕</button>' +
     '</div>';
-  }).join('');
+  }).join('') || '<div style="font-size:13px;color:#9ca3af;padding:8px 0;">No staff added yet.</div>';
 }
 
 // Re-fetch staff, then redraw the staff list and every button's chip row.
