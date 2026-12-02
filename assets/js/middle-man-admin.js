@@ -1518,47 +1518,55 @@ function mmaShowEmojiDropdown(triggerBtn) {
   var drop = document.createElement('div');
   drop.id = 'mmaEmojiDropdown';
   drop._trigger = triggerBtn;
-  drop.style.cssText = 'position:fixed;z-index:10000;background:#fff;border:1px solid #E0E0E0;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.15);padding:4px;display:flex;flex-direction:column;min-width:160px;';
+  drop.style.cssText = [
+    'position:fixed',
+    'z-index:10000',
+    'background:#ffffff',
+    'border:1px solid #E0E0E0',
+    'border-radius:10px',
+    'padding:8px',
+    'display:grid',
+    'grid-template-columns:repeat(8,1fr)',
+    'gap:2px',
+    'box-shadow:0 8px 32px rgba(0,0,0,0.18)',
+    'max-width:288px',
+  ].join(';');
 
-  function makeOpt(label, color, onClick) {
+  MMA_EMOJI_LIST.forEach(function(em) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.textContent = label;
-    b.style.cssText = 'border:none;background:none;cursor:pointer;padding:8px 12px;text-align:left;font-size:13px;border-radius:6px;color:' + color + ';';
-    b.addEventListener('mouseenter', function() { b.style.background = '#F5F5F5'; });
+    b.textContent = em;
+    b.style.cssText = 'border:none;background:none;cursor:pointer;font-size:18px;padding:4px 2px;border-radius:4px;line-height:1;';
+    b.addEventListener('mouseenter', function() { b.style.background = '#F0F0F0'; });
     b.addEventListener('mouseleave', function() { b.style.background = 'none'; });
-    b.addEventListener('click', function(e) { e.stopPropagation(); onClick(); });
-    return b;
-  }
-
-  drop.appendChild(makeOpt('😊 Choose emoji', '#111', function() {
-    if (drop.parentNode) drop.parentNode.removeChild(drop);
-    // ponytail: inputmode="emoji" opens soft keyboard on mobile; desktop users press Win+. after focus
-    var inp = document.createElement('input');
-    inp.type = 'text';
-    inp.setAttribute('inputmode', 'emoji');
-    inp.style.cssText = 'position:fixed;opacity:0;width:1px;height:1px;top:0;left:0;pointer-events:none;';
-    document.body.appendChild(inp);
-    inp.focus();
-    inp.addEventListener('input', function() {
-      var em = Array.from(inp.value)[0] || '';
-      if (em) { triggerBtn.textContent = em; triggerBtn.dataset.emoji = em; }
-      if (inp.parentNode) document.body.removeChild(inp);
+    b.addEventListener('click', function(e) {
+      e.stopPropagation();
+      triggerBtn.textContent = em;
+      triggerBtn.dataset.emoji = em;
+      if (drop.parentNode) drop.parentNode.removeChild(drop);
     });
-    inp.addEventListener('blur', function() {
-      setTimeout(function() { if (inp.parentNode) document.body.removeChild(inp); }, 300);
-    });
-  }));
+    drop.appendChild(b);
+  });
 
-  drop.appendChild(makeOpt('No emoji ✕', '#CC0000', function() {
+  // "No emoji" clear button at the end
+  var clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.textContent = '✕';
+  clearBtn.title = 'Clear emoji';
+  clearBtn.style.cssText = 'border:none;background:none;cursor:pointer;font-size:14px;padding:4px 2px;border-radius:4px;line-height:1;color:#CC0000;grid-column:span 1;';
+  clearBtn.addEventListener('mouseenter', function() { clearBtn.style.background = '#FFF0F0'; });
+  clearBtn.addEventListener('mouseleave', function() { clearBtn.style.background = 'none'; });
+  clearBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
     triggerBtn.textContent = '';
     triggerBtn.dataset.emoji = '';
     if (drop.parentNode) drop.parentNode.removeChild(drop);
-  }));
+  });
+  drop.appendChild(clearBtn);
 
   var rect = triggerBtn.getBoundingClientRect();
   drop.style.top  = (rect.bottom + 4) + 'px';
-  drop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 168)) + 'px';
+  drop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 296)) + 'px';
   document.body.appendChild(drop);
 
   function onOutside(e) {
