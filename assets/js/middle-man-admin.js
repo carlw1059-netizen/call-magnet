@@ -1179,7 +1179,7 @@ function buildBtnRowHtml(btn, idx) {
       '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
         buildNotifyChipsHtml(notifyIds) +
       '</div>' +
-      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap to toggle · up to 4 · owner always receives unless removed</div>' +
+      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap a chip to select or deselect · up to 4 · add staff above to see more people</div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
     '</div>' +
   '</div>';
