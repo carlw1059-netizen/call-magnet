@@ -580,7 +580,7 @@ function renderEditBody(client) {
   var btnsSection =
     '<div class="mma-section">' +
       '<div class="mma-section-label">Customer Buttons</div>' +
-      '<p class="mma-btn-hint">Order = position on caller\'s page (1 = top, 9 = bottom). Tick = button is live for customers. Untick to hide without deleting. X = delete permanently.</p>' +
+      '<p class="mma-btn-hint">Order = position on caller\'s page (1 = top). × = delete permanently.</p>' +
       '<div id="mmaBtnBuilder">' + btnRows + '</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
         '<button id="mmaAddBtnBtn" class="mma-add-btn-link">+ Add button</button>' +
@@ -1012,11 +1012,41 @@ function renderEditBody(client) {
 }
 
 // ─── Staff: chips, list, add, remove ──────────────────────────────────────────
+// Who can be notified for a button: the owner (their push id is the client id) plus each staff member.
+function notifyPeople() {
+  return [{ id: _editClientId, name: 'Owner', initials: 'OW' }].concat(
+    (window._cmStaff || []).map(function(s) {
+      return { id: s.id, name: s.name, initials: String(s.name || '').trim().slice(0, 2).toUpperCase() };
+    })
+  );
+}
+
+// Nobody chosen yet means the owner gets it.
+function notifyIdsOrOwner(ids) {
+  return (Array.isArray(ids) && ids.length) ? ids : [_editClientId];
+}
+
 function buildNotifyChipsHtml(ids) {
-  return (window._cmStaff || []).map(function(s) {
-    var selected = ids.includes(s.id);
-    return '<div class="notify-chip" data-staff-id="' + _e(s.id) + '" style="cursor:pointer;padding:4px 10px;border-radius:20px;font-size:12px;border:1px solid #555;background:' + (selected ? '#10b981' : '#1e2a35') + ';color:#fff;">' + _e(s.name) + '</div>';
+  return notifyPeople().map(function(p) {
+    var on = ids.includes(p.id);
+    return '<div class="notify-chip" role="button" tabindex="0" data-staff-id="' + _e(p.id) + '" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;cursor:pointer;font-size:12px;user-select:none;' +
+        (on ? 'background:#10b981;border:1px solid #10b981;color:#fff;' : 'background:#fff;border:1px solid #d1d5db;color:#374151;') + '">' +
+      '<span style="width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;' +
+        (on ? 'background:rgba(255,255,255,0.25);color:#fff;' : 'background:#e5e7eb;color:#374151;') + '">' + _e(p.initials) + '</span>' +
+      '<span>' + _e(p.name) + (on ? ' ×' : '') + '</span>' +
+    '</div>';
   }).join('');
+}
+
+function notifyCountText(ids) {
+  return ids.length + ' of ' + notifyPeople().length + ' selected';
+}
+
+// Redraw one button's Notify Who panel for a new selection.
+function setNotifySelection(panel, ids) {
+  panel.querySelector('.mma-btn-notify-staff').value = JSON.stringify(ids);
+  panel.querySelector('.notify-chips').innerHTML = buildNotifyChipsHtml(ids);
+  panel.querySelector('.mma-notify-count').textContent = notifyCountText(ids);
 }
 
 function buildStaffListHtml() {
@@ -1040,12 +1070,11 @@ async function refreshStaff() {
   window._cmStaff = res.data || [];
   var list = document.getElementById('mmaStaffList');
   if (list) list.innerHTML = buildStaffListHtml();
-  var staffIds = window._cmStaff.map(function(s) { return s.id; });
-  document.querySelectorAll('#mmaBtnBuilder .mma-btn-notify-staff').forEach(function(input) {
+  var knownIds = notifyPeople().map(function(p) { return p.id; });
+  document.querySelectorAll('#mmaBtnBuilder .mma-notify-panel').forEach(function(panel) {
     // Drop removed staff so a button is never saved pointing at a deleted login
-    var ids = JSON.parse(input.value || '[]').filter(function(id) { return staffIds.includes(id); });
-    input.value = JSON.stringify(ids);
-    input.parentNode.querySelector('.notify-chips').innerHTML = buildNotifyChipsHtml(ids);
+    var ids = JSON.parse(panel.querySelector('.mma-btn-notify-staff').value || '[]').filter(function(id) { return knownIds.includes(id); });
+    setNotifySelection(panel, notifyIdsOrOwner(ids));
   });
 }
 
@@ -1093,50 +1122,62 @@ async function removeStaff(btn) {
 
 // ─── Button row HTML builder ──────────────────────────────────────────────────
 function buildBtnRowHtml(btn, idx) {
-  return '<div class="mma-btn-row">' +
-    '<input type="hidden" class="mma-btn-order" value="' + _e(btn.sort_order || idx + 1) + '" />' +
-    '<span style="min-width:18px;text-align:center;font-size:15px;font-weight:700;color:#555;">' + (btn.sort_order || idx + 1) + '</span>' +
-    '<button type="button" class="mma-btn-emoji-pick" data-emoji="' + _e(btn.emoji || '') + '" title="Pick emoji" style="width:36px;height:32px;border:none;border-radius:6px;cursor:pointer;font-size:16px;background:rgba(255,255,255,0.1);margin-left:-4px;">' + _e(btn.emoji || '😊') + '</button>' +
-    '<input type="checkbox"' + (btn.enabled !== false ? ' checked' : '') + ' class="mma-btn-enabled mma-btn-enabled-cb" style="display:none" />' +
-    '<div class="btn-main-col">' +
-      '<input type="text" value="' + _e(btn.label || '') + '" maxlength="40" placeholder="Button label…" class="mma-btn-label" />' +
-      '<input type="url" value="' + _e(btn.url || '') + '" placeholder="Button URL (optional)…" class="mma-btn-url" />' +
+  var pushOn    = btn.push_notify !== false;
+  var notifyIds = notifyIdsOrOwner(btn.notify_staff_ids);
+  var inp = 'height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid #000000;border-radius:5px;font-size:14px;font-family:inherit;background:#fff;color:#111;min-width:0;outline:none;';
+  var sel = 'height:30px;border-radius:6px;border:1px solid #ccc;font-size:12px;padding:0 4px;background:#fff;color:#000;cursor:pointer;';
+  var ico = 'width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;';
+  return '<div class="mma-btn-row" style="display:block;position:relative;background:#fff;border-radius:10px;border:1px solid #e5e7eb;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
+    '<button type="button" class="mma-btn-remove" title="Remove" style="position:absolute;top:8px;right:10px;">×</button>' +
+
+    // ── Row 1: number, emoji, label, URL, colour, info pack, success message
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-right:28px;">' +
+      '<input type="hidden" class="mma-btn-order" value="' + _e(btn.sort_order || idx + 1) + '" />' +
+      '<span style="min-width:26px;height:26px;border-radius:6px;background:#f3f4f6;color:#6b7280;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">' + (btn.sort_order || idx + 1) + '</span>' +
+      '<button type="button" class="mma-btn-emoji-pick" data-emoji="' + _e(btn.emoji || '') + '" title="Pick emoji" style="width:36px;height:34px;border:none;border-radius:6px;cursor:pointer;font-size:16px;background:#f3f4f6;flex-shrink:0;">' + _e(btn.emoji || '😊') + '</button>' +
+      '<input type="checkbox"' + (btn.enabled !== false ? ' checked' : '') + ' class="mma-btn-enabled mma-btn-enabled-cb" style="display:none" />' +
+      '<input type="text" value="' + _e(btn.label || '') + '" maxlength="40" placeholder="Button label…" class="mma-btn-label" style="' + inp + 'font-size:16px;flex:2 1 140px;" />' +
+      '<input type="url" value="' + _e(btn.url || '') + '" placeholder="Button URL (optional)…" class="mma-btn-url" style="' + inp + 'flex:2 1 160px;" />' +
+      '<input type="color" class="mma-btn-color" value="' + _e(btn.color || '#00D4FF') + '" title="Button colour" style="width:44px;height:34px;padding:2px;border:1px solid #ccc;border-radius:6px;background:none;cursor:pointer;flex-shrink:0;box-sizing:border-box;" />' +
+      '<input type="text" class="mma-btn-hex" value="' + _e(btn.color || '#00D4FF') + '" maxlength="7" placeholder="#rrggbb" style="display:none;" />' +
+      '<input type="url" class="mma-btn-infopack" value="' + _e(btn.infopack_url || '') + '" placeholder="Info pack URL (optional)…" style="' + inp + 'flex:2 1 150px;" />' +
+      '<input type="text" class="mma-btn-confirmation" value="' + _e(btn.confirmation_message || '') + '" maxlength="160" placeholder="Success message (optional)…" style="' + inp + 'flex:2 1 150px;" />' +
     '</div>' +
-    '<div class="btn-controls-col">' +
-      '<div class="opt5-clr">' +
-        '<input type="color" class="mma-btn-color" value="' + _e(btn.color || '#00D4FF') + '" title="Button colour" style="cursor:pointer;background:none;" />' +
-        '<input type="text" class="mma-btn-hex" value="' + _e(btn.color || '#00D4FF') + '" maxlength="7" placeholder="#rrggbb" style="border:1px solid #ccc;border-radius:5px;background:#fff;color:#111;outline:none;" />' +
-      '</div>' +
-      '<div class="opt5-effects">' +
-        '<div class="opt5-icons">' +
-          '<button type="button" class="mma-btn-pulse icon-btn' + (btn.animate !== false ? ' mma-btn-pulse-on' : '') + '" title="' + (btn.animate !== false ? 'Glow ON — click to turn off' : 'Glow OFF — click to turn on') + '" style="border:none;border-radius:6px;cursor:pointer;font-size:16px;background:' + (btn.animate !== false ? 'rgba(0,200,100,0.2)' : 'rgba(255,255,255,0.1)') + ';">✦</button>' +
-          '<button type="button" class="mma-btn-sparkles icon-btn' + (btn.sparkles ? ' mma-btn-sparkles-on' : '') + '" title="' + (btn.sparkles ? 'Sparkles ON — click to turn off' : 'Sparkles OFF — click to turn on') + '" style="border:none;border-radius:6px;cursor:pointer;font-size:14px;background:' + (btn.sparkles ? 'rgba(180,130,255,0.25)' : 'rgba(255,255,255,0.1)') + ';">✨</button>' +
-        '</div>' +
-        '<select class="mma-btn-effect" style="border-radius:6px;border:1px solid #ccc;font-size:12px;padding:0 4px;background:#fff;color:#000;cursor:pointer;">' +
-          '<option value="">No effect</option>' +
-          '<option value="shake"' + (btn.effect === 'shake' ? ' selected' : '') + '>Shake</option>' +
-        '</select>' +
-        '<select class="mma-btn-bg" style="border-radius:6px;border:1px solid #ccc;font-size:12px;padding:0 4px;background:#fff;color:#000;cursor:pointer;">' +
-          '<option value="opaque"' + ((!btn.bg || btn.bg === 'opaque') ? ' selected' : '') + '>Opaque</option>' +
-          '<option value="clear"' + (btn.bg === 'clear' ? ' selected' : '') + '>Clear</option>' +
-          '<option value="solid"' + (btn.bg === 'solid' ? ' selected' : '') + '>Solid</option>' +
-        '</select>' +
-      '</div>' +
+
+    // ── Row 2: glow, sparkles, effect, background, push toggle switch
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;">' +
+      '<button type="button" class="mma-btn-pulse icon-btn' + (btn.animate !== false ? ' mma-btn-pulse-on' : '') + '" title="' + (btn.animate !== false ? 'Glow ON — click to turn off' : 'Glow OFF — click to turn on') + '" style="' + ico + 'font-size:16px;background:' + (btn.animate !== false ? 'rgba(0,200,100,0.2)' : 'rgba(255,255,255,0.1)') + ';">✦</button>' +
+      '<button type="button" class="mma-btn-sparkles icon-btn' + (btn.sparkles ? ' mma-btn-sparkles-on' : '') + '" title="' + (btn.sparkles ? 'Sparkles ON — click to turn off' : 'Sparkles OFF — click to turn on') + '" style="' + ico + 'font-size:14px;background:' + (btn.sparkles ? 'rgba(180,130,255,0.25)' : 'rgba(255,255,255,0.1)') + ';">✨</button>' +
+      '<select class="mma-btn-effect" style="' + sel + '">' +
+        '<option value="">No effect</option>' +
+        '<option value="shake"' + (btn.effect === 'shake' ? ' selected' : '') + '>Shake</option>' +
+      '</select>' +
+      '<select class="mma-btn-bg" style="' + sel + '">' +
+        '<option value="opaque"' + ((!btn.bg || btn.bg === 'opaque') ? ' selected' : '') + '>Opaque</option>' +
+        '<option value="clear"' + (btn.bg === 'clear' ? ' selected' : '') + '>Clear</option>' +
+        '<option value="solid"' + (btn.bg === 'solid' ? ' selected' : '') + '>Solid</option>' +
+      '</select>' +
+      '<label style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:#374151;cursor:pointer;position:relative;" title="Send push notification when this button is tapped">' +
+        '<span>Push notification</span>' +
+        '<input type="checkbox" class="mma-btn-push-notify"' + (pushOn ? ' checked' : '') + ' style="position:absolute;opacity:0;width:1px;height:1px;" />' +
+        '<span class="mma-push-switch" style="position:relative;display:inline-block;width:38px;height:22px;border-radius:11px;flex-shrink:0;transition:background 0.15s;background:' + (pushOn ? '#10b981' : '#d1d5db') + ';">' +
+          '<span class="mma-push-knob" style="position:absolute;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.3);transition:left 0.15s;left:' + (pushOn ? '18px' : '2px') + ';"></span>' +
+        '</span>' +
+      '</label>' +
     '</div>' +
-    '<div class="btn-right-col">' +
-      '<input type="url" class="mma-btn-infopack" value="' + _e(btn.infopack_url || '') + '" placeholder="Info pack URL (optional)…" />' +
-      '<input type="text" class="mma-btn-confirmation" value="' + _e(btn.confirmation_message || '') + '" maxlength="160" placeholder="Success message (optional)…" />' +
-      '<label class="mma-field-row"><span>Push notification</span>' +
-      '<input type="checkbox" class="mma-btn-push-notify"' + (btn.push_notify === false ? '' : ' checked') + ' title="Send push notification when this button is tapped" /></label>' +
-      '<div class="opt-row" style="margin-top:8px;">' +
-        '<label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Notify who?</label>' +
-        '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
-          buildNotifyChipsHtml(btn.notify_staff_ids || []) +
-        '</div>' +
-        '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(btn.notify_staff_ids || [])) + '" />' +
+
+    // ── Row 3: Notify Who panel (only shown while the push toggle is on)
+    '<div class="mma-notify-panel" style="display:' + (pushOn ? 'block' : 'none') + ';background:#f0fdf4;border-radius:8px;padding:10px;margin-top:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+        '<span style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:#10b981;">🔔 NOTIFY WHO?</span>' +
+        '<span class="mma-notify-count" style="font-size:11px;color:#6b7280;">' + notifyCountText(notifyIds) + '</span>' +
       '</div>' +
+      '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
+        buildNotifyChipsHtml(notifyIds) +
+      '</div>' +
+      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap to toggle · up to 4 · owner always receives unless removed</div>' +
+      '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
     '</div>' +
-    '<button type="button" class="mma-btn-remove" title="Remove">×</button>' +
   '</div>';
 }
 
@@ -1148,21 +1189,37 @@ function addBtnRow() {
   builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx));
 }
 
-// Notify-who chips: toggle selection and keep the row's hidden input in sync
+// Notify Who chips: tap to toggle. At least 1 person, at most 4.
 document.addEventListener('click', function(e) {
-  const chip = e.target.closest('.notify-chip');
+  var chip = e.target.closest('.notify-chip');
   if (!chip) return;
-  const staffId = chip.dataset.staffId;
-  const hiddenInput = chip.closest('.opt-row').querySelector('.mma-btn-notify-staff');
-  let ids = JSON.parse(hiddenInput.value || '[]');
-  if (ids.includes(staffId)) {
-    ids = ids.filter(id => id !== staffId);
-    chip.style.background = '#1e2a35';
+  var panel = chip.closest('.mma-notify-panel');
+  var id    = chip.dataset.staffId;
+  var ids   = JSON.parse(panel.querySelector('.mma-btn-notify-staff').value || '[]');
+  if (ids.includes(id)) {
+    if (ids.length === 1) return; // someone must be notified
+    ids = ids.filter(function(x) { return x !== id; });
   } else {
-    ids.push(staffId);
-    chip.style.background = '#10b981';
+    if (ids.length >= 4) { alert('Up to 4 people per button.'); return; }
+    ids.push(id);
   }
-  hiddenInput.value = JSON.stringify(ids);
+  setNotifySelection(panel, ids);
+});
+document.addEventListener('keydown', function(e) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('notify-chip')) {
+    e.preventDefault();
+    e.target.click();
+  }
+});
+
+// Push toggle switch: colour the pill and show/hide the Notify Who panel.
+document.addEventListener('change', function(e) {
+  var cb = e.target;
+  if (!cb.classList || !cb.classList.contains('mma-btn-push-notify')) return;
+  var row = cb.closest('.mma-btn-row');
+  row.querySelector('.mma-push-switch').style.background = cb.checked ? '#10b981' : '#d1d5db';
+  row.querySelector('.mma-push-knob').style.left = cb.checked ? '18px' : '2px';
+  row.querySelector('.mma-notify-panel').style.display = cb.checked ? 'block' : 'none';
 });
 
 // ─── Toggle enabled ───────────────────────────────────────────────────────────
