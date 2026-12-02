@@ -1198,6 +1198,10 @@ function buildBtnRowHtml(btn, idx) {
       '</div>' +
       '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4 · nobody selected = the owner gets the alert</div>' +
       '<div class="mma-chip-form" style="display:none;margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;"></div>' +
+      '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;">' +
+        '<span class="mma-notify-save-msg" style="font-size:11px;color:#6b7280;"></span>' +
+        '<button type="button" class="mma-notify-save" title="Save everyone on this button" style="height:26px;padding:0 16px;border-radius:13px;background:#10b981;border:1px solid #10b981;box-shadow:inset 0 0 0 2px #CC0000;color:#CC0000;font-size:12px;font-weight:700;cursor:pointer;line-height:1;">Save</button>' +
+      '</div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
       '<input type="hidden" class="mma-btn-fallback-staff" value="' + _e(fallbackId) + '" />' +
     '</div>' +
@@ -1294,6 +1298,25 @@ document.addEventListener('click', function(e) {
   var empty = e.target.closest('.notify-chip-empty');
   if (empty) { openChipForm(empty.closest('.mma-notify-panel'), null); return; }
 
+  var nsBtn = e.target.closest('.mma-notify-save');
+  if (nsBtn) {
+    var nsPanel = nsBtn.closest('.mma-notify-panel');
+    var nsMsg   = nsPanel.querySelector('.mma-notify-save-msg');
+    nsBtn.disabled = true;
+    (async function() {
+      var form = nsPanel.querySelector('.mma-chip-form');
+      if (form && form.style.display !== 'none' && form.querySelector('.mma-chip-name') && form.querySelector('.mma-chip-name').value.trim()) {
+        await saveChipForm(nsPanel);
+      }
+      await saveButtons();
+      // saveButtons reports its result in the main Save buttons message — mirror a failure here
+      var mainMsg = (document.getElementById('mmaBtnsMsg') || {}).textContent || '';
+      nsMsg.textContent = mainMsg.charAt(0) === '✗' ? mainMsg : '✓ Saved';
+      setTimeout(function() { nsMsg.textContent = ''; }, 2500);
+      nsBtn.disabled = false;
+    })();
+    return;
+  }
   var fbBtn = e.target.closest('.mma-chip-fb-toggle');
   if (fbBtn) {
     var fbPanel = fbBtn.closest('.mma-notify-panel');
