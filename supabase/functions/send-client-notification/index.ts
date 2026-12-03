@@ -226,12 +226,20 @@ Deno.serve(async (req) => {
 					? context.staff_id.trim()
 					: null;
 
+			const fallbackStaffId =
+				typeof context.fallback_staff_id === "string" &&
+				context.fallback_staff_id.trim()
+					? context.fallback_staff_id.trim()
+					: null;
+
 			const externalIds =
 				notifyStaffIds.length > 0
 					? notifyStaffIds
 					: legacyStaffId
 						? [legacyStaffId]
-						: [clientId];
+						: fallbackStaffId
+							? [fallbackStaffId]
+							: [clientId];
 			const result = await sendOneSignalPush({
 				externalUserIds: externalIds,
 				title: pushTitle,

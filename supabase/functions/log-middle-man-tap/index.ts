@@ -164,6 +164,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	let notifyMessage: string | null = null;
 	let pushNotify = true;
 	let notifyStaffIds: unknown = [];
+	let fallbackStaffId = "";
 
 	try {
 		const btns: Array<Record<string, unknown>> = Array.isArray(
@@ -182,6 +183,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		if (match) {
 			if (match.push_notify === false) pushNotify = false;
 			notifyStaffIds = match.notify_staff_ids ?? [];
+			fallbackStaffId =
+				typeof match.fallback_staff_id === "string"
+					? match.fallback_staff_id.trim()
+					: "";
 			const hasUrl =
 				typeof match.url === "string" && (match.url as string).trim() !== "";
 			if (!hasUrl) {
@@ -239,6 +244,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 					push_title: notifyTitle,
 					push_message: notifyMessage,
 					notify_staff_ids: notifyStaffIds,
+					fallback_staff_id: fallbackStaffId,
 				},
 			}),
 		}).catch((err) => {
