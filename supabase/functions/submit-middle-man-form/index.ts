@@ -211,6 +211,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	}
 	let notifyTitle: string = "New form submission";
 	let notifyMessage: string = "A customer submitted a form on your page";
+	let notifyStaffIds: unknown = [];
+	let fallbackStaffId = "";
 	try {
 		const btns: Array<Record<string, unknown>> = Array.isArray(
 			clientRow.middle_man_buttons,
@@ -238,6 +240,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 				(match.push_message as string).trim()
 					? (match.push_message as string).trim()
 					: `A customer submitted "${label}" on your page`;
+			notifyStaffIds = match.notify_staff_ids ?? [];
+			fallbackStaffId =
+				typeof match.fallback_staff_id === "string"
+					? match.fallback_staff_id.trim()
+					: "";
 		}
 	} catch (_) {
 		/* non-fatal — fallback wording used if button lookup fails */
@@ -310,6 +317,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 					push_title: notifyTitle,
 					push_message: finalPushMessage,
 					customer_number: toE164(callerPhone),
+					notify_staff_ids: notifyStaffIds,
+					fallback_staff_id: fallbackStaffId,
 				},
 			}),
 		}).catch((e) => {
