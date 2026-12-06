@@ -522,10 +522,7 @@ function renderEditBody(client) {
         '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;width:185px;min-height:320px;">' +
           '<div class="mma-media-label">Video</div>' +
           (bgType === 'video' && bgUrl
-            ? '<div id="mmaVideoPreview" class="mma-video-placeholder" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;">' +
-                '<span style="font-size:28px;">▶</span>' +
-                '<span style="font-size:12px;color:#10b981;font-weight:700;">✅ Video live</span>' +
-              '</div>'
+            ? '<video id="mmaVideoPreview" class="mma-video-preview" autoplay muted playsinline loop data-src="' + _e(bgUrl) + '"></video>'
             : '<div id="mmaVideoPreview" class="mma-video-placeholder">▶</div>') +
           '<button id="mmaVideoUploadBtn" class="mma-save-btn">Upload video</button>' +
           '<div class="mma-info" style="text-align:center;font-size:13px;font-weight:700;">MP4, vertical 9:16.</div>' +
@@ -1008,7 +1005,7 @@ function renderEditBody(client) {
 
   // FIX 6: Autoplay the video preview if one is already set
   if (hasVideo) {
-    _bootVideoPreview('mmaVideoPreview');
+    _bootLeftVideo(bgUrl);
   }
 
   // Live preview — wire and render
@@ -2148,7 +2145,7 @@ function _triggerUpload(accept, uploadBtnId, progressId, errId, defaultBtnText) 
 
       if (isVideo) {
         // Update video preview (FIX 6: autoplay with all iOS attrs)
-        _setVideoPreview(newUrl);
+        _bootLeftVideo(newUrl);
         renderPreview();
         // Extract first frame as poster and upload (non-blocking, fails silently)
         _extractAndUploadPoster(newUrl, _editClientId);
@@ -2164,7 +2161,7 @@ function _triggerUpload(accept, uploadBtnId, progressId, errId, defaultBtnText) 
         _setPhotoThumb(newUrl);
         renderPreview();
         // Clear video preview — photo is now active
-        _setVideoPreview(null);
+        _bootLeftVideo(null);
         // Show photo remove, ensure video remove is hidden
         _ensureRemoveBtn('mmaPhotoRemoveBtn', 'Remove photo');
         var vrBtn = document.getElementById('mmaVideoRemoveBtn');
@@ -2237,6 +2234,48 @@ function _setVideoPreview(url) {
     ph.className = 'mma-video-placeholder';
     ph.textContent = '▶';
     existing.parentNode.replaceChild(ph, existing);
+  }
+}
+
+// Left VIDEO column: plays .m3u8 via hls.js, MP4 directly; no url = ▶ placeholder
+function _bootLeftVideo(url) {
+  var lv = document.getElementById('mmaVideoPreview');
+  if (!lv) return;
+  // Destroy old hls instance if any
+  if (lv._hls) { lv._hls.destroy(); lv._hls = null; }
+  if (!url) {
+    // No video — revert to placeholder
+    if (lv.tagName !== 'VIDEO') return;
+    var ph = document.createElement('div');
+    ph.id = 'mmaVideoPreview';
+    ph.className = 'mma-video-placeholder';
+    ph.innerHTML = '&#9654;';
+    lv.parentNode.replaceChild(ph, lv);
+    return;
+  }
+  if (lv.tagName !== 'VIDEO') {
+    // Replace placeholder div with a video element
+    var newVid = document.createElement('video');
+    newVid.id = 'mmaVideoPreview';
+    newVid.className = 'mma-video-preview';
+    newVid.setAttribute('autoplay', '');
+    newVid.setAttribute('muted', '');
+    newVid.setAttribute('playsinline', '');
+    newVid.setAttribute('loop', '');
+    lv.parentNode.replaceChild(newVid, lv);
+    lv = newVid;
+  }
+  lv.muted = true;
+  if (url.includes('.m3u8') && typeof Hls !== 'undefined' && Hls.isSupported()) {
+    var hls = lv._hls = new Hls();
+    hls.loadSource(url);
+    hls.attachMedia(lv);
+    hls.on(Hls.Events.MANIFEST_PARSED, function() { lv.play().catch(function() {}); });
+  } else {
+    // MP4 keeps the cache-bust: a re-upload reuses the same file address
+    lv.src = url.includes('.m3u8') ? url : url + '?t=' + Date.now();
+    lv.load();
+    lv.play().catch(function() {});
   }
 }
 
@@ -2427,11 +2466,11 @@ async function removeBg() {
     _editClientData.middle_man_background_poster_url  = null;
 
     if (isVideo) {
-      _setVideoPreview(null);
+      _bootLeftVideo(null);
     } else {
       _setPhotoThumb(null);
     }
-    _setVideoPreview(null);
+    _bootLeftVideo(null);
     renderPreview();
 
     var btn = document.getElementById(isVideo ? 'mmaVideoRemoveBtn' : 'mmaPhotoRemoveBtn');
