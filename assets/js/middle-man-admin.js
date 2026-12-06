@@ -2452,6 +2452,7 @@ function renderPreview() {
   // Remove any existing background element
   var existingBg = phone.querySelector('.mma-preview-bg');
   if (existingBg) existingBg.parentNode.removeChild(existingBg);
+  if (phone._hls) { phone._hls.destroy(); phone._hls = null; }
 
   // Insert background (video or image) if one is set
   if (_editClientData && _editClientData.middle_man_background_url) {
@@ -2468,13 +2469,20 @@ function renderPreview() {
       if (_editClientData.middle_man_background_poster_url) {
         vid.setAttribute('poster', _editClientData.middle_man_background_poster_url);
       }
-      var vsrc = document.createElement('source');
-      vsrc.src  = pBgUrl;
-      if (!pBgUrl.includes('.m3u8')) vsrc.type = 'video/mp4';
-      vid.appendChild(vsrc);
       phone.insertBefore(vid, screen);
-      vid.load();
-      vid.play().catch(function() {});
+      if (pBgUrl.includes('.m3u8') && typeof Hls !== 'undefined' && Hls.isSupported()) {
+        var hls = phone._hls = new Hls();
+        hls.loadSource(pBgUrl);
+        hls.attachMedia(vid);
+        hls.on(Hls.Events.MANIFEST_PARSED, function() { vid.play().catch(function() {}); });
+      } else {
+        var vsrc = document.createElement('source');
+        vsrc.src  = pBgUrl;
+        if (!pBgUrl.includes('.m3u8')) vsrc.type = 'video/mp4';
+        vid.appendChild(vsrc);
+        vid.load();
+        vid.play().catch(function() {});
+      }
     } else {
       var bgImg = document.createElement('img');
       bgImg.className = 'mma-preview-bg';
