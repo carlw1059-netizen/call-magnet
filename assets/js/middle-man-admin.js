@@ -522,7 +522,10 @@ function renderEditBody(client) {
         '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;width:185px;min-height:320px;">' +
           '<div class="mma-media-label">Video</div>' +
           (bgType === 'video' && bgUrl
-            ? '<video id="mmaVideoPreview" class="mma-video-preview" autoplay muted playsinline webkit-playsinline loop preload="auto" src="' + _e(bgUrl) + '"></video>'
+            ? '<div id="mmaVideoPreview" class="mma-video-placeholder" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;">' +
+                '<span style="font-size:28px;">▶</span>' +
+                '<span style="font-size:12px;color:#10b981;font-weight:700;">✅ Video live</span>' +
+              '</div>'
             : '<div id="mmaVideoPreview" class="mma-video-placeholder">▶</div>') +
           '<button id="mmaVideoUploadBtn" class="mma-save-btn">Upload video</button>' +
           '<div class="mma-info" style="text-align:center;font-size:13px;font-weight:700;">MP4, vertical 9:16.</div>' +
