@@ -568,10 +568,12 @@ function renderEditBody(client) {
   var btnsSection =
     '<div class="mma-section">' +
       '<div class="mma-section-label">Customer Buttons</div>' +
-      '<div id="mmaBtnTabs" style="display:flex;gap:0;border-bottom:2px solid #e5e7eb;margin-bottom:16px;flex-wrap:wrap;"></div>' +
+      '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+        '<div id="mmaBtnTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
+        '<button id="mmaAddBtnBtn" style="flex-shrink:0;width:34px;height:34px;border:none;border-bottom:3px solid transparent;background:none;font-size:20px;font-weight:300;color:#10b981;cursor:pointer;padding:0;line-height:1;" title="Add button">+</button>' +
+      '</div>' +
       '<div id="mmaBtnBuilder">' + btnRows + '</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
-        '<button id="mmaAddBtnBtn" class="mma-add-btn-link">+ Add button</button>' +
         '<button id="mmaSaveBtnsBtn" class="mma-save-btn">Save buttons</button>' +
         '<span id="mmaBtnsMsg" class="mma-saved-msg">✓ Saved</span>' +
       '</div>' +
@@ -1243,12 +1245,18 @@ function switchBtnTab(activeIdx) {
     btn.style.borderBottomColor = i === activeIdx ? '#10b981' : 'transparent';
     btn.style.color             = i === activeIdx ? '#10b981' : '#6b7280';
   });
+  // Tab bar scrolls sideways — bring the active tab into view if it is off-screen
+  var active = tabs.children[activeIdx];
+  if (active) {
+    var left = active.offsetLeft - tabs.offsetLeft;
+    if (left < tabs.scrollLeft || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left;
+  }
 }
 
 function addBtnRow() {
   var builder = document.getElementById('mmaBtnBuilder');
   if (!builder) return;
-  if (builder.children.length >= 9) { alert('Maximum 9 buttons allowed.'); return; }
+  if (builder.children.length >= 20) { alert('Maximum 20 buttons allowed.'); return; }
   var idx = builder.children.length;
   builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx));
   rebuildBtnTabs(idx);

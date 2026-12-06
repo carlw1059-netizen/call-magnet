@@ -843,7 +843,7 @@
     var enabled = buttons
       .filter(function(b) { return b && b.enabled !== false; })
       .sort(function(a, b) { return (a.sort_order || 0) - (b.sort_order || 0); })
-      .slice(0, 9);
+      .slice(0, 20);
 
     var wrap = document.getElementById('buttonsWrap');
 
