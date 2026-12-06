@@ -618,21 +618,16 @@ function renderEditBody(client) {
   }).join('');
   var socialSection =
     '<div class="mma-section">' +
-      '<div class="mma-section-label">Social Media</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">' +
-        '<span id="mmaSocialDesc" style="font-size:15px;color:#000000;">' +
-          (socialOn ? 'Currently ON — social icons shown on page' : 'Currently OFF — social icons hidden') +
-        '</span>' +
-        '<button id="mmaSocialToggleBtn" class="mma-toggle-btn ' + (socialOn ? 'mma-toggle-on' : 'mma-toggle-off') + '">' +
+      '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+        '<div id="mmaSocialTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
+        '<button id="mmaSocialToggleBtn" class="mma-toggle-btn ' + (socialOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" style="flex-shrink:0;margin-left:8px;" title="Show/hide social icons on page">' +
           (socialOn ? 'ON' : 'OFF') +
         '</button>' +
       '</div>' +
-      '<div id="mmaSocialRows" style="display:' + (socialOn ? 'block' : 'none') + ';">' +
-        socialRowsHtml +
-        '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
-          '<button id="mmaSocialSaveBtn" class="mma-save-btn">Save social media</button>' +
-          '<span id="mmaSocialMsg" class="mma-saved-msg">&#10003; Saved</span>' +
-        '</div>' +
+      '<div id="mmaSocialPlatforms">' + socialRowsHtml + '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;">' +
+        '<button id="mmaSocialSaveBtn" class="mma-save-btn">Save social media</button>' +
+        '<span id="mmaSocialMsg" class="mma-saved-msg">&#10003; Saved</span>' +
       '</div>' +
     '</div>';
 
@@ -831,9 +826,10 @@ function renderEditBody(client) {
   });
 
   // Social media section
+  buildSocialTabs();
   document.getElementById('mmaSocialToggleBtn').addEventListener('click', toggleSocial);
   document.getElementById('mmaSocialSaveBtn').addEventListener('click', saveSocial);
-  document.getElementById('mmaSocialRows').addEventListener('input', function(ev) {
+  document.getElementById('mmaSocialPlatforms').addEventListener('input', function(ev) {
     var row = ev.target.closest('.mma-social-row');
     if (!row) return;
     var hexInput = ev.target.closest('.mma-social-hex');
@@ -1253,6 +1249,49 @@ function switchBtnTab(activeIdx) {
   }
 }
 
+function buildSocialTabs() {
+  var tabs = document.getElementById('mmaSocialTabs');
+  var container = document.getElementById('mmaSocialPlatforms');
+  if (!tabs || !container) return;
+  var platforms = [
+    { key: 'instagram',  label: 'Instagram' },
+    { key: 'facebook',   label: 'Facebook' },
+    { key: 'tiktok',     label: 'TikTok' },
+    { key: 'youtube',    label: 'YouTube' },
+    { key: 'whatsapp',   label: 'WhatsApp' },
+    { key: 'spotify',    label: 'Spotify' },
+    { key: 'soundcloud', label: 'SoundCloud' }
+  ];
+  tabs.innerHTML = '';
+  platforms.forEach(function(p, i) {
+    var tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = p.label;
+    tab.dataset.platform = p.key;
+    tab.style.cssText = 'padding:8px 14px;border:none;border-bottom:3px solid transparent;background:none;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;white-space:nowrap;';
+    tab.addEventListener('click', function() { switchSocialTab(i); });
+    tabs.appendChild(tab);
+  });
+  switchSocialTab(0);
+}
+
+function switchSocialTab(activeIdx) {
+  var tabs = document.getElementById('mmaSocialTabs');
+  var container = document.getElementById('mmaSocialPlatforms');
+  if (!tabs || !container) return;
+  var rows = container.querySelectorAll('.mma-social-row');
+  var tabBtns = tabs.querySelectorAll('button');
+  rows.forEach(function(row, i) {
+    row.style.display = i === activeIdx ? 'flex' : 'none';
+  });
+  tabBtns.forEach(function(btn, i) {
+    btn.style.borderBottomColor = i === activeIdx ? '#10b981' : 'transparent';
+    btn.style.color = i === activeIdx ? '#10b981' : '#6b7280';
+  });
+  var activeTab = tabBtns[activeIdx];
+  if (activeTab) activeTab.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+
 function addBtnRow() {
   var builder = document.getElementById('mmaBtnBuilder');
   if (!builder) return;
@@ -1440,7 +1479,6 @@ async function toggleSocial() {
   if (!_editClientId || !_editClientData) return;
   var btn    = document.getElementById('mmaSocialToggleBtn');
   var desc   = document.getElementById('mmaSocialDesc');
-  var rows   = document.getElementById('mmaSocialRows');
   var newVal = !_editClientData.social_enabled;
   btn.disabled = true;
   try {
@@ -1450,7 +1488,6 @@ async function toggleSocial() {
     btn.textContent = newVal ? 'ON' : 'OFF';
     btn.className   = 'mma-toggle-btn ' + (newVal ? 'mma-toggle-on' : 'mma-toggle-off');
     if (desc) desc.textContent = newVal ? 'Currently ON — social icons shown on page' : 'Currently OFF — social icons hidden';
-    if (rows) rows.style.display = newVal ? 'block' : 'none';
   } catch (err) {
     alert('Toggle failed: ' + err.message);
   } finally {
