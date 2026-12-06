@@ -421,69 +421,57 @@ function renderEditBody(client) {
       _e(client.business_name) +
     '</div>';
 
-  // ── 2. Toggle (FIX 1: 15px, FIX 2: color #000)
-  var toggleSection =
-    '<div class="mma-section">' +
-      '<div class="mma-section-label">Middle Man Enabled</div>' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
-        '<span id="mmaEnabledDesc" style="font-size:15px;color:#000000;">' +
-          (enabledOn ? 'Currently ON — live for customers' : 'Currently OFF — hidden from customers') +
-        '</span>' +
-        '<button id="mmaToggleBtn" class="mma-toggle-btn ' + (enabledOn ? 'mma-toggle-on' : 'mma-toggle-off') + '">' +
-          (enabledOn ? 'ON' : 'OFF') +
-        '</button>' +
-      '</div>' +
-    '</div>';
+  // ── 2. Toggle (now embedded in SMS header — kept as empty string)
+  var toggleSection = '';
 
-  // ── 3. Slug (FIX 1: 13px, FIX 2: #000)
+  // ── 3. Slug (now embedded in SMS header — kept as empty string)
+  var slugSection = '';
+
+  // ── 3c. SMS Setup (redesigned: compact header, no starter buttons, always open)
   // Slug is locked once set — changing it breaks every existing link for that client.
-  var slugSection =
-    '<div class="mma-section">' +
-      '<div class="mma-section-label">Slug (URL)</div>' +
-      '<div style="display:flex;gap:8px;align-items:center;">' +
-        '<span style="font-size:13px;color:#000000;white-space:nowrap;font-family:monospace;">callmagnet.com.au/b/</span>' +
-        (slug
-          ? '<span id="mmaSlugInput" style="font-family:monospace;font-size:13px;color:#000000;">' + _e(slug) + '</span>' +
-            '<span style="font-size:11px;color:#9ca3af;margin-left:4px;">🔒 locked</span>'
-          : '<input id="mmaSlugInput" class="mma-field-input" value="" placeholder="your-slug" maxlength="50" style="font-family:monospace;" />' +
-            '<button id="mmaSlugSaveBtn" class="mma-save-btn">Save</button>') +
-      '</div>' +
-      '<div id="mmaSlugMsg" class="mma-saved-msg" style="margin-left:0;margin-top:6px;"></div>' +
-    '</div>';
+  var _smsTmplVal = client.customer_sms_template || '';
+  var _slugDisplay = slug
+    ? '<span style="font-family:monospace;font-size:12px;color:#000;">cm1.au/' + _e(slug) + ' 🔒</span>'
+    : '<span style="font-family:monospace;font-size:12px;color:#000;">cm1.au/</span>' +
+      '<input id="mmaSlugInput" class="mma-field-input" value="" placeholder="your-slug" maxlength="50" style="font-family:monospace;flex:1;min-width:100px;" />' +
+      '<button id="mmaSlugSaveBtn" class="mma-save-btn">Save</button>' +
+      '<span id="mmaSlugMsg" class="mma-saved-msg"></span>';
 
-  // ── 3c. SMS Setup
-  var _smsTmplVal   = client.customer_sms_template || '';
   var smsSection =
     '<div class="mma-section">' +
-      '<div id="mmaSmsSectionLabel" style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#06D6A0;cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;">' +
-        'SMS SETUP' +
-        '<span id="mmaSmsSectionArrow" style="font-size:12px;color:#06D6A0;">&#9658; Show</span>' +
+      '<div style="display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;padding:12px 0 12px 0;gap:0;">' +
+        '<div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#10b981;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;white-space:nowrap;">SMS SETUP</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;">' +
+          '<span style="font-size:13px;font-weight:600;color:#000;">Middle Man</span>' +
+          // The pill is the real toggle button — toggleEnabled() updates its text and class.
+          '<button id="mmaToggleBtn" class="mma-toggle-btn ' + (enabledOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" title="Click to switch Middle Man on or off" style="border-radius:12px;padding:2px 10px;font-size:11px;min-width:0;">' +
+            (enabledOn ? 'ON' : 'OFF') +
+          '</button>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:160px;">' +
+          '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;white-space:nowrap;">URL</span>' +
+          _slugDisplay +
+        '</div>' +
       '</div>' +
-      '<div id="mmaSmsSectionBody" style="display:none;margin-top:14px;">' +
-
-        '<div style="font-size:13px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#000;margin-bottom:12px;">Step 1: SMS Message</div>' +
-        '<div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#10b981;margin-bottom:4px;">Customer SMS Template</div>' +
+      '<div style="padding-top:16px;">' +
+        '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#10b981;margin-bottom:6px;">SMS Template</div>' +
         '<textarea id="mmaSmsTmpl" rows="3" style="width:100%;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;resize:vertical;line-height:1.5;box-sizing:border-box;">' + _e(_smsTmplVal) + '</textarea>' +
-        '<div id="mmaSmsCount" style="text-align:right;font-size:12px;font-weight:600;color:#10b981;margin-top:4px;">0/160</div>' +
-        '<div style="display:flex;flex-direction:column;gap:6px;margin-top:9px;">' +
-          '<button class="mma-sms-starter" style="background:#f0fdf4;border:1px solid #6ee7b7;border-radius:6px;padding:7px 10px;font-size:12px;color:#065f46;cursor:pointer;text-align:left;line-height:1.4;font-family:inherit;">Hi! Sorry we missed you. Book a table: [LINK]</button>' +
-          '<button class="mma-sms-starter" style="background:#f0fdf4;border:1px solid #6ee7b7;border-radius:6px;padding:7px 10px;font-size:12px;color:#065f46;cursor:pointer;text-align:left;line-height:1.4;font-family:inherit;">Hi — couldn\'t reach the phone. Reserve here: [LINK]</button>' +
-          '<button class="mma-sms-starter" style="background:#f0fdf4;border:1px solid #6ee7b7;border-radius:6px;padding:7px 10px;font-size:12px;color:#065f46;cursor:pointer;text-align:left;line-height:1.4;font-family:inherit;">Hi! Sorry I missed your call. Tap to book: [LINK]</button>' +
+        '<div style="margin-top:12px;">' +
+          '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;margin-bottom:6px;">SMS Preview</div>' +
+          '<div id="mmaSmsPreview" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;font-size:14px;line-height:1.6;color:#000;word-break:break-word;min-height:54px;font-weight:600;">—</div>' +
+          '<div style="margin-top:5px;font-size:12px;color:#6b7280;">Characters: <span id="mmaSmsPreviewCount" style="color:#10b981;font-weight:600;">0</span> / 160</div>' +
         '</div>' +
-        '</div>' +
-        '<div style="border-top:1px solid #e5e7eb;padding-top:20px;margin-top:20px;">' +
-        '<div style="font-size:13px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#000;margin-bottom:12px;">Step 2: SMS Preview</div>' +
-        '<div id="mmaSmsPreview" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;font-size:14px;line-height:1.6;color:#000;word-break:break-word;min-height:54px;font-weight:600;">—</div>' +
-        '<div style="margin-top:7px;font-size:12px;color:#6b7280;">Characters: <span id="mmaSmsPreviewCount" style="color:#10b981;font-weight:600;">0</span></div>' +
-        '</div>' +
-        '<div style="border-top:1px solid #e5e7eb;padding-top:20px;margin-top:20px;">' +
-        '<div style="font-size:13px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#000;margin-bottom:12px;">Step 3: Send &amp; Save</div>' +
-        '<div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#10b981;margin-bottom:4px;">Send to Number</div>' +
-        '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="+61412345678" style="width:100%;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;font-weight:600;box-sizing:border-box;" />' +
-        '<button id="mmaSmsTestBtn" style="margin-top:12px;width:100%;background:#10b981;color:#fff;border:none;border-radius:6px;padding:9px;font-size:14px;font-weight:700;cursor:pointer;">Send Test SMS</button>' +
-        '<div id="mmaSmsTestTag" style="margin-top:8px;font-size:12px;font-weight:700;"></div>' +
-        '<button id="mmaSmsSaveBtn" disabled style="margin-top:8px;width:100%;background:#aaa;color:#fff;border:none;border-radius:6px;padding:9px;font-size:14px;font-weight:700;cursor:not-allowed;">Save to System</button>' +
-        '<div id="mmaSmsSaveMsg" style="font-size:13px;font-weight:600;margin-top:8px;display:none;"></div>' +
+        '<div style="display:flex;gap:12px;align-items:flex-end;margin-top:14px;flex-wrap:wrap;">' +
+          '<div style="display:flex;flex-direction:column;gap:4px;">' +
+            '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;">Send test to</span>' +
+            '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="+61412345678" style="border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;font-weight:600;width:200px;" />' +
+          '</div>' +
+          '<button id="mmaSmsTestBtn" style="background:#10b981;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send SMS Test</button>' +
+          '<div style="display:flex;flex-direction:column;gap:4px;flex:1;">' +
+            '<div id="mmaSmsTestTag" style="font-size:12px;font-weight:700;min-height:18px;"></div>' +
+            '<button id="mmaSmsSaveBtn" disabled style="background:#aaa;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:not-allowed;white-space:nowrap;">Save to System</button>' +
+            '<div id="mmaSmsSaveMsg" style="font-size:13px;font-weight:600;margin-top:4px;display:none;"></div>' +
+          '</div>' +
         '</div>' +
       '</div>' +
     '</div>';
