@@ -2470,7 +2470,7 @@ function renderPreview() {
       }
       var vsrc = document.createElement('source');
       vsrc.src  = pBgUrl;
-      vsrc.type = 'video/mp4';
+      if (!pBgUrl.includes('.m3u8')) vsrc.type = 'video/mp4';
       vid.appendChild(vsrc);
       phone.insertBefore(vid, screen);
       vid.load();
