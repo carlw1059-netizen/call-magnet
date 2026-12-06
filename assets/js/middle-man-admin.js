@@ -568,7 +568,7 @@ function renderEditBody(client) {
   var btnsSection =
     '<div class="mma-section">' +
       '<div class="mma-section-label">Customer Buttons</div>' +
-      '<p class="mma-btn-hint">Order = position on caller\'s page (1 = top). × = delete permanently.</p>' +
+      '<div id="mmaBtnTabs" style="display:flex;gap:0;border-bottom:2px solid #e5e7eb;margin-bottom:16px;flex-wrap:wrap;"></div>' +
       '<div id="mmaBtnBuilder">' + btnRows + '</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
         '<button id="mmaAddBtnBtn" class="mma-add-btn-link">+ Add button</button>' +
@@ -751,9 +751,16 @@ function renderEditBody(client) {
   if (videoRemoveBtn) videoRemoveBtn.addEventListener('click', removeBg);
 
   // Button builder delegation
+  rebuildBtnTabs();
   document.getElementById('mmaBtnBuilder').addEventListener('click', function(ev) {
     var removeBtn = ev.target.closest('.mma-btn-remove');
-    if (removeBtn) { removeBtn.closest('.mma-btn-row').remove(); renderPreview(); syncNotifRows(); return; }
+    if (removeBtn) {
+      var rmRow = removeBtn.closest('.mma-btn-row');
+      var rmIdx = Array.prototype.indexOf.call(rmRow.parentNode.children, rmRow);
+      rmRow.remove();
+      rebuildBtnTabs(rmIdx);
+      renderPreview(); syncNotifRows(); return;
+    }
 
     var sparklesBtn = ev.target.closest('.mma-btn-sparkles');
     if (sparklesBtn) {
@@ -775,6 +782,13 @@ function renderEditBody(client) {
   document.getElementById('mmaBtnBuilder').addEventListener('input', function(ev) {
     var row = ev.target.closest('.mma-btn-row');
     if (!row) return;
+
+    // Label typed — rename that tab in place (a full rebuild would hide the row and drop focus)
+    if (ev.target.classList.contains('mma-btn-label')) {
+      var tIdx = Array.prototype.indexOf.call(row.parentNode.children, row);
+      var tab  = document.getElementById('mmaBtnTabs').children[tIdx];
+      if (tab) tab.textContent = btnTabLabel(row, tIdx);
+    }
 
     var hexInput = ev.target.closest('.mma-btn-hex');
     if (hexInput) {
@@ -1196,12 +1210,48 @@ function buildBtnRowHtml(btn, idx) {
   '</div>';
 }
 
+// ─── Button tabs: one tab per button, only the active button's card is shown ──
+function btnTabLabel(row, i) {
+  return ((row.querySelector('.mma-btn-label') || {}).value || '').trim() || ('Button ' + (i + 1));
+}
+
+function rebuildBtnTabs(activeIdx) {
+  var tabs = document.getElementById('mmaBtnTabs');
+  var builder = document.getElementById('mmaBtnBuilder');
+  if (!tabs || !builder) return;
+  var rows = builder.querySelectorAll('.mma-btn-row');
+  tabs.innerHTML = '';
+  rows.forEach(function(row, i) {
+    var tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = btnTabLabel(row, i);
+    tab.style.cssText = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;white-space:nowrap;';
+    tab.addEventListener('click', function() { switchBtnTab(i); });
+    tabs.appendChild(tab);
+  });
+  switchBtnTab(Math.min(activeIdx || 0, rows.length - 1));
+}
+
+function switchBtnTab(activeIdx) {
+  var tabs = document.getElementById('mmaBtnTabs');
+  var builder = document.getElementById('mmaBtnBuilder');
+  if (!tabs || !builder) return;
+  builder.querySelectorAll('.mma-btn-row').forEach(function(row, i) {
+    row.style.display = i === activeIdx ? 'block' : 'none';
+  });
+  tabs.querySelectorAll('button').forEach(function(btn, i) {
+    btn.style.borderBottomColor = i === activeIdx ? '#10b981' : 'transparent';
+    btn.style.color             = i === activeIdx ? '#10b981' : '#6b7280';
+  });
+}
+
 function addBtnRow() {
   var builder = document.getElementById('mmaBtnBuilder');
   if (!builder) return;
   if (builder.children.length >= 9) { alert('Maximum 9 buttons allowed.'); return; }
   var idx = builder.children.length;
   builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx));
+  rebuildBtnTabs(idx);
 }
 
 // Notify Who chips.
