@@ -672,23 +672,160 @@ function renderEditBody(client) {
   // bio slug row and hides the Video column. Split the data when the bio page gets its own columns.
   var bioSlug = client.bio_slug || '';
   var TAB = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;';
+
+  var sharedSocialHtml =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+      '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.07em;">Social Media</div>' +
+      '<div style="display:flex;align-items:center;gap:7px;">' +
+        '<div id="mmaSocialToggleTrack" style="width:44px;height:24px;border-radius:12px;background:' + (!!client.social_enabled ? '#10b981' : '#ccc') + ';position:relative;cursor:pointer;flex-shrink:0;">' +
+          '<span id="mmaSocialToggleKnob" style="position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:50%;transform:translateY(-50%);' + (!!client.social_enabled ? 'right:3px;' : 'left:3px;') + 'box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>' +
+        '</div>' +
+        '<span id="mmaSocialToggleLabel" style="font-size:12px;font-weight:700;color:' + (!!client.social_enabled ? '#10b981' : '#000') + ';">' + (!!client.social_enabled ? 'ON' : 'OFF') + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div id="mmaSocialTabs" style="display:flex;overflow-x:auto;border-bottom:1px solid #ddd;margin-bottom:12px;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
+    '<div id="mmaSocialPlatforms">' + socialRowsHtml + '</div>' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;">' +
+      '<button id="mmaSocialSaveBtn" class="mma-save-btn">Save social media</button>' +
+      '<span id="mmaSocialMsg" class="mma-saved-msg">&#10003; Saved</span>' +
+    '</div>';
+
+  var phonePanelHtml =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+      '<div class="mma-section-label" style="margin-bottom:0;">Logo</div>' +
+      '<div style="display:flex;align-items:center;gap:7px;">' +
+        '<div style="width:44px;height:24px;border-radius:12px;background:#10b981;position:relative;cursor:pointer;flex-shrink:0;">' +
+          '<span style="position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:50%;transform:translateY(-50%);right:3px;box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>' +
+        '</div>' +
+        '<span style="font-size:12px;font-weight:700;color:#10b981;">ON</span>' +
+      '</div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">' +
+      ((_editClientData.middle_man_logo_url)
+        ? '<img id="mmaLogoPreview" src="' + _editClientData.middle_man_logo_url + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />'
+        : '<div id="mmaLogoPreview" style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>') +
+      '<button id="mmaLogoUploadBtn" class="mma-save-btn">Upload logo</button>' +
+      '<input id="mmaLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />' +
+      '<button id="mmaLogoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;">Remove logo</button>' +
+    '</div>' +
+    '<div id="mmaLogoMsg" class="mma-saved-msg" style="margin-left:0;margin-top:0;margin-bottom:10px;"></div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
+    '<div class="mma-section-label">Background Media</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;border:1px solid #ddd;border-radius:3px;overflow:hidden;">' +
+      '<div id="mmaVideoCol" style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
+        '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Video</div>' +
+        (bgType === 'video' && bgUrl
+          ? '<video id="mmaVideoPreview" class="mma-video-preview" autoplay muted playsinline loop data-src="' + _e(bgUrl) + '" style="width:100%;aspect-ratio:9/16;border-radius:3px;object-fit:cover;"></video>'
+          : '<div id="mmaVideoPreview" class="mma-video-placeholder" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:24px;">▶</div>') +
+        '<button id="mmaVideoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload video</button>' +
+        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">MP4, vertical 9:16.<br>H.264 only.</div>' +
+        '<div id="mmaVideoProgress" class="mma-progress"></div>' +
+        '<div id="mmaVideoErr" class="mma-err"></div>' +
+        '<div id="mmaVideoStatus" style="display:none;width:100%;margin-top:8px;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb;">' +
+          '<div id="mmaVideoStatusBar" style="height:4px;width:0%;background:#10b981;transition:width 0.3s;"></div>' +
+          '<div id="mmaVideoStatusText" style="font-size:10px;padding:6px 8px;color:#000;background:#f9fafb;"></div>' +
+        '</div>' +
+        (bgType === 'video' && bgUrl ? '<button id="mmaVideoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;font-size:11px;width:100%;justify-content:center;">Remove video</button>' : '<div style="height:30px;"></div>') +
+      '</div>' +
+      '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
+        '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Photo</div>' +
+        (bgType === 'image' && bgUrl
+          ? '<img src="' + _e(bgUrl) + '?v=' + Date.now() + '" id="mmaPhotoThumb" class="mma-bg-thumb" alt="Background photo" style="width:100%;aspect-ratio:9/16;border-radius:3px;object-fit:cover;" />'
+          : '<div id="mmaPhotoThumb" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:36px;color:#ccc;">★</div>') +
+        '<button id="mmaPhotoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload photo</button>' +
+        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">JPG or PNG, portrait.<br>Max 5 MB.</div>' +
+        '<div id="mmaPhotoProgress" class="mma-progress"></div>' +
+        '<div id="mmaPhotoErr" class="mma-err"></div>' +
+        '<button id="mmaPhotoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;font-size:11px;width:100%;justify-content:center;' + (!(bgType === 'image' && bgUrl) ? 'visibility:hidden;' : '') + '">Remove photo</button>' +
+      '</div>' +
+      '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;">' +
+        '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Live preview</div>' +
+        '<div class="mma-preview-phone" id="mmaPreviewPhone">' +
+          '<div class="mma-preview-notch"></div>' +
+          '<div class="mma-preview-screen" id="mmaPreviewScreen"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
+    '<div class="mma-section-label">Customer Buttons</div>' +
+    '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+      '<div id="mmaBtnTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
+      '<button id="mmaAddBtnBtn" style="flex-shrink:0;width:34px;height:34px;border:none;border-bottom:3px solid transparent;background:none;font-size:20px;font-weight:300;color:#10b981;cursor:pointer;padding:0;line-height:1;" title="Add button">+</button>' +
+    '</div>' +
+    '<div id="mmaBtnBuilder">' + btnRows + '</div>' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
+      '<button id="mmaSaveBtnsBtn" class="mma-save-btn">Save buttons</button>' +
+      '<span id="mmaBtnsMsg" class="mma-saved-msg">&#10003; Saved</span>' +
+    '</div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
+    '<div class="mma-section-label">Promo Text</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">' +
+      '<span style="font-size:13px;color:#000;">Shown above buttons on the Middle Man page</span>' +
+      '<span id="mmaPromoCount" style="font-size:13px;color:#000;">' + promo.length + '/80</span>' +
+    '</div>' +
+    '<textarea id="mmaPromoInput" rows="2" maxlength="80" class="mma-field-input" style="resize:none;line-height:1.4;" placeholder="Short message shown to customers…">' + _e(promo) + '</textarea>' +
+    '<div style="display:flex;align-items:center;margin-top:8px;">' +
+      '<button id="mmaPromoSaveBtn" class="mma-save-btn">Save</button>' +
+      '<span id="mmaPromoMsg" class="mma-saved-msg">&#10003; Saved</span>' +
+    '</div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />';
+
+  var socialsPanelHtml =
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eee;">' +
+      '<span style="width:110px;flex-shrink:0;font-family:monospace;font-size:13px;font-weight:600;color:#000;">cm1.au /</span>' +
+      '<input id="mmaBioSlugInput" class="mma-field-input" value="' + _e(bioSlug) + '" style="font-family:monospace;max-width:140px;flex:none;" placeholder="short-slug" />' +
+      '<button id="mmaBioSlugSaveBtn" class="mma-save-btn">Save slug</button>' +
+      '<span style="font-size:12px;color:#000;margin-left:6px;">(put this in your Instagram bio)</span>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+      '<div class="mma-section-label" style="margin-bottom:0;">Logo</div>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">' +
+      ((_editClientData.middle_man_logo_url)
+        ? '<img src="' + _editClientData.middle_man_logo_url + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />'
+        : '<div style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>') +
+      '<button id="mmaBioLogoUploadBtn" class="mma-save-btn">Upload logo</button>' +
+      '<input id="mmaBioLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />' +
+    '</div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
+    '<div class="mma-section-label">Background Media</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid #ddd;border-radius:3px;overflow:hidden;">' +
+      '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
+        '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Photo</div>' +
+        '<div id="mmaBioPhotoThumb" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:36px;color:#ccc;">★</div>' +
+        '<button id="mmaBioPhotoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload photo</button>' +
+        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">JPG or PNG, portrait.<br>Max 5 MB.</div>' +
+      '</div>' +
+      '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;">' +
+        '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Live preview</div>' +
+        '<div id="mmaBioPreviewPhone" style="width:100%;aspect-ratio:9/16;border:3px solid #1a1a1a;border-radius:18px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;">' +
+          '<span style="font-size:10px;color:#666;text-align:center;">Upload a photo<br>to see preview</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
+    '<div class="mma-section-label">Customer Buttons</div>' +
+    '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+      '<div id="mmaBioBtnTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
+      '<button id="mmaAddBioBtnBtn" style="flex-shrink:0;width:34px;height:34px;border:none;border-bottom:3px solid transparent;background:none;font-size:20px;font-weight:300;color:#10b981;cursor:pointer;padding:0;line-height:1;" title="Add button">+</button>' +
+    '</div>' +
+    '<div id="mmaBioBtnBuilder"></div>' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
+      '<button id="mmaSaveBioBtnsBtn" class="mma-save-btn">Save buttons</button>' +
+      '<span id="mmaBioBtnsMsg" class="mma-saved-msg">&#10003; Saved</span>' +
+    '</div>' +
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />';
+
   var pageContentCard =
     '<div class="mma-section">' +
       '<div style="' + H + '">Page Content</div>' +
-      '<div style="display:flex;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+      '<div style="display:flex;border-bottom:2px solid #e5e7eb;margin-bottom:0;">' +
         '<button type="button" class="mma-page-tab" data-tab="phone" style="' + TAB + '">📱 Phone</button>' +
         '<button type="button" class="mma-page-tab" data-tab="socials" style="' + TAB + '">📸 Socials</button>' +
       '</div>' +
-      '<div id="mmaBioRow" style="display:none;margin-bottom:20px;">' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-          '<span style="font-family:monospace;' + LBL + '">cm1.au /</span>' +
-          '<input id="mmaBioSlugInput" class="mma-field-input" value="' + _e(bioSlug) + '" placeholder="your-bio-slug" maxlength="50" style="font-family:monospace;flex:1;min-width:100px;" />' +
-          '<button id="mmaBioSlugSaveBtn" class="mma-save-btn">Save slug</button>' +
-          '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
-        '</div>' +
-        '<div style="font-size:12px;color:#000;margin-top:6px;">(put this in your Instagram bio)</div>' +
-      '</div>' +
-      logoSection + DIV + mediaSection + DIV + btnsSection + DIV + socialSection + DIV + promoSection +
+      '<div id="panel-phone" style="padding-top:18px;">' + phonePanelHtml + '</div>' +
+      '<div id="panel-socials" style="display:none;padding-top:18px;">' + socialsPanelHtml + '</div>' +
+      '<div style="padding:18px 0 4px;">' + sharedSocialHtml + '</div>' +
     '</div>';
 
   // ── 7. Live Links
@@ -715,23 +852,28 @@ function renderEditBody(client) {
   content.innerHTML = heading + lockedBanner + formWrapStart + toggleCard + smsCard + clientLoginCard + pageContentCard + notifSection + scheduleSection + liveLinksSection + formWrapEnd;
 
   // Page Content tabs
-  function showPageTab(name) {
-    document.querySelectorAll('.mma-page-tab').forEach(function(t) {
-      var on = t.dataset.tab === name;
-      t.style.borderBottomColor = on ? '#10b981' : 'transparent';
-      t.style.color             = on ? '#10b981' : '#000';
+  document.querySelectorAll('.mma-page-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      var target = this.dataset.tab;
+      document.querySelectorAll('.mma-page-tab').forEach(function(t) {
+        t.style.borderBottom = '3px solid transparent';
+        t.style.color = '#000';
+      });
+      this.style.borderBottom = '3px solid #10b981';
+      this.style.color = '#10b981';
+      var phonePanel = document.getElementById('panel-phone');
+      var socialsPanel = document.getElementById('panel-socials');
+      if (phonePanel) phonePanel.style.display = target === 'phone' ? 'block' : 'none';
+      if (socialsPanel) socialsPanel.style.display = target === 'socials' ? 'block' : 'none';
     });
-    document.getElementById('mmaBioRow').style.display   = name === 'socials' ? '' : 'none';
-    document.getElementById('mmaVideoCol').style.display = name === 'socials' ? 'none' : 'flex';
-  }
-  document.querySelectorAll('.mma-page-tab').forEach(function(t) {
-    t.addEventListener('click', function() { showPageTab(t.dataset.tab); });
   });
-  showPageTab('phone');
+  var firstTab = document.querySelector('.mma-page-tab[data-tab="phone"]');
+  if (firstTab) { firstTab.style.borderBottom = '3px solid #10b981'; firstTab.style.color = '#10b981'; }
   document.getElementById('mmaBioSlugSaveBtn').addEventListener('click', saveBioSlug);
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
-  document.getElementById('mmaLogoUploadBtn').addEventListener('click', uploadLogo);
+  document.getElementById('mmaLogoUploadBtn').addEventListener('click', function() { document.getElementById('mmaLogoInput').click(); });
+  document.getElementById('mmaLogoInput').addEventListener('change', uploadLogo);
   var mmaLogoRemoveBtn = document.getElementById('mmaLogoRemoveBtn');
   if (mmaLogoRemoveBtn) mmaLogoRemoveBtn.addEventListener('click', removeLogo);
 
@@ -831,7 +973,7 @@ function renderEditBody(client) {
 
   // Social media section
   buildSocialTabs();
-  document.getElementById('mmaSocialToggleBtn').addEventListener('click', toggleSocial);
+  document.getElementById('mmaSocialToggleTrack').addEventListener('click', toggleSocial);
   document.getElementById('mmaSocialSaveBtn').addEventListener('click', saveSocial);
   document.getElementById('mmaSocialPlatforms').addEventListener('input', function(ev) {
     var row = ev.target.closest('.mma-social-row');
@@ -1464,7 +1606,7 @@ async function toggleEnabled() {
 // ─── Toggle social enabled ────────────────────────────────────────────────────
 async function toggleSocial() {
   if (!_editClientId || !_editClientData) return;
-  var btn    = document.getElementById('mmaSocialToggleBtn');
+  var btn    = document.getElementById('mmaSocialToggleTrack');
   var desc   = document.getElementById('mmaSocialDesc');
   var newVal = !_editClientData.social_enabled;
   btn.disabled = true;
@@ -1472,8 +1614,13 @@ async function toggleSocial() {
     var result = await mmaSb.from('clients').update({ social_enabled: newVal }).eq('id', _editClientId);
     if (result.error) throw result.error;
     _editClientData.social_enabled = newVal;
-    btn.textContent = newVal ? 'ON' : 'OFF';
-    btn.className   = 'mma-toggle-btn ' + (newVal ? 'mma-toggle-on' : 'mma-toggle-off');
+    var knob  = document.getElementById('mmaSocialToggleKnob');
+    var label = document.getElementById('mmaSocialToggleLabel');
+    btn.style.background = newVal ? '#10b981' : '#ccc';
+    knob.style.left      = newVal ? 'auto' : '3px';
+    knob.style.right     = newVal ? '3px' : 'auto';
+    label.textContent    = newVal ? 'ON' : 'OFF';
+    label.style.color    = newVal ? '#10b981' : '#000';
     if (desc) desc.textContent = newVal ? 'Currently ON — social icons shown on page' : 'Currently OFF — social icons hidden';
   } catch (err) {
     alert('Toggle failed: ' + err.message);
@@ -1526,7 +1673,7 @@ async function uploadLogo() {
     if (_editClientData) _editClientData.middle_man_logo_url = json.url;
     var preview = document.getElementById('mmaLogoPreview');
     if (preview) {
-      preview.outerHTML = '<img id="mmaLogoPreview" src="' + json.url + '" style="max-height:80px;max-width:200px;object-fit:contain;margin-bottom:10px;display:block;border-radius:6px;" />';
+      preview.outerHTML = '<img id="mmaLogoPreview" src="' + json.url + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />';
     }
     _flash('mmaLogoMsg', '✓ Logo uploaded', false);
     var existingRemoveBtn = document.getElementById('mmaLogoRemoveBtn');
@@ -1534,7 +1681,7 @@ async function uploadLogo() {
   } catch (err) {
     _flash('mmaLogoMsg', '✗ ' + err.message, true);
   } finally {
-    btn.disabled = false; btn.textContent = 'Upload';
+    btn.disabled = false; btn.textContent = 'Upload logo';
   }
 }
 
@@ -1545,7 +1692,7 @@ async function removeLogo() {
     if (result.error) throw result.error;
     if (_editClientData) _editClientData.middle_man_logo_url = null;
     var preview = document.getElementById('mmaLogoPreview');
-    if (preview) preview.outerHTML = '<div id="mmaLogoPreview" style="margin-bottom:10px;font-size:12px;color:#000000;">No logo uploaded yet.</div>';
+    if (preview) preview.outerHTML = '<div id="mmaLogoPreview" style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>';
     var removeBtn = document.getElementById('mmaLogoRemoveBtn');
     if (removeBtn) removeBtn.style.display = 'block';
     _flash('mmaLogoMsg', '✓ Logo removed', false);
