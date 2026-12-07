@@ -797,6 +797,7 @@ function renderEditBody(client) {
         '<button id="mmaBioVideoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload video</button>' +
         '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">MP4, vertical 9:16.<br>H.264 only.</div>' +
         '<div id="mmaBioVideoProgress" class="mma-progress"></div>' +
+        '<button id="mmaBioVideoRemoveBtn" class="mma-save-btn" style="font-size:11px;width:100%;justify-content:center;color:#c00;border:1px solid #c00;background:#fff;">Remove video</button>' +
       '</div>' +
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Photo</div>' +
