@@ -472,17 +472,10 @@ function renderEditBody(client) {
   var clientLoginCard =
     '<div class="mma-section">' +
       '<div style="' + H + '">Client Login</div>' +
-      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">' +
-        '<span style="' + LBL + 'width:110px;">Email</span>' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<span style="width:110px;flex-shrink:0;' + LBL + '">Email</span>' +
         '<input type="email" class="mma-field-input" value="' + _e(client.email || '') + '" readonly style="font-family:monospace;flex:1;" />' +
-      '</div>' +
-      '<div style="display:flex;gap:8px;align-items:center;">' +
-        '<span style="' + LBL + 'width:110px;">New password</span>' +
-        '<div style="position:relative;flex:1;">' +
-          '<input id="mmaPwInput" type="password" minlength="8" placeholder="Min 8 characters" class="mma-field-input" style="padding-right:52px;" />' +
-          '<button type="button" id="mmaPwShowBtn" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#06D6A0;font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;font-family:inherit;line-height:1;">Show</button>' +
-        '</div>' +
-        '<button id="mmaPwSaveBtn" class="mma-save-btn" style="' + OUTLINE + '">Reset password</button>' +
+        '<button id="mmaPwSaveBtn" style="background:#fff;color:#10b981;border:1.5px solid #10b981;border-radius:6px;padding:0 16px;height:36px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">Reset password</button>' +
       '</div>' +
       '<div id="mmaPwMsg" class="mma-saved-msg" style="margin-left:0;margin-top:6px;"></div>' +
     '</div>';
@@ -746,12 +739,7 @@ function renderEditBody(client) {
   var mmaSlugSaveBtn = document.getElementById('mmaSlugSaveBtn');
   if (mmaSlugSaveBtn) mmaSlugSaveBtn.addEventListener('click', saveSlug);
 
-  // Client Login — show/hide toggle + save password
-  document.getElementById('mmaPwShowBtn').addEventListener('click', function() {
-    var inp = document.getElementById('mmaPwInput');
-    if (inp.type === 'password') { inp.type = 'text';     this.textContent = 'Hide'; }
-    else                         { inp.type = 'password'; this.textContent = 'Show'; }
-  });
+  // Client Login — send password reset email
   document.getElementById('mmaPwSaveBtn').addEventListener('click', saveClientPassword);
 
   var promoInput = document.getElementById('mmaPromoInput');
@@ -1608,39 +1596,19 @@ async function saveBioSlug() {
 
 // ─── Reset client password ───────────────────────────────────────────────────
 async function saveClientPassword() {
-  if (!_editClientId) return;
-  var inp = document.getElementById('mmaPwInput');
-  var pw  = inp ? inp.value : '';
-  if (!pw || pw.length < 8) {
-    _flash('mmaPwMsg', '✗ Password must be at least 8 characters', true);
-    return;
-  }
-  var sessionResult = await mmaSb.auth.getSession();
-  var sess = sessionResult.data && sessionResult.data.session;
-  if (!sess) {
-    _flash('mmaPwMsg', '✗ Not signed in — please refresh', true);
-    return;
-  }
+  var email = _editClientData && _editClientData.email;
+  if (!email) { _flash('mmaPwMsg', '✗ Failed — no email on this client', true); return; }
   var btn = document.getElementById('mmaPwSaveBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
   try {
-    var res  = await fetch(MMA_SUPABASE_URL + '/functions/v1/reset-client-password', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.access_token },
-      body:    JSON.stringify({ client_id: _editClientId, new_password: pw }),
+    // Same call and landing page as the "Forgot password?" link in dashboard.js.
+    var result = await mmaSb.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://app.callmagnet.com.au/reset-password',
     });
-    var data = await res.json().catch(function() { return {}; });
-    if (res.ok && data.ok) {
-      _flash('mmaPwMsg', '✓ Password reset', false);
-      inp.value = '';
-      inp.type  = 'password';
-      var showBtn = document.getElementById('mmaPwShowBtn');
-      if (showBtn) showBtn.textContent = 'Show';
-    } else {
-      _flash('mmaPwMsg', '✗ ' + (data.detail || data.error || res.status), true);
-    }
+    if (result.error) throw result.error;
+    _flash('mmaPwMsg', '✓ Reset email sent to ' + email, false);
   } catch (e) {
-    _flash('mmaPwMsg', '✗ Network error: ' + (e && e.message ? e.message : e), true);
+    _flash('mmaPwMsg', '✗ Failed — ' + (e && e.message ? e.message : e), true);
   }
   if (btn) { btn.disabled = false; btn.textContent = 'Reset password'; }
 }
