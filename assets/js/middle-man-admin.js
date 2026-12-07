@@ -446,33 +446,26 @@ function renderEditBody(client) {
   var smsCard =
     '<div class="mma-section">' +
       '<div style="' + H + '">Short Link &amp; SMS</div>' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-        '<span style="font-family:monospace;' + LBL + '">cm1.au /</span>' +
-        '<input id="mmaSlugInput" class="mma-field-input" value="' + _e(slug) + '" placeholder="your-slug" maxlength="50"' + (slug ? ' disabled' : '') + ' style="font-family:monospace;flex:1;min-width:100px;' + (slug ? 'color:#6b7280;cursor:not-allowed;' : '') + '" />' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #eee;">' +
+        '<span style="width:110px;flex-shrink:0;font-family:monospace;' + LBL + '">cm1.au /</span>' +
+        '<input id="mmaSlugInput" class="mma-field-input" value="' + _e(slug) + '" placeholder="your-slug" maxlength="50"' + (slug ? ' disabled' : '') + ' style="font-family:monospace;max-width:220px;' + (slug ? 'color:#6b7280;cursor:not-allowed;' : '') + '" />' +
         (slug
           ? '<button class="mma-save-btn" disabled style="cursor:not-allowed;">Save slug 🔒</button>'
           : '<button id="mmaSlugSaveBtn" class="mma-save-btn">Save slug</button>') +
+        (slug ? '<span style="font-size:12px;color:#888;">🔒 locked</span>' : '') +
         '<span id="mmaSlugMsg" class="mma-saved-msg"></span>' +
       '</div>' +
-      '<div style="padding-top:12px;">' +
-        '<div style="display:flex;align-items:flex-start;gap:8px;">' +
-          '<span style="' + LBL + 'padding-top:8px;">Template</span>' +
-          '<textarea id="mmaSmsTmpl" rows="3" style="flex:1;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;resize:vertical;line-height:1.5;box-sizing:border-box;">' + _e(_smsTmplVal) + '</textarea>' +
-        '</div>' +
-        '<div style="margin-top:12px;">' +
-          '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;margin-bottom:6px;">SMS Preview</div>' +
-          '<div id="mmaSmsPreview" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;font-size:14px;line-height:1.6;color:#000;word-break:break-word;min-height:54px;font-weight:600;">—</div>' +
-          '<div style="margin-top:5px;font-size:12px;color:#6b7280;">Characters: <span id="mmaSmsPreviewCount" style="color:#10b981;font-weight:600;">0</span> / 160</div>' +
-        '</div>' +
-        // Save SMS stays greyed out until a test SMS sends — sendTestSmsFromEdit() unlocks it.
-        '<div style="display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap;">' +
-          '<button id="mmaSmsSaveBtn" disabled style="background:#aaa;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:not-allowed;white-space:nowrap;">Save SMS</button>' +
-          '<button id="mmaSmsTestBtn" style="background:#000;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send test SMS</button>' +
-          '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="Send test to +61412345678" style="border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;font-weight:600;width:240px;" />' +
-        '</div>' +
-        '<div id="mmaSmsTestTag" style="font-size:12px;font-weight:700;min-height:18px;margin-top:6px;"></div>' +
-        '<div id="mmaSmsSaveMsg" style="font-size:13px;font-weight:600;margin-top:4px;display:none;"></div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
+        '<span style="width:110px;flex-shrink:0;' + LBL + '">Template</span>' +
+        '<input id="mmaSmsTmpl" class="mma-field-input" value="' + _e(_smsTmplVal) + '" placeholder="Hi — missed your call. Book: cm1.au/' + _e(slug) + ' · Reply STOP to opt out" />' +
       '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+        '<button id="mmaSmsSaveBtn" style="background:#000;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Save SMS</button>' +
+        '<button id="mmaSmsTestBtn" style="background:#000;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send test SMS</button>' +
+        '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="+61412345678" style="border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;width:180px;" />' +
+      '</div>' +
+      '<div id="mmaSmsTestTag" style="font-size:12px;font-weight:700;min-height:18px;margin-top:6px;"></div>' +
+      '<div id="mmaSmsSaveMsg" style="font-size:13px;font-weight:600;margin-top:4px;display:none;"></div>' +
     '</div>';
 
   // ── 3. Client Login card (email shown read-only + password reset)
@@ -2618,11 +2611,12 @@ async function sendTestSmsFromEdit() {
   var toEl   = document.getElementById('mmaSmsTestTo');
   var tag    = document.getElementById('mmaSmsTestTag');
   var btn    = document.getElementById('mmaSmsTestBtn');
-  var prevEl = document.getElementById('mmaSmsPreview');
+  var tmplEl = document.getElementById('mmaSmsTmpl');
 
   var to      = toEl   ? toEl.value.trim()        : '';
-  var message = prevEl ? prevEl.textContent.trim() : '';
   var slug    = _editClientData ? (_editClientData.middle_man_slug || '') : '';
+  // The edge function sends the text as-is, so swap [LINK] here (the preview box used to do it).
+  var message = tmplEl ? tmplEl.value.replace(/\[LINK\]/gi, slug ? 'https://cm1.au/' + slug : '[LINK]').trim() : '';
 
   if (tag) { tag.textContent = ''; }
   if (!to)                         { if (tag) { tag.textContent = '✗ Phone number is required.';         tag.style.color = '#CC0000'; } return; }
