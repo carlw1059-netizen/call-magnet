@@ -671,6 +671,8 @@ function renderEditBody(client) {
   // ponytail: one set of page data, so both tabs show the same sections. Socials only adds the
   // bio slug row and hides the Video column. Split the data when the bio page gets its own columns.
   var bioSlug = client.bio_slug || '';
+  // ponytail: the bio page has no background columns yet, so these stay empty. Read them from client when the columns exist.
+  var bioBgUrl = '', bioBgType = '';
   var TAB = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;';
 
   var sharedSocialHtml =
@@ -795,9 +797,9 @@ function renderEditBody(client) {
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Video</div>' +
         '<div id="mmaBioVideoPreview" class="mma-video-placeholder" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:24px;">▶</div>' +
         '<button id="mmaBioVideoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload video</button>' +
-        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">MP4, vertical 9:16.<br>H.264 only.</div>' +
+        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;"><span style="color:#000;">MP4, vertical 9:16.<br>H.264 only.</span></div>' +
         '<div id="mmaBioVideoProgress" class="mma-progress"></div>' +
-        '<button id="mmaBioVideoRemoveBtn" class="mma-save-btn" style="font-size:11px;width:100%;justify-content:center;color:#c00;border:1px solid #c00;background:#fff;">Remove video</button>' +
+        (bioBgType === 'video' && bioBgUrl ? '<button id="mmaBioVideoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;font-size:11px;width:100%;justify-content:center;">Remove video</button>' : '<div style="height:30px;"></div>') +
       '</div>' +
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Photo</div>' +
