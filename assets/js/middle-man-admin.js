@@ -440,7 +440,7 @@ function renderEditBody(client) {
   var smsSection =
     '<div class="mma-section">' +
       '<div style="display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;padding:12px 0 12px 0;gap:0;">' +
-        '<div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#10b981;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;white-space:nowrap;">SMS SETUP</div>' +
+        '<div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#10b981;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;white-space:nowrap;">SHORT LINK & SMS</div>' +
         '<div style="display:flex;align-items:center;gap:8px;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;">' +
           '<span style="font-size:13px;font-weight:600;color:#000;">Middle Man</span>' +
           // The pill is the real toggle button — toggleEnabled() updates its text and class.
@@ -449,7 +449,7 @@ function renderEditBody(client) {
           '</button>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:160px;">' +
-          '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;white-space:nowrap;">URL</span>' +
+          '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;white-space:nowrap;">SHORT LINK</span>' +
           _slugDisplay +
         '</div>' +
       '</div>' +
@@ -457,16 +457,16 @@ function renderEditBody(client) {
         '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#10b981;margin-bottom:6px;">SMS Template</div>' +
         '<textarea id="mmaSmsTmpl" rows="3" style="width:100%;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;resize:vertical;line-height:1.5;box-sizing:border-box;">' + _e(_smsTmplVal) + '</textarea>' +
         '<div style="margin-top:12px;">' +
-          '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;margin-bottom:6px;">SMS Preview</div>' +
+          '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;margin-bottom:6px;">SMS Preview</div>' +
           '<div id="mmaSmsPreview" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;font-size:14px;line-height:1.6;color:#000;word-break:break-word;min-height:54px;font-weight:600;">—</div>' +
           '<div style="margin-top:5px;font-size:12px;color:#6b7280;">Characters: <span id="mmaSmsPreviewCount" style="color:#10b981;font-weight:600;">0</span> / 160</div>' +
         '</div>' +
         '<div style="display:flex;gap:12px;align-items:flex-end;margin-top:14px;flex-wrap:wrap;">' +
           '<div style="display:flex;flex-direction:column;gap:4px;">' +
-            '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9ca3af;">Send test to</span>' +
+            '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;">Send test to</span>' +
             '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="+61412345678" style="border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;font-weight:600;width:200px;" />' +
           '</div>' +
-          '<button id="mmaSmsTestBtn" style="background:#10b981;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send SMS Test</button>' +
+          '<button id="mmaSmsTestBtn" style="background:#000;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send SMS Test</button>' +
           '<div style="display:flex;flex-direction:column;gap:4px;flex:1;">' +
             '<div id="mmaSmsTestTag" style="font-size:12px;font-weight:700;min-height:18px;"></div>' +
             '<button id="mmaSmsSaveBtn" disabled style="background:#aaa;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:not-allowed;white-space:nowrap;">Save to System</button>' +
@@ -528,10 +528,10 @@ function renderEditBody(client) {
           '<div class="mma-info" style="text-align:center;font-size:13px;font-weight:700;">MP4, vertical 9:16.</div>' +
           '<div id="mmaVideoProgress" class="mma-progress"></div>' +
           '<div id="mmaVideoErr" class="mma-err"></div>' +
-          '<p class="mma-btn-hint" style="margin-top:6px;color:#9ca3af;font-size:11px;">H.264 MP4 only. Faststart encoding is automatic.</p>' +
+          '<p class="mma-btn-hint" style="margin-top:6px;color:#000;font-size:11px;">H.264 MP4 only. Faststart encoding is automatic.</p>' +
           '<div id="mmaVideoStatus" style="display:none;width:185px;margin-top:8px;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb;">' +
             '<div id="mmaVideoStatusBar" style="height:4px;width:0%;background:#10b981;transition:width 0.3s;"></div>' +
-            '<div id="mmaVideoStatusText" style="font-size:10px;padding:6px 8px;color:#6b7280;background:#f9fafb;"></div>' +
+            '<div id="mmaVideoStatusText" style="font-size:10px;padding:6px 8px;color:#000;background:#f9fafb;"></div>' +
           '</div>' +
           (bgType === 'video' && bgUrl ? '<button id="mmaVideoRemoveBtn" class="mma-remove-bg-btn">Remove video</button>' : '') +
         '</div>' +
@@ -574,22 +574,6 @@ function renderEditBody(client) {
       '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
         '<button id="mmaSaveBtnsBtn" class="mma-save-btn">Save buttons</button>' +
         '<span id="mmaBtnsMsg" class="mma-saved-msg">✓ Saved</span>' +
-      '</div>' +
-    '</div>';
-
-  // ── 6b. Staff
-  var staffSection =
-    '<div class="mma-section">' +
-      '<div class="mma-section-label">Staff — add people to notify per button below</div>' +
-      '<div id="mmaStaffList">' + buildStaffListHtml() + '</div>' +
-      '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
-        '<div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px;">Add staff member</div>' +
-        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-          '<input id="mmaStaffName" type="text" placeholder="Name" class="mma-field-input" style="flex:1;min-width:120px;" />' +
-          '<input id="mmaStaffEmail" type="text" placeholder="Email" class="mma-field-input" style="flex:1;min-width:160px;" />' +
-          '<button type="button" id="mmaAddStaffBtn" class="mma-save-btn" style="white-space:nowrap;">+ Add</button>' +
-        '</div>' +
-        '<div style="font-size:11px;color:#9ca3af;margin-top:8px;">They will receive an email to set their password and can log in to the dashboard.</div>' +
       '</div>' +
     '</div>';
 
@@ -685,7 +669,7 @@ function renderEditBody(client) {
       '</div>' +
       '<div style="margin-bottom:14px;">' +
         '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#10b981;margin-bottom:4px;">Manual Line Override</div>' +
-        '<div style="font-size:12px;color:#888;margin-bottom:6px;">Override the schedule and force a specific line. Set to Auto to use the schedule.</div>' +
+        '<div style="font-size:12px;color:#000;margin-bottom:6px;">Override the schedule and force a specific line. Set to Auto to use the schedule.</div>' +
         '<select id="mmaManualOverride" class="mma-field-input">' +
           '<option value=""' + (!client.manual_line_override ? ' selected' : '') + '>Auto (use schedule)</option>' +
           '<option value="1"' + (client.manual_line_override === 1 ? ' selected' : '') + '>Force Line 1</option>' +
@@ -712,7 +696,7 @@ function renderEditBody(client) {
     : '';
   var formWrapStart = lockedDemo ? '<div style="opacity:0.6;pointer-events:none;">' : '';
   var formWrapEnd   = lockedDemo ? '</div>' : '';
-  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + staffSection + btnsSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
+  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + btnsSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
   document.getElementById('mmaLogoUploadBtn').addEventListener('click', uploadLogo);
@@ -817,11 +801,6 @@ function renderEditBody(client) {
   });
   document.getElementById('mmaSaveBtnsBtn').addEventListener('click', saveButtons);
   document.getElementById('mmaSaveNotifsBtn').addEventListener('click', saveNotifications);
-  document.getElementById('mmaAddStaffBtn').addEventListener('click', addStaff);
-  document.getElementById('mmaStaffList').addEventListener('click', function(e) {
-    var rm = e.target.closest('.mma-staff-remove');
-    if (rm) removeStaff(rm);
-  });
 
   // Social media section
   buildSocialTabs();
@@ -1086,8 +1065,6 @@ async function refreshStaff() {
   var res = await mmaSb.from('staff').select('id,name,email').eq('client_id', _editClientId);
   if (res.error) { alert('Could not reload staff: ' + res.error.message); return; }
   window._cmStaff = res.data || [];
-  var list = document.getElementById('mmaStaffList');
-  if (list) list.innerHTML = buildStaffListHtml();
   var knownIds = notifyPeople().map(function(p) { return p.id; });
   document.querySelectorAll('#mmaBtnBuilder .mma-notify-panel').forEach(function(panel) {
     // Drop removed staff so a button is never saved pointing at a deleted login
@@ -1105,26 +1082,6 @@ async function callStaffFn(fn, payload) {
   });
   var body = await res.json().catch(function() { return {}; });
   if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
-}
-
-async function addStaff() {
-  var nameEl  = document.getElementById('mmaStaffName');
-  var emailEl = document.getElementById('mmaStaffEmail');
-  var btn     = document.getElementById('mmaAddStaffBtn');
-  var name    = nameEl.value.trim();
-  var email   = emailEl.value.trim();
-  if (!name || !email) { alert('Name and email are required.'); return; }
-  btn.disabled = true;
-  try {
-    await callStaffFn('create-staff-member', { client_id: _editClientId, name: name, email: email });
-    nameEl.value = '';
-    emailEl.value = '';
-  } catch (err) {
-    alert('Could not add staff member: ' + err.message + '.');
-  }
-  // Refresh either way — a failed invite email can still leave the staff member created
-  await refreshStaff();
-  btn.disabled = false;
 }
 
 async function removeStaff(btn) {
@@ -1189,15 +1146,15 @@ function buildBtnRowHtml(btn, idx) {
     '<div class="mma-notify-panel" style="display:' + (pushOn ? 'block' : 'none') + ';background:#f0fdf4;border-radius:8px;padding:10px;margin-top:8px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
         '<span style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:#10b981;">🔔 NOTIFY WHO?</span>' +
-        '<span class="mma-notify-count" style="font-size:11px;color:#6b7280;">' + notifyCountText(notifyIds) + '</span>' +
+        '<span class="mma-notify-count" style="font-size:11px;color:#000;">' + notifyCountText(notifyIds) + '</span>' +
       '</div>' +
       '<div class="notify-chips" style="display:flex;flex-wrap:wrap;gap:6px;">' +
         buildNotifyChipsHtml(notifyIds, fallbackId) +
       '</div>' +
-      '<div style="font-size:11px;color:#6b7280;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4 · nobody selected = the owner gets the alert</div>' +
+      '<div style="font-size:11px;color:#000;margin-top:8px;">Tap <b>+ Staff</b> to add someone · tap a name to edit · <b>×</b> removes them from this button · up to 4 · nobody selected = the owner gets the alert</div>' +
       '<div class="mma-chip-form" style="display:none;margin-top:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;"></div>' +
       '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:8px;">' +
-        '<span class="mma-notify-save-msg" style="font-size:11px;color:#6b7280;"></span>' +
+        '<span class="mma-notify-save-msg" style="font-size:11px;color:#000;"></span>' +
         '<button type="button" class="mma-notify-save" title="Save everyone on this button" style="display:none;height:26px;padding:0 16px;border-radius:13px;background:#10b981;border:1px solid #10b981;box-shadow:inset 0 0 0 2px #CC0000;color:#CC0000;font-size:12px;font-weight:700;cursor:pointer;line-height:1;">Save</button>' +
       '</div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
@@ -1339,9 +1296,9 @@ function openChipForm(panel, staff) {
       '<input type="text" class="mma-chip-name" placeholder="Name" value="' + _e(staff ? staff.name : '') + '" style="' + inp + '" />' +
       '<input type="email" class="mma-chip-email" placeholder="Email" value="' + _e(staff ? staff.email : '') + '" style="' + inp + '" />' +
       '<button type="button" class="mma-chip-save mma-save-btn" style="white-space:nowrap;">' + (staff ? 'Save' : '+ Add') + '</button>' +
-      '<button type="button" class="mma-chip-cancel" style="border:none;background:none;cursor:pointer;color:#6b7280;font-size:13px;">Cancel</button>' +
+      '<button type="button" class="mma-chip-cancel" style="border:none;background:none;cursor:pointer;color:#000;font-size:13px;">Cancel</button>' +
     '</div>' +
-    '<div style="font-size:11px;color:#6b7280;margin-top:6px;">They get an email to set a password, then log in to receive this button\'s alerts. <b>1</b> in the corner = fallback for this button.</div>';
+    '<div style="font-size:11px;color:#000;margin-top:6px;">They get an email to set a password, then log in to receive this button\'s alerts. <b>1</b> in the corner = fallback for this button.</div>';
   box.style.display = 'block';
   syncNotifySave(panel);
   box.querySelector('.mma-chip-name').focus();
@@ -2628,7 +2585,7 @@ async function sendTestSmsFromEdit() {
       var saveBtn = document.getElementById('mmaSmsSaveBtn');
       if (saveBtn) {
         saveBtn.disabled = false;
-        saveBtn.style.background = '#10b981';
+        saveBtn.style.background = '#000';
         saveBtn.style.cursor = 'pointer';
       }
     } else {
