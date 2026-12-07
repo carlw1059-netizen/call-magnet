@@ -432,10 +432,11 @@ function renderEditBody(client) {
     '<div class="mma-section">' +
       '<div style="' + H + '">Middle Man</div>' +
       '<div style="display:flex;align-items:center;gap:12px;">' +
-        '<button id="mmaToggleBtn" class="mma-toggle-btn ' + (enabledOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" title="Click to switch Middle Man on or off">' +
-          (enabledOn ? 'ON' : 'OFF') +
-        '</button>' +
-        '<span id="mmaEnabledDesc" style="font-size:14px;color:#000;">' + (enabledOn ? 'Missed-call SMS and Middle Man page are active.' : 'Currently OFF — hidden from customers') + '</span>' +
+        '<div id="mmaToggleBtn" style="width:44px;height:24px;border-radius:12px;background:' + (enabledOn ? '#10b981' : '#ccc') + ';position:relative;cursor:pointer;flex-shrink:0;" title="Click to switch Middle Man on or off">' +
+          '<span id="mmaToggleKnob" style="position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:50%;transform:translateY(-50%);' + (enabledOn ? 'right:3px;' : 'left:3px;') + 'box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>' +
+        '</div>' +
+        '<span id="mmaToggleLabel" style="font-size:13px;font-weight:700;color:' + (enabledOn ? '#10b981' : '#000') + ';">' + (enabledOn ? 'ON' : 'OFF') + '</span>' +
+        '<span id="mmaEnabledDesc" style="font-size:13px;color:#000;margin-left:4px;">' + (enabledOn ? 'Missed-call SMS and Middle Man page are active.' : 'Currently OFF — hidden from customers') + '</span>' +
       '</div>' +
     '</div>';
 
@@ -1464,8 +1465,13 @@ async function toggleEnabled() {
     var result = await mmaSb.from('clients').update({ middle_man_enabled: newVal }).eq('id', _editClientId);
     if (result.error) throw result.error;
     _editClientData.middle_man_enabled = newVal;
-    btn.textContent = newVal ? 'ON' : 'OFF';
-    btn.className   = 'mma-toggle-btn ' + (newVal ? 'mma-toggle-on' : 'mma-toggle-off');
+    var knob  = document.getElementById('mmaToggleKnob');
+    var label = document.getElementById('mmaToggleLabel');
+    btn.style.background = newVal ? '#10b981' : '#ccc';
+    knob.style.left      = newVal ? 'auto' : '3px';
+    knob.style.right     = newVal ? '3px' : 'auto';
+    label.textContent    = newVal ? 'ON' : 'OFF';
+    label.style.color    = newVal ? '#10b981' : '#000';
     if (desc) desc.textContent = newVal ? 'Currently ON — live for customers' : 'Currently OFF — hidden from customers';
   } catch (err) {
     alert('Toggle failed: ' + err.message);
