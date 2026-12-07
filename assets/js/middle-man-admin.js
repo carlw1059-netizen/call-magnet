@@ -401,7 +401,7 @@ function renderEditBody(client) {
 
   // ── 0. Logo upload
   var logoSection =
-    '<div class="mma-section">' +
+    '<div>' +
       '<div class="mma-section-label">Business Logo</div>' +
       '<div class="mma-section-hint" style="font-size:12px;color:#000000;margin-bottom:8px;">Shown at the top of the Middle Man page instead of the business name text. PNG with transparent background works best. To change the logo, simply upload a new one — it replaces the existing one automatically.</div>' +
       ((_editClientData.middle_man_logo_url)
@@ -421,85 +421,81 @@ function renderEditBody(client) {
       _e(client.business_name) +
     '</div>';
 
-  // ── 2. Toggle (now embedded in SMS header — kept as empty string)
-  var toggleSection = '';
+  // Shared styles for the rebuilt cards
+  var H   = 'font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#10b981;margin-bottom:14px;';
+  var LBL = 'font-size:14px;font-weight:600;color:#000;white-space:nowrap;';
+  var DIV = '<div style="border-top:1px solid #e5e7eb;margin:20px 0;"></div>';
+  var OUTLINE = 'background:#fff;color:#10b981;border:2px solid #10b981;';
 
-  // ── 3. Slug (now embedded in SMS header — kept as empty string)
-  var slugSection = '';
+  // ── 1. Middle Man toggle card. toggleEnabled() updates the pill and #mmaEnabledDesc.
+  var toggleCard =
+    '<div class="mma-section">' +
+      '<div style="' + H + '">Middle Man</div>' +
+      '<div style="display:flex;align-items:center;gap:12px;">' +
+        '<button id="mmaToggleBtn" class="mma-toggle-btn ' + (enabledOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" title="Click to switch Middle Man on or off">' +
+          (enabledOn ? 'ON' : 'OFF') +
+        '</button>' +
+        '<span id="mmaEnabledDesc" style="font-size:14px;color:#000;">' + (enabledOn ? 'Missed-call SMS and Middle Man page are active.' : 'Currently OFF — hidden from customers') + '</span>' +
+      '</div>' +
+    '</div>';
 
-  // ── 3c. SMS Setup (redesigned: compact header, no starter buttons, always open)
+  // ── 2. Short Link & SMS card.
   // Slug is locked once set — changing it breaks every existing link for that client.
   var _smsTmplVal = client.customer_sms_template || '';
-  var _slugDisplay = slug
-    ? '<span style="font-family:monospace;font-size:12px;color:#000;">cm1.au/' + _e(slug) + ' 🔒</span>'
-    : '<span style="font-family:monospace;font-size:12px;color:#000;">cm1.au/</span>' +
-      '<input id="mmaSlugInput" class="mma-field-input" value="" placeholder="your-slug" maxlength="50" style="font-family:monospace;flex:1;min-width:100px;" />' +
-      '<button id="mmaSlugSaveBtn" class="mma-save-btn">Save</button>' +
-      '<span id="mmaSlugMsg" class="mma-saved-msg"></span>';
-
-  var smsSection =
+  var smsCard =
     '<div class="mma-section">' +
-      '<div style="display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;padding:12px 0 12px 0;gap:0;">' +
-        '<div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#10b981;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;white-space:nowrap;">SHORT LINK & SMS</div>' +
-        '<div style="display:flex;align-items:center;gap:8px;padding-right:16px;border-right:1px solid #e5e7eb;margin-right:16px;">' +
-          '<span style="font-size:13px;font-weight:600;color:#000;">Middle Man</span>' +
-          // The pill is the real toggle button — toggleEnabled() updates its text and class.
-          '<button id="mmaToggleBtn" class="mma-toggle-btn ' + (enabledOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" title="Click to switch Middle Man on or off" style="border-radius:12px;padding:2px 10px;font-size:11px;min-width:0;">' +
-            (enabledOn ? 'ON' : 'OFF') +
-          '</button>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:160px;">' +
-          '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;white-space:nowrap;">SHORT LINK</span>' +
-          _slugDisplay +
-        '</div>' +
+      '<div style="' + H + '">Short Link &amp; SMS</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<span style="font-family:monospace;' + LBL + '">cm1.au /</span>' +
+        '<input id="mmaSlugInput" class="mma-field-input" value="' + _e(slug) + '" placeholder="your-slug" maxlength="50"' + (slug ? ' disabled' : '') + ' style="font-family:monospace;flex:1;min-width:100px;' + (slug ? 'color:#6b7280;cursor:not-allowed;' : '') + '" />' +
+        (slug
+          ? '<button class="mma-save-btn" disabled style="cursor:not-allowed;">Save slug 🔒</button>'
+          : '<button id="mmaSlugSaveBtn" class="mma-save-btn">Save slug</button>') +
+        '<span id="mmaSlugMsg" class="mma-saved-msg"></span>' +
       '</div>' +
-      '<div style="padding-top:16px;">' +
-        '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#10b981;margin-bottom:6px;">SMS Template</div>' +
-        '<textarea id="mmaSmsTmpl" rows="3" style="width:100%;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;resize:vertical;line-height:1.5;box-sizing:border-box;">' + _e(_smsTmplVal) + '</textarea>' +
+      '<div style="padding-top:12px;">' +
+        '<div style="display:flex;align-items:flex-start;gap:8px;">' +
+          '<span style="' + LBL + 'padding-top:8px;">Template</span>' +
+          '<textarea id="mmaSmsTmpl" rows="3" style="flex:1;border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;resize:vertical;line-height:1.5;box-sizing:border-box;">' + _e(_smsTmplVal) + '</textarea>' +
+        '</div>' +
         '<div style="margin-top:12px;">' +
           '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;margin-bottom:6px;">SMS Preview</div>' +
           '<div id="mmaSmsPreview" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px;font-size:14px;line-height:1.6;color:#000;word-break:break-word;min-height:54px;font-weight:600;">—</div>' +
           '<div style="margin-top:5px;font-size:12px;color:#6b7280;">Characters: <span id="mmaSmsPreviewCount" style="color:#10b981;font-weight:600;">0</span> / 160</div>' +
         '</div>' +
-        '<div style="display:flex;gap:12px;align-items:flex-end;margin-top:14px;flex-wrap:wrap;">' +
-          '<div style="display:flex;flex-direction:column;gap:4px;">' +
-            '<span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#000;">Send test to</span>' +
-            '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="+61412345678" style="border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;font-weight:600;width:200px;" />' +
-          '</div>' +
-          '<button id="mmaSmsTestBtn" style="background:#000;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send SMS Test</button>' +
-          '<div style="display:flex;flex-direction:column;gap:4px;flex:1;">' +
-            '<div id="mmaSmsTestTag" style="font-size:12px;font-weight:700;min-height:18px;"></div>' +
-            '<button id="mmaSmsSaveBtn" disabled style="background:#aaa;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:not-allowed;white-space:nowrap;">Save to System</button>' +
-            '<div id="mmaSmsSaveMsg" style="font-size:13px;font-weight:600;margin-top:4px;display:none;"></div>' +
-          '</div>' +
+        // Save SMS stays greyed out until a test SMS sends — sendTestSmsFromEdit() unlocks it.
+        '<div style="display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap;">' +
+          '<button id="mmaSmsSaveBtn" disabled style="background:#aaa;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:not-allowed;white-space:nowrap;">Save SMS</button>' +
+          '<button id="mmaSmsTestBtn" style="background:#000;color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;">Send test SMS</button>' +
+          '<input type="tel" id="mmaSmsTestTo" autocomplete="off" data-lpignore="true" placeholder="Send test to +61412345678" style="border:1px solid #ccc;border-radius:6px;padding:8px 10px;font-size:14px;color:#000;background:#fff;font-family:inherit;font-weight:600;width:240px;" />' +
         '</div>' +
+        '<div id="mmaSmsTestTag" style="font-size:12px;font-weight:700;min-height:18px;margin-top:6px;"></div>' +
+        '<div id="mmaSmsSaveMsg" style="font-size:13px;font-weight:600;margin-top:4px;display:none;"></div>' +
       '</div>' +
     '</div>';
 
-  // ── 3b. Client Login (email display + password reset)
-  var clientLoginSection =
+  // ── 3. Client Login card (email shown read-only + password reset)
+  var clientLoginCard =
     '<div class="mma-section">' +
-      '<div class="mma-section-label">Client Login</div>' +
-      '<div style="margin-bottom:10px;">' +
-        '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#10b981;margin-bottom:4px;">Login email</div>' +
-        '<div style="font-size:14px;color:#111111;font-family:monospace;padding:8px 10px;background:#F8F8F8;border:1px solid #CCCCCC;border-radius:7px;">' +
-          _e(client.email || '—') +
-        '</div>' +
+      '<div style="' + H + '">Client Login</div>' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">' +
+        '<span style="' + LBL + 'width:110px;">Email</span>' +
+        '<input type="email" class="mma-field-input" value="' + _e(client.email || '') + '" readonly style="font-family:monospace;flex:1;" />' +
       '</div>' +
-      '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#10b981;margin-bottom:4px;">New password</div>' +
       '<div style="display:flex;gap:8px;align-items:center;">' +
+        '<span style="' + LBL + 'width:110px;">New password</span>' +
         '<div style="position:relative;flex:1;">' +
           '<input id="mmaPwInput" type="password" minlength="8" placeholder="Min 8 characters" class="mma-field-input" style="padding-right:52px;" />' +
           '<button type="button" id="mmaPwShowBtn" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#06D6A0;font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;font-family:inherit;line-height:1;">Show</button>' +
         '</div>' +
-        '<button id="mmaPwSaveBtn" class="mma-save-btn">Save</button>' +
+        '<button id="mmaPwSaveBtn" class="mma-save-btn" style="' + OUTLINE + '">Reset password</button>' +
       '</div>' +
       '<div id="mmaPwMsg" class="mma-saved-msg" style="margin-left:0;margin-top:6px;"></div>' +
     '</div>';
 
   // ── 5. Promo text (FIX 1: 13px, FIX 2: #000)
   var promoSection =
-    '<div class="mma-section">' +
+    '<div>' +
       '<div class="mma-section-label">Promo Text</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">' +
         '<span style="font-size:13px;color:#000000;">Shown above buttons on the Middle Man page</span>' +
@@ -514,12 +510,12 @@ function renderEditBody(client) {
 
   // ── 5a+5b. Combined Background Media section (video + photo + live preview columns)
   var mediaSection =
-    '<div class="mma-section">' +
+    '<div>' +
       '<div class="mma-section-label">Background Media</div>' +
       '<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">' +
 
-        // VIDEO COLUMN
-        '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;width:185px;min-height:320px;">' +
+        // VIDEO COLUMN — hidden on the Socials tab
+        '<div id="mmaVideoCol" style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;width:185px;min-height:320px;">' +
           '<div class="mma-media-label">Video</div>' +
           (bgType === 'video' && bgUrl
             ? '<video id="mmaVideoPreview" class="mma-video-preview" autoplay muted playsinline loop data-src="' + _e(bgUrl) + '"></video>'
@@ -564,7 +560,7 @@ function renderEditBody(client) {
   // ── 6. Buttons
   var btnRows = buttons.filter(Boolean).map(function(b, i) { return buildBtnRowHtml(b, i); }).join('');
   var btnsSection =
-    '<div class="mma-section">' +
+    '<div>' +
       '<div class="mma-section-label">Customer Buttons</div>' +
       '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
         '<div id="mmaBtnTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
@@ -599,7 +595,8 @@ function renderEditBody(client) {
     '</div>';
   }).join('');
   var socialSection =
-    '<div class="mma-section">' +
+    '<div>' +
+      '<div class="mma-section-label">Social Media</div>' +
       '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
         '<div id="mmaSocialTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
         '<button id="mmaSocialToggleBtn" class="mma-toggle-btn ' + (socialOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" style="flex-shrink:0;margin-left:8px;" title="Show/hide social icons on page">' +
@@ -683,12 +680,44 @@ function renderEditBody(client) {
       '</div>' +
     '</div>';
 
-  // ── 8. Preview link
-  var previewHtml = slug
-    ? '<div style="text-align:center;padding:8px 0 4px;">' +
-        '<a id="mmaPreviewLink" href="' + 'https://callmagnet.com.au' + '/b/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" class="mma-preview-link">View live page →</a>' +
-      '</div>'
-    : '<div id="mmaPreviewLinkWrap"></div>';
+  // ── 4. Page Content card — Phone / Socials tabs.
+  // ponytail: one set of page data, so both tabs show the same sections. Socials only adds the
+  // bio slug row and hides the Video column. Split the data when the bio page gets its own columns.
+  var bioSlug = client.bio_slug || '';
+  var TAB = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;';
+  var pageContentCard =
+    '<div class="mma-section">' +
+      '<div style="' + H + '">Page Content</div>' +
+      '<div style="display:flex;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+        '<button type="button" class="mma-page-tab" data-tab="phone" style="' + TAB + '">📱 Phone</button>' +
+        '<button type="button" class="mma-page-tab" data-tab="socials" style="' + TAB + '">📸 Socials</button>' +
+      '</div>' +
+      '<div id="mmaBioRow" style="display:none;margin-bottom:20px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span style="font-family:monospace;' + LBL + '">cm1.au /</span>' +
+          '<input id="mmaBioSlugInput" class="mma-field-input" value="' + _e(bioSlug) + '" placeholder="your-bio-slug" maxlength="50" style="font-family:monospace;flex:1;min-width:100px;" />' +
+          '<button id="mmaBioSlugSaveBtn" class="mma-save-btn">Save slug</button>' +
+          '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#000;margin-top:6px;">(put this in your Instagram bio)</div>' +
+      '</div>' +
+      logoSection + DIV + mediaSection + DIV + btnsSection + DIV + socialSection + DIV + promoSection +
+    '</div>';
+
+  // ── 7. Live Links
+  var LINK = 'display:inline-block;padding:9px 18px;border-radius:6px;font-size:14px;font-weight:700;text-decoration:none;font-family:monospace;' + OUTLINE;
+  var liveLinksSection =
+    '<div class="mma-section">' +
+      '<div style="' + H + '">Live Links</div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;">' +
+        (slug
+          ? '<a id="mmaPreviewLink" href="https://cm1.au/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" style="' + LINK + '">📱 cm1.au/' + _e(slug) + '</a>'
+          : '<span style="' + LINK + 'opacity:0.4;">📱 cm1.au/ — no slug yet</span>') +
+        (bioSlug
+          ? '<a href="https://cm1.au/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/' + _e(bioSlug) + '</a>'
+          : '<span style="' + LINK + 'opacity:0.4;">📸 cm1.au/ — no bio slug yet</span>') +
+      '</div>' +
+    '</div>';
 
   var lockedDemo    = !!(client.is_demo_account && client.is_locked);
   var lockedBanner  = lockedDemo
@@ -696,7 +725,23 @@ function renderEditBody(client) {
     : '';
   var formWrapStart = lockedDemo ? '<div style="opacity:0.6;pointer-events:none;">' : '';
   var formWrapEnd   = lockedDemo ? '</div>' : '';
-  content.innerHTML = heading + lockedBanner + formWrapStart + toggleSection + slugSection + smsSection + clientLoginSection + promoSection + logoSection + mediaSection + btnsSection + socialSection + notifSection + scheduleSection + previewHtml + formWrapEnd;
+  content.innerHTML = heading + lockedBanner + formWrapStart + toggleCard + smsCard + clientLoginCard + pageContentCard + notifSection + scheduleSection + liveLinksSection + formWrapEnd;
+
+  // Page Content tabs
+  function showPageTab(name) {
+    document.querySelectorAll('.mma-page-tab').forEach(function(t) {
+      var on = t.dataset.tab === name;
+      t.style.borderBottomColor = on ? '#10b981' : 'transparent';
+      t.style.color             = on ? '#10b981' : '#000';
+    });
+    document.getElementById('mmaBioRow').style.display   = name === 'socials' ? '' : 'none';
+    document.getElementById('mmaVideoCol').style.display = name === 'socials' ? 'none' : 'flex';
+  }
+  document.querySelectorAll('.mma-page-tab').forEach(function(t) {
+    t.addEventListener('click', function() { showPageTab(t.dataset.tab); });
+  });
+  showPageTab('phone');
+  document.getElementById('mmaBioSlugSaveBtn').addEventListener('click', saveBioSlug);
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
   document.getElementById('mmaLogoUploadBtn').addEventListener('click', uploadLogo);
@@ -1545,6 +1590,23 @@ async function saveSlug() {
   }
 }
 
+// ─── Save bio slug (Socials tab) ──────────────────────────────────────────────
+// ponytail: clients.bio_slug does not exist yet, so this reports the database error until it is added.
+async function saveBioSlug() {
+  if (!_editClientId) return;
+  var input = document.getElementById('mmaBioSlugInput');
+  var slug  = (input.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+  input.value = slug;
+  try {
+    var result = await mmaSb.from('clients').update({ bio_slug: slug || null }).eq('id', _editClientId);
+    if (result.error) throw result.error;
+    if (_editClientData) _editClientData.bio_slug = slug;
+    _flash('mmaBioSlugMsg', '✓ Saved', false);
+  } catch (err) {
+    _flash('mmaBioSlugMsg', '✗ ' + err.message, true);
+  }
+}
+
 // ─── Reset client password ───────────────────────────────────────────────────
 async function saveClientPassword() {
   if (!_editClientId) return;
@@ -1581,7 +1643,7 @@ async function saveClientPassword() {
   } catch (e) {
     _flash('mmaPwMsg', '✗ Network error: ' + (e && e.message ? e.message : e), true);
   }
-  if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Reset password'; }
 }
 
 // ─── Save promo text ──────────────────────────────────────────────────────────
@@ -2594,7 +2656,7 @@ async function sendTestSmsFromEdit() {
   } catch (err) {
     if (tag) { tag.textContent = '✗ ' + (err.message || 'Network error'); tag.style.color = '#CC0000'; }
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Send test'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Send test SMS'; }
   }
 }
 
@@ -2622,7 +2684,7 @@ async function saveSmsToSystem() {
   } catch (err) {
     if (msgEl) { msgEl.textContent = '✗ ' + err.message; msgEl.style.color = '#CC0000'; msgEl.style.display = 'block'; }
   } finally {
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save to system'; }
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Save SMS'; }
   }
 }
 
