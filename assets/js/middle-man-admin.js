@@ -711,7 +711,7 @@ function renderEditBody(client) {
     '<div id="mmaLogoMsg" class="mma-saved-msg" style="margin-left:0;margin-top:0;margin-bottom:10px;"></div>' +
     '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
     '<div class="mma-section-label">Background Media</div>' +
-    '<div style="display:grid;grid-template-columns:133px 133px auto;gap:0;border:1px solid #ddd;border-radius:3px;overflow:hidden;">' +
+    '<div style="display:grid;grid-template-columns:133px 133px 133px;gap:0;border:1px solid #ddd;border-radius:3px;overflow:hidden;">' +
       '<div id="mmaVideoCol" style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Video</div>' +
         (bgType === 'video' && bgUrl
@@ -740,7 +740,8 @@ function renderEditBody(client) {
       '</div>' +
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Live preview</div>' +
-        '<div class="mma-preview-phone" id="mmaPreviewPhone">' +
+        // Real live preview, drawn at 220x392 and scaled by 133/220 so it renders 133x237 like the thumbnails.
+        '<div class="mma-preview-phone" id="mmaPreviewPhone" style="zoom:0.6045;height:392px;">' +
           '<div class="mma-preview-notch"></div>' +
           '<div class="mma-preview-screen" id="mmaPreviewScreen"></div>' +
         '</div>' +
