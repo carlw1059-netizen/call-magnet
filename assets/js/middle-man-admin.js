@@ -792,13 +792,19 @@ function renderEditBody(client) {
     '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
     '<div class="mma-section-label">Background Media</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;max-width:780px;border:1px solid #ddd;border-radius:3px;overflow:hidden;">' +
-      // Bio video column: placeholder only until the bio page has its own video data and upload wiring.
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Video</div>' +
-        '<div id="mmaBioVideoPreview" class="mma-video-placeholder" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:24px;">▶</div>' +
+        (bioBgType === 'video' && bioBgUrl
+          ? '<video id="mmaBioVideoPreview" class="mma-video-preview" autoplay muted playsinline loop data-src="' + _e(bioBgUrl) + '" style="width:100%;aspect-ratio:9/16;border-radius:3px;object-fit:cover;"></video>'
+          : '<div id="mmaBioVideoPreview" class="mma-video-placeholder" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:24px;">▶</div>') +
         '<button id="mmaBioVideoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload video</button>' +
-        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;"><span style="color:#000;">MP4, vertical 9:16.<br>H.264 only.</span></div>' +
+        '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">MP4, vertical 9:16.<br>H.264 only.</div>' +
         '<div id="mmaBioVideoProgress" class="mma-progress"></div>' +
+        '<div id="mmaBioVideoErr" class="mma-err"></div>' +
+        '<div id="mmaBioVideoStatus" style="display:none;width:100%;margin-top:8px;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb;">' +
+          '<div id="mmaBioVideoStatusBar" style="height:4px;width:0%;background:#10b981;transition:width 0.3s;"></div>' +
+          '<div id="mmaBioVideoStatusText" style="font-size:10px;padding:6px 8px;color:#000;background:#f9fafb;"></div>' +
+        '</div>' +
         (bioBgType === 'video' && bioBgUrl ? '<button id="mmaBioVideoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;font-size:11px;width:100%;justify-content:center;">Remove video</button>' : '<div style="height:30px;"></div>') +
       '</div>' +
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
