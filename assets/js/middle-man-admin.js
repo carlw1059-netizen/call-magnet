@@ -796,7 +796,7 @@ function renderEditBody(client) {
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Video</div>' +
         (bioBgType === 'video' && bioBgUrl
           ? '<video id="mmaBioVideoPreview" class="mma-video-preview" autoplay muted playsinline loop data-src="' + _e(bioBgUrl) + '" style="width:100%;aspect-ratio:9/16;border-radius:3px;object-fit:cover;"></video>'
-          : '<div id="mmaBioVideoPreview" class="mma-video-placeholder" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:24px;">▶</div>') +
+          : '<div id="mmaBioVideoPreview" class="mma-video-placeholder" style="width:100%;flex:1;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:24px;">▶</div>') +
         '<button id="mmaBioVideoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload video</button>' +
         '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">MP4, vertical 9:16.<br>H.264 only.</div>' +
         '<div id="mmaBioVideoProgress" class="mma-progress"></div>' +
