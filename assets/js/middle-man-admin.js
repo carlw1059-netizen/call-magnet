@@ -788,7 +788,9 @@ function renderEditBody(client) {
         : '<div style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>') +
       '<button id="mmaBioLogoUploadBtn" class="mma-save-btn">Upload logo</button>' +
       '<input id="mmaBioLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />' +
+      '<button id="mmaBioLogoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;">Remove logo</button>' +
     '</div>' +
+    '<div id="mmaBioLogoMsg" class="mma-saved-msg" style="margin-left:0;margin-top:0;margin-bottom:10px;"></div>' +
     '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
     '<div class="mma-section-label">Background Media</div>' +
     '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;max-width:780px;border:1px solid #ddd;border-radius:3px;overflow:hidden;">' +
@@ -809,14 +811,20 @@ function renderEditBody(client) {
       '</div>' +
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;border-right:1px solid #ddd;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Photo</div>' +
-        '<div id="mmaBioPhotoThumb" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:36px;color:#ccc;">★</div>' +
+        (bioBgType === 'image' && bioBgUrl
+          ? '<img src="' + _e(bioBgUrl) + '?v=' + Date.now() + '" id="mmaBioPhotoThumb" class="mma-bg-thumb" alt="Background photo" style="width:100%;aspect-ratio:9/16;border-radius:3px;object-fit:cover;" />'
+          : '<div id="mmaBioPhotoThumb" style="width:100%;aspect-ratio:9/16;border-radius:3px;background:#f0f0f0;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;font-size:36px;color:#ccc;">★</div>') +
         '<button id="mmaBioPhotoUploadBtn" class="mma-save-btn" style="width:100%;justify-content:center;font-size:12px;">Upload photo</button>' +
         '<div style="text-align:center;font-size:10px;color:#000;line-height:1.4;">JPG or PNG, portrait.<br>Max 5 MB.</div>' +
+        '<div id="mmaBioPhotoProgress" class="mma-progress"></div>' +
+        '<div id="mmaBioPhotoErr" class="mma-err"></div>' +
+        '<button id="mmaBioPhotoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;font-size:11px;width:100%;justify-content:center;' + (!(bioBgType === 'image' && bioBgUrl) ? 'visibility:hidden;' : '') + '">Remove photo</button>' +
       '</div>' +
       '<div style="padding:14px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;">' +
         '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;margin-bottom:4px;">Live preview</div>' +
-        '<div id="mmaBioPreviewPhone" style="width:100%;aspect-ratio:9/16;border:3px solid #1a1a1a;border-radius:18px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;">' +
-          '<span style="font-size:10px;color:#666;text-align:center;">Upload a photo<br>to see preview</span>' +
+        '<div class="mma-preview-phone" id="mmaBioPreviewPhone">' +
+          '<div class="mma-preview-notch"></div>' +
+          '<div class="mma-preview-screen" id="mmaBioPreviewScreen"></div>' +
         '</div>' +
       '</div>' +
     '</div>' +
