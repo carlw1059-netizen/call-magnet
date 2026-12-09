@@ -49,7 +49,7 @@ Only after all four: state root cause.
 - Unique constraints on clients must exclude cancelled rows (WHERE account_status != 'cancelled').
 - SMS must never contain "callmagnet.com.au". B2B invisibility is absolute.
 - iOS video must autoplay via canplay listener. Never call vid.play() outside canplay listener.
-- All changes go to main. Include git push origin main in every commit.
+- Never commit or push to main directly. Work on a branch and push that branch only. Merge to main only after Carl has tested the preview and said YES. Until the preview exists, merge only after Carl says YES, and say plainly that it was not tested on a preview.
 - Before any merge to main: grep "staging" b.html cm1site/b.html — zero output required.
 - cm1site/b.html must always use absolute URLs.
 - Bump ?v= version string on every JS and CSS file that changed, in every HTML file that loads it.
