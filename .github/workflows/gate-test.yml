@@ -19,6 +19,23 @@ jobs:
     steps:
       - run: echo "WOULD DEPLOY (test copy, nothing is deployed)"
 
+  # ── Real deploy condition (minus the main-branch check) with a real checks result ──
+  # ── and the guard skipped, exactly like a normal push. ──
+  fake-guard-skipped:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "never runs"
+
+  would-deploy-real-condition:
+    needs: [fake-guard-skipped, checks]
+    if: >-
+      always() &&
+      (needs.checks.result == 'success' || needs.fake-guard-skipped.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "WOULD DEPLOY (real condition, normal push)"
+
   # ── Override test: same guard script and deploy condition as the real files, ──
   # ── with fixed fake inputs. When "skip the checks" is ticked, checks are skipped. ──
   fake-checks-skipped:
