@@ -18,3 +18,92 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "WOULD DEPLOY (test copy, nothing is deployed)"
+
+  # ── Override test: same guard script and deploy condition as the real files, ──
+  # ── with fixed fake inputs. When "skip the checks" is ticked, checks are skipped. ──
+  fake-checks-skipped:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "never runs"
+
+  guard-no-word:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check override word and reason, then record them
+        env:
+          WORD: ''
+          REASON: 'test reason'
+          ACTOR: ${{ github.actor }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$WORD" != "OVERRIDE" ]; then echo "REFUSED: type OVERRIDE exactly to skip the checks. Nothing will deploy."; exit 1; fi
+          if [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then echo "REFUSED: a reason is required. Nothing will deploy."; exit 1; fi
+          {
+            echo "## Checks skipped by emergency override"
+            echo "- Started by: $ACTOR"
+            echo "- Branch: $BRANCH"
+            echo "- Time (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- Reason: $REASON"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  would-deploy-no-word:
+    needs: [guard-no-word, fake-checks-skipped]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "WOULD DEPLOY (no word given)"
+
+  guard-no-reason:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check override word and reason, then record them
+        env:
+          WORD: 'OVERRIDE'
+          REASON: '   '
+          ACTOR: ${{ github.actor }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$WORD" != "OVERRIDE" ]; then echo "REFUSED: type OVERRIDE exactly to skip the checks. Nothing will deploy."; exit 1; fi
+          if [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then echo "REFUSED: a reason is required. Nothing will deploy."; exit 1; fi
+          {
+            echo "## Checks skipped by emergency override"
+            echo "- Started by: $ACTOR"
+            echo "- Branch: $BRANCH"
+            echo "- Time (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- Reason: $REASON"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  would-deploy-no-reason:
+    needs: [guard-no-reason, fake-checks-skipped]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "WOULD DEPLOY (no reason given)"
+
+  guard-with-word:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check override word and reason, then record them
+        env:
+          WORD: 'OVERRIDE'
+          REASON: 'test reason'
+          ACTOR: ${{ github.actor }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$WORD" != "OVERRIDE" ]; then echo "REFUSED: type OVERRIDE exactly to skip the checks. Nothing will deploy."; exit 1; fi
+          if [ -z "$(printf '%s' "$REASON" | tr -d '[:space:]')" ]; then echo "REFUSED: a reason is required. Nothing will deploy."; exit 1; fi
+          {
+            echo "## Checks skipped by emergency override"
+            echo "- Started by: $ACTOR"
+            echo "- Branch: $BRANCH"
+            echo "- Time (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- Reason: $REASON"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  would-deploy-with-word:
+    needs: [guard-with-word, fake-checks-skipped]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "WOULD DEPLOY (word and reason given)"
