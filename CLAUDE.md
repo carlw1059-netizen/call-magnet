@@ -13,6 +13,7 @@ Do not remove, weaken or reword these without asking Carl first.
 - A caller must never hear recorded audio anywhere in the call chain. The call ends silently and the SMS arrives.
 - Never delete or move anything in the "Do not touch" list in CLEANUP.md.
 - assets/js/middleman.js must match cm1site/assets/js/middleman.js exactly. Same for middleman.css.
+- Never use the deploy override ("skip the checks" + OVERRIDE). Only Carl starts it, by hand.
 
 ### From ARCHITECTURE.md (word for word)
 - Number porting permanently off the table   [ARCHITECTURE.md:146]
