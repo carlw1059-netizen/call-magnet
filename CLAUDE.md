@@ -1,5 +1,8 @@
 # CallMagnet — CLAUDE.md
 
+## Start of every session
+Read SYSTEM-MAP.md first. Update it after every change.
+
 ## Output style
 Write in plain English. Short sentences. One idea per sentence. Active voice.
 No jargon. No filler. Stop when the answer is complete.
@@ -32,6 +35,11 @@ Only after all four: state root cause.
 - Backend: Supabase production ref iskvvnhacqdxybpmwuni
 - SMS/calls: Twilio | Payments: Stripe live | Email: Resend hello@callmagnet.com.au
 - GitHub: carlw1059-netizen/call-magnet — main = production
+- Languages: plain JavaScript/HTML/CSS front end (no framework, no build step).
+- Edge functions: TypeScript running on Deno (Supabase Edge Functions).
+- Database: PostgreSQL on Supabase.
+- Hosting: Cloudflare Pages, deployed from GitHub.
+- Tests: `tests/` folder, run with `deno test -A --no-check tests/`.
 
 ---
 
@@ -60,5 +68,15 @@ Only after all four: state root cause.
 - Carl has no coding background. Plain English only.
 - Never ask Carl to manually edit files or navigate menus.
 - Always provide complete bash blocks ready to copy, or tell Carl to ask Claude Code.
-- Never delete any file, function, or database entry without explaining it and asking Carl to confirm.
+- Never delete any file, function, page, or database entry without first explaining what it is and asking Carl to confirm.
 - Never assume Carl can verify file contents. Claude reads, diagnoses, writes. Carl decides.
+- Never say "done" or "successfully implemented" until the tests have run and passed. Show Carl the test output.
+- Work on one file and one problem at a time.
+- Before any fix: show the current code of the function, say in one sentence why it is broken, then fix it.
+- After every passing change, commit to Git with a plain-English message.
+- Before changing anything, tell Carl in plain English exactly what you are about to do and which files you will touch. Then wait for his yes.
+- Only do what Carl asked. Do not redesign, rename, tidy up, or fix anything else. If you spot something else, add it to the list in SYSTEM-MAP.md and leave it alone.
+- If Carl's request could mean more than one thing, ask him. Do not guess.
+- If you did something Carl did not ask for, undo it and tell him.
+- When Carl corrects you on something, ask him whether to add it as a permanent rule in CLAUDE.md.
+- If you have tried twice and it still fails, STOP and explain in plain English what you think is wrong.
