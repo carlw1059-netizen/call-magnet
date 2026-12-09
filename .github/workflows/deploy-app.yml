@@ -52,8 +52,8 @@ jobs:
   deploy:
     needs: [override-guard, checks]
     if: >-
-      always() && github.ref == 'refs/heads/main' &&
-      (needs.checks.result == 'success' || needs.override-guard.result == 'success')
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.checks.result == 'success' || needs.override-guard.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

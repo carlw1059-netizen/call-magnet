@@ -30,8 +30,8 @@ jobs:
   would-deploy-real-condition:
     needs: [fake-guard-skipped, checks]
     if: >-
-      always() &&
-      (needs.checks.result == 'success' || needs.fake-guard-skipped.result == 'success')
+      ${{ !cancelled() &&
+      (needs.checks.result == 'success' || needs.fake-guard-skipped.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "WOULD DEPLOY (real condition, normal push)"
@@ -67,8 +67,8 @@ jobs:
   would-deploy-no-word:
     needs: [guard-no-word, fake-checks-skipped]
     if: >-
-      always() &&
-      (needs.fake-checks-skipped.result == 'success' || needs.guard-no-word.result == 'success')
+      ${{ !cancelled() &&
+      (needs.fake-checks-skipped.result == 'success' || needs.guard-no-word.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "WOULD DEPLOY (no word given)"
@@ -96,8 +96,8 @@ jobs:
   would-deploy-no-reason:
     needs: [guard-no-reason, fake-checks-skipped]
     if: >-
-      always() &&
-      (needs.fake-checks-skipped.result == 'success' || needs.guard-no-reason.result == 'success')
+      ${{ !cancelled() &&
+      (needs.fake-checks-skipped.result == 'success' || needs.guard-no-reason.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "WOULD DEPLOY (no reason given)"
@@ -125,8 +125,8 @@ jobs:
   would-deploy-with-word:
     needs: [guard-with-word, fake-checks-skipped]
     if: >-
-      always() &&
-      (needs.fake-checks-skipped.result == 'success' || needs.guard-with-word.result == 'success')
+      ${{ !cancelled() &&
+      (needs.fake-checks-skipped.result == 'success' || needs.guard-with-word.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - run: echo "WOULD DEPLOY (word and reason given)"
