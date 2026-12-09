@@ -1,0 +1,38 @@
+name: Deploy gate
+
+# Shared checks. deploy-app.yml and deploy-cm1.yml must pass these before they deploy.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Repo rules
+        run: node scripts/check.mjs
+
+      - name: Check for staging URLs
+        run: |
+          grep -rE "staging\.(callmagnet|supabase|vercel|netlify|cloudflare)" b.html cm1site/b.html 2>/dev/null && echo "BLOCKED: staging URL found in production files" && exit 1 || echo "OK: no staging URLs"
+
+      - name: Check middleman version bump
+        run: |
+          git diff --name-only HEAD~1 HEAD > changed.txt
+          if grep -q "middleman" changed.txt; then
+            if ! grep -q "b.html\|cm1site/b.html" changed.txt; then
+              echo "BLOCKED: middleman changed without version bump" && exit 1
+            fi
+          fi
+          echo "OK: version strings consistent"
+
+      # Warning only. Never blocks a deploy.
+      - name: Check for test emails
+        run: |
+          grep -r "car312@hotmail.com" assets/ supabase/functions/ --include="*.js" --include="*.ts" --include="*.html" 2>/dev/null && echo "WARNING: test email found in codebase" || echo "OK: no test emails"

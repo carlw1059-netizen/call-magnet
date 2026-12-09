@@ -1,0 +1,19 @@
+name: Gate test (harmless copy, never deploys)
+
+# Test copy of the deploy shape. Its "deploy" step only prints a line.
+on:
+  push:
+    branches:
+      - gate-deploys
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/gate.yml
+
+  would-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "WOULD DEPLOY (test copy, nothing is deployed)"
