@@ -1,0 +1,33 @@
+name: Automatic checks
+
+# Runs with nobody watching: on every push, after every deploy, and every 30 minutes.
+# If it fails, GitHub emails the repo owner.
+on:
+  push:
+    branches:
+      - main
+  workflow_run:
+    workflows:
+      - Deploy app to Cloudflare Pages
+      - Deploy cm1site to Cloudflare Pages
+    types:
+      - completed
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Repo rules
+        run: node scripts/check.mjs
+
+      - name: Live sites are up
+        if: github.event_name != 'push'
+        run: node scripts/check.mjs live
