@@ -1438,7 +1438,10 @@ function switchSocialTab(activeIdx) {
     btn.style.color = i === activeIdx ? '#10b981' : '#6b7280';
   });
   var activeTab = tabBtns[activeIdx];
-  if (activeTab) activeTab.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  if (activeTab) {
+    var left = activeTab.offsetLeft - tabs.offsetLeft;
+    if (left < tabs.scrollLeft || left + activeTab.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left;
+  }
 }
 
 function addBtnRow() {
