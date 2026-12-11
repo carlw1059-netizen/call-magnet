@@ -396,24 +396,7 @@ function renderEditBody(client) {
   var promo     = client.middle_man_promo_text || '';
   var bgUrl     = client.middle_man_background_url || '';
   var bgType    = client.middle_man_background_type || 'image';
-  var hasPhoto  = !!(bgUrl && bgType === 'image');
   var hasVideo  = !!(bgUrl && bgType === 'video');
-
-  // ── 0. Logo upload
-  var logoSection =
-    '<div>' +
-      '<div class="mma-section-label">Business Logo</div>' +
-      '<div class="mma-section-hint" style="font-size:12px;color:#000000;margin-bottom:8px;">Shown at the top of the Middle Man page instead of the business name text. PNG with transparent background works best. To change the logo, simply upload a new one — it replaces the existing one automatically.</div>' +
-      ((_editClientData.middle_man_logo_url)
-        ? '<img id="mmaLogoPreview" src="' + _editClientData.middle_man_logo_url + '" style="max-height:80px;max-width:200px;object-fit:contain;margin-bottom:10px;display:block;border-radius:6px;" />'
-        : '<div id="mmaLogoPreview" style="margin-bottom:10px;font-size:12px;color:#000000;">No logo uploaded yet.</div>') +
-      '<div style="display:flex;gap:8px;align-items:center;">' +
-        '<input id="mmaLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;font-size:13px;" />' +
-        '<button id="mmaLogoUploadBtn" class="mma-save-btn">Upload</button>' +
-      '</div>' +
-      '<div id="mmaLogoMsg" class="mma-saved-msg" style="margin-left:0;margin-top:6px;"></div>' +
-      '<button id="mmaLogoRemoveBtn" class="mma-save-btn" style="margin-top:8px;background:#cc3333;">Remove logo</button>' +
-    '</div>';
 
   // ── 1. Heading (FIX 1: 22px)
   var heading =
@@ -424,7 +407,6 @@ function renderEditBody(client) {
   // Shared styles for the rebuilt cards
   var H   = 'font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#10b981;margin-bottom:14px;';
   var LBL = 'font-size:14px;font-weight:600;color:#000;white-space:nowrap;';
-  var DIV = '<div style="border-top:1px solid #e5e7eb;margin:20px 0;"></div>';
   var OUTLINE = 'background:#fff;color:#10b981;border:2px solid #10b981;';
 
   // ── 1. Middle Man toggle card. toggleEnabled() updates the pill and #mmaEnabledDesc.
@@ -480,86 +462,8 @@ function renderEditBody(client) {
       '<div id="mmaPwMsg" class="mma-saved-msg" style="margin-left:0;margin-top:6px;"></div>' +
     '</div>';
 
-  // ── 5. Promo text (FIX 1: 13px, FIX 2: #000)
-  var promoSection =
-    '<div>' +
-      '<div class="mma-section-label">Promo Text</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">' +
-        '<span style="font-size:13px;color:#000000;">Shown above buttons on the Middle Man page</span>' +
-        '<span id="mmaPromoCount" style="font-size:13px;color:#000000;">' + promo.length + '/80</span>' +
-      '</div>' +
-      '<textarea id="mmaPromoInput" rows="2" maxlength="80" class="mma-field-input" style="resize:none;line-height:1.4;" placeholder="Short message shown to customers…">' + _e(promo) + '</textarea>' +
-      '<div style="display:flex;align-items:center;margin-top:8px;">' +
-        '<button id="mmaPromoSaveBtn" class="mma-save-btn">Save</button>' +
-        '<span id="mmaPromoMsg" class="mma-saved-msg">✓ Saved</span>' +
-      '</div>' +
-    '</div>';
-
-  // ── 5a+5b. Combined Background Media section (video + photo + live preview columns)
-  var mediaSection =
-    '<div>' +
-      '<div class="mma-section-label">Background Media</div>' +
-      '<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">' +
-
-        // VIDEO COLUMN — hidden on the Socials tab
-        '<div id="mmaVideoCol" style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;width:185px;min-height:320px;">' +
-          '<div class="mma-media-label">Video</div>' +
-          (bgType === 'video' && bgUrl
-            ? '<video id="mmaVideoPreview" class="mma-video-preview" autoplay muted playsinline loop data-src="' + _e(bgUrl) + '"></video>'
-            : '<div id="mmaVideoPreview" class="mma-video-placeholder">▶</div>') +
-          '<button id="mmaVideoUploadBtn" class="mma-save-btn">Upload video</button>' +
-          '<div class="mma-info" style="text-align:center;font-size:13px;font-weight:700;">MP4, vertical 9:16.</div>' +
-          '<div id="mmaVideoProgress" class="mma-progress"></div>' +
-          '<div id="mmaVideoErr" class="mma-err"></div>' +
-          '<p class="mma-btn-hint" style="margin-top:6px;color:#000;font-size:11px;">H.264 MP4 only. Faststart encoding is automatic.</p>' +
-          '<div id="mmaVideoStatus" style="display:none;width:185px;margin-top:8px;border-radius:6px;overflow:hidden;border:1px solid #e5e7eb;">' +
-            '<div id="mmaVideoStatusBar" style="height:4px;width:0%;background:#10b981;transition:width 0.3s;"></div>' +
-            '<div id="mmaVideoStatusText" style="font-size:10px;padding:6px 8px;color:#000;background:#f9fafb;"></div>' +
-          '</div>' +
-          (bgType === 'video' && bgUrl ? '<button id="mmaVideoRemoveBtn" class="mma-remove-bg-btn">Remove video</button>' : '') +
-        '</div>' +
-
-        // PHOTO COLUMN
-        '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;width:185px;min-height:320px;">' +
-          '<div class="mma-media-label">Photo</div>' +
-          (bgType === 'image' && bgUrl
-            ? '<img src="' + _e(bgUrl) + '?v=' + Date.now() + '" id="mmaPhotoThumb" class="mma-bg-thumb" alt="Background photo" />'
-            : '<div id="mmaPhotoThumb" class="mma-video-placeholder" style="font-size:24px;">★</div>') +
-          '<button id="mmaPhotoUploadBtn" class="mma-save-btn">Upload photo</button>' +
-          '<div class="mma-info" style="text-align:center;font-size:13px;font-weight:700;">JPG or PNG, portrait. Max 5 MB.</div>' +
-          '<div id="mmaPhotoProgress" class="mma-progress"></div>' +
-          '<div id="mmaPhotoErr" class="mma-err"></div>' +
-          '<button id="mmaPhotoRemoveBtn" class="mma-remove-bg-btn"' + (!(bgType === 'image' && bgUrl) ? ' style="opacity:0.3;pointer-events:none;"' : '') + '>Remove photo</button>' +
-        '</div>' +
-
-        // LIVE PREVIEW COLUMN — iPhone 15 proportions
-        '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto;">' +
-          '<div class="mma-media-label">Live preview</div>' +
-          '<div class="mma-preview-phone" id="mmaPreviewPhone">' +
-            '<div class="mma-preview-notch"></div>' +
-            '<div class="mma-preview-screen" id="mmaPreviewScreen"></div>' +
-          '</div>' +
-        '</div>' +
-
-      '</div>' +
-    '</div>';
-
   // ── 6. Buttons
   var btnRows = buttons.filter(Boolean).map(function(b, i) { return buildBtnRowHtml(b, i); }).join('');
-  var btnsSection =
-    '<div>' +
-      '<div class="mma-section-label">Customer Buttons</div>' +
-      '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
-        '<div id="mmaBtnTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
-        '<button id="mmaAddBtnBtn" style="flex-shrink:0;width:34px;height:34px;border:none;border-bottom:3px solid transparent;background:none;font-size:20px;font-weight:300;color:#10b981;cursor:pointer;padding:0;line-height:1;" title="Add button">+</button>' +
-      '</div>' +
-      '<div id="mmaBtnBuilder">' + btnRows + '</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
-        '<button id="mmaSaveBtnsBtn" class="mma-save-btn">Save buttons</button>' +
-        '<span id="mmaBtnsMsg" class="mma-saved-msg">✓ Saved</span>' +
-      '</div>' +
-    '</div>';
-
   // ── 7. Social Media
   var SOCIAL_PLATFORMS = [
     { key: 'instagram',  label: 'Instagram',  placeholder: 'https://instagram.com/yourvenue' },
@@ -570,7 +474,6 @@ function renderEditBody(client) {
     { key: 'spotify',    label: 'Spotify',    placeholder: 'https://open.spotify.com/artist/...' },
     { key: 'soundcloud', label: 'SoundCloud', placeholder: 'https://soundcloud.com/yourvenue' },
   ];
-  var socialOn = !!client.social_enabled;
   var socialRowsHtml = SOCIAL_PLATFORMS.map(function(p) {
     var urlVal   = _e(client['social_' + p.key] || '');
     var colorVal = _e(client['social_' + p.key + '_color'] || '#ffffff');
@@ -581,22 +484,6 @@ function renderEditBody(client) {
       '<input type="text" id="mma-' + p.key + '-hex" class="mma-social-hex" value="' + colorVal + '" maxlength="7" placeholder="#rrggbb" style="width:62px;padding:3px 5px;font-size:11px;font-family:monospace;border:1px solid #ccc;border-radius:5px;background:#fff;color:#111;outline:none;flex-shrink:0;" />' +
     '</div>';
   }).join('');
-  var socialSection =
-    '<div>' +
-      '<div class="mma-section-label">Social Media</div>' +
-      '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
-        '<div id="mmaSocialTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
-        '<button id="mmaSocialToggleBtn" class="mma-toggle-btn ' + (socialOn ? 'mma-toggle-on' : 'mma-toggle-off') + '" style="flex-shrink:0;margin-left:8px;" title="Show/hide social icons on page">' +
-          (socialOn ? 'ON' : 'OFF') +
-        '</button>' +
-      '</div>' +
-      '<div id="mmaSocialPlatforms">' + socialRowsHtml + '</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;">' +
-        '<button id="mmaSocialSaveBtn" class="mma-save-btn">Save social media</button>' +
-        '<span id="mmaSocialMsg" class="mma-saved-msg">&#10003; Saved</span>' +
-      '</div>' +
-    '</div>';
-
   // ── 8. Notification Messages
   var notifSection = buildNotifSection(buttons);
 
@@ -962,31 +849,6 @@ function renderEditBody(client) {
       var tab  = document.getElementById('mmaBtnTabs').children[tIdx];
       if (tab) tab.textContent = btnTabLabel(row, tIdx);
     }
-
-    var hexInput = ev.target.closest('.mma-btn-hex');
-    if (hexInput) {
-      // User typed/pasted a hex code — validate then update the colour picker
-      var raw = hexInput.value.trim();
-      var hex = raw.charAt(0) === '#' ? raw : '#' + raw;
-      // Expand 3-char shorthand: #abc → #aabbcc
-      if (/^#[0-9a-fA-F]{3}$/.test(hex)) {
-        hex = '#' + hex[1]+hex[1] + hex[2]+hex[2] + hex[3]+hex[3];
-      }
-      if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return; // invalid — do nothing
-      var cp = row.querySelector('.mma-btn-color');
-      if (cp) cp.value = hex;
-      renderPreview();
-      return;
-    }
-
-    var colorInput = ev.target.closest('.mma-btn-color');
-    if (colorInput) {
-      // Colour picker changed — mirror to the hex text input
-      var hi = row.querySelector('.mma-btn-hex');
-      if (hi) hi.value = colorInput.value;
-      // renderPreview() is already called by the wirePreview() listener on .mma-btn-color
-      return;
-    }
   });
 
   document.getElementById('mmaAddBtnBtn').addEventListener('click', function() {
@@ -1023,45 +885,6 @@ function renderEditBody(client) {
 
   // ── Short Link & SMS section wiring ──────────────────────────────────────────
   (function() {
-    var label  = document.getElementById('mmaSmsSectionLabel');
-    var body   = document.getElementById('mmaSmsSectionBody');
-    var arrow  = document.getElementById('mmaSmsSectionArrow');
-    if (label && body) {
-      label.addEventListener('click', function() {
-        var hidden = body.style.display === 'none';
-        body.style.display = hidden ? 'block' : 'none';
-        if (arrow) arrow.innerHTML = hidden ? '&#9660; Hide' : '&#9658; Show';
-      });
-    }
-
-    function updateSmsPreview() {
-      var tmplEl   = document.getElementById('mmaSmsTmpl');
-      var tmpl     = tmplEl ? tmplEl.value : '';
-      var link     = (_editClientData && _editClientData.middle_man_slug) ? 'https://cm1.au/' + _editClientData.middle_man_slug : '[LINK]';
-      var preview  = tmpl.replace(/\[LINK\]/gi, link);
-      var prevEl   = document.getElementById('mmaSmsPreview');
-      var countEl  = document.getElementById('mmaSmsCount');
-      var pcountEl = document.getElementById('mmaSmsPreviewCount');
-      if (prevEl)   prevEl.textContent   = preview || '—';
-      if (countEl) {
-        countEl.textContent = tmpl.length + '/160';
-        countEl.style.color = tmpl.length > 160 ? '#CC0000' : '#10b981';
-      }
-      if (pcountEl) pcountEl.textContent = preview.length;
-    }
-
-    var tmplEl = document.getElementById('mmaSmsTmpl');
-    if (tmplEl) tmplEl.addEventListener('input', updateSmsPreview);
-
-    document.querySelectorAll('.mma-sms-starter').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var t = document.getElementById('mmaSmsTmpl');
-        if (t) { t.value = btn.textContent; updateSmsPreview(); }
-      });
-    });
-
-    updateSmsPreview();
-
     var testBtn = document.getElementById('mmaSmsTestBtn');
     if (testBtn) testBtn.addEventListener('click', function() { sendTestSmsFromEdit(); });
 
@@ -1194,11 +1017,6 @@ function notifyPeople() {
   });
 }
 
-// Nobody chosen yet means the owner gets it.
-function notifyIdsOrOwner(ids) {
-  return (Array.isArray(ids) && ids.length) ? ids : [_editClientId];
-}
-
 function buildNotifyChipsHtml(ids, fallbackId) {
   var people = notifyPeople();
   while (people.length < 4) {
@@ -1240,20 +1058,6 @@ function setNotifySelection(panel, ids, fallbackId) {
   panel.querySelector('.mma-notify-count').textContent = notifyCountText(ids);
 }
 
-function buildStaffListHtml() {
-  return (window._cmStaff || []).map(function(s) {
-    var initials = (s.name || '?').split(' ').map(function(w){return w[0];}).join('').substring(0,2).toUpperCase();
-    return '<div style="display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
-      '<div style="width:36px;height:36px;border-radius:50%;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">' + _e(initials) + '</div>' +
-      '<div style="flex:1;min-width:0;">' +
-        '<div style="font-size:14px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _e(s.name) + '</div>' +
-        '<div style="font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _e(s.email) + '</div>' +
-      '</div>' +
-      '<button type="button" class="mma-staff-remove" data-staff-id="' + _e(s.id) + '" data-staff-name="' + _e(s.name) + '" style="border:none;background:none;cursor:pointer;color:#cc3333;font-size:18px;line-height:1;padding:0 2px;" title="Remove staff member">✕</button>' +
-    '</div>';
-  }).join('') || '<div style="font-size:13px;color:#9ca3af;padding:8px 0;">No staff added yet.</div>';
-}
-
 // Re-fetch staff, then redraw the staff list and every button's chip row.
 async function refreshStaff() {
   var res = await mmaSb.from('staff').select('id,name,email').eq('client_id', _editClientId);
@@ -1278,17 +1082,6 @@ async function callStaffFn(fn, payload) {
   if (!res.ok) throw new Error(body.error || ('HTTP ' + res.status));
 }
 
-async function removeStaff(btn) {
-  if (!confirm('Remove ' + btn.dataset.staffName + '? They will lose access immediately.')) return;
-  btn.disabled = true;
-  try {
-    await callStaffFn('delete-staff-member', { staff_id: btn.dataset.staffId });
-  } catch (err) {
-    alert('Could not remove staff member.');
-  }
-  await refreshStaff();
-}
-
 // ─── Button row HTML builder ──────────────────────────────────────────────────
 function buildBtnRowHtml(btn, idx) {
   var pushOn    = btn.push_notify !== false;
@@ -1309,7 +1102,6 @@ function buildBtnRowHtml(btn, idx) {
       '<input type="text" value="' + _e(btn.label || '') + '" maxlength="40" placeholder="Button label…" class="mma-btn-label" style="' + inp + 'font-size:16px;flex:2 1 140px;" />' +
       '<input type="url" value="' + _e(btn.url || '') + '" placeholder="Button URL (optional)…" class="mma-btn-url" style="' + inp + 'flex:2 1 160px;" />' +
       '<input type="color" class="mma-btn-color" value="' + _e(btn.color || '#00D4FF') + '" title="Button colour" style="width:44px;height:34px;padding:2px;border:1px solid #ccc;border-radius:6px;background:none;cursor:pointer;flex-shrink:0;box-sizing:border-box;" />' +
-      '<input type="text" class="mma-btn-hex" value="' + _e(btn.color || '#00D4FF') + '" maxlength="7" placeholder="#rrggbb" style="display:none;" />' +
       '<input type="url" class="mma-btn-infopack" value="' + _e(btn.infopack_url || '') + '" placeholder="Info pack URL (optional)…" style="' + inp + 'flex:2 1 150px;" />' +
       '<input type="text" class="mma-btn-confirmation" value="' + _e(btn.confirmation_message || '') + '" maxlength="160" placeholder="Success message (optional)…" style="' + inp + 'flex:2 1 150px;" />' +
     '</div>' +
@@ -1635,7 +1427,6 @@ async function toggleEnabled() {
 async function toggleSocial() {
   if (!_editClientId || !_editClientData) return;
   var btn    = document.getElementById('mmaSocialToggleTrack');
-  var desc   = document.getElementById('mmaSocialDesc');
   var newVal = !_editClientData.social_enabled;
   btn.disabled = true;
   try {
@@ -1649,7 +1440,6 @@ async function toggleSocial() {
     knob.style.right     = newVal ? '3px' : 'auto';
     label.textContent    = newVal ? 'ON' : 'OFF';
     label.style.color    = newVal ? '#10b981' : '#000';
-    if (desc) desc.textContent = newVal ? 'Currently ON — social icons shown on page' : 'Currently OFF — social icons hidden';
   } catch (err) {
     alert('Toggle failed: ' + err.message);
   } finally {
@@ -2366,38 +2156,6 @@ function _setPhotoThumb(url) {
   }
 }
 
-// FIX 6: Creates a <video> with all 6 iOS Safari attrs + .load() + .play().catch()
-function _setVideoPreview(url) {
-  var existing = document.getElementById('mmaVideoPreview');
-  if (!existing) return;
-  if (url) {
-    var vid = document.createElement('video');
-    vid.id  = 'mmaVideoPreview';
-    vid.className = 'mma-video-preview';
-    vid.setAttribute('autoplay', '');
-    vid.setAttribute('muted', '');
-    vid.setAttribute('playsinline', '');
-    vid.setAttribute('webkit-playsinline', '');
-    vid.setAttribute('loop', '');
-    vid.setAttribute('preload', 'auto');
-    vid.muted      = true;   // belt-and-suspenders: iOS ignores attr alone
-    vid.playsInline = true;  // belt-and-suspenders
-    var src  = document.createElement('source');
-    src.src  = url + '?t=' + Date.now();
-    src.type = 'video/mp4';
-    vid.appendChild(src);
-    existing.parentNode.replaceChild(vid, existing);
-    vid.load();
-    vid.play().catch(function() { /* silently fail — user can still confirm visually */ });
-  } else {
-    var ph = document.createElement('div');
-    ph.id  = 'mmaVideoPreview';
-    ph.className = 'mma-video-placeholder';
-    ph.textContent = '▶';
-    existing.parentNode.replaceChild(ph, existing);
-  }
-}
-
 // Left VIDEO column: plays .m3u8 via hls.js, MP4 directly; no url = ▶ placeholder
 function _bootLeftVideo(url) {
   var lv = document.getElementById('mmaVideoPreview');
@@ -2438,16 +2196,6 @@ function _bootLeftVideo(url) {
     lv.load();
     lv.play().catch(function() {});
   }
-}
-
-// FIX 6: Wire autoplay on an already-in-DOM video element (after renderEditBody)
-function _bootVideoPreview(id) {
-  var vid = document.getElementById(id);
-  if (!vid || vid.tagName !== 'VIDEO') return;
-  vid.muted      = true;
-  vid.playsInline = true;
-  vid.load();
-  vid.play().catch(function() { /* silently fail */ });
 }
 
 function _ensureRemoveBtn(btnId, label) {

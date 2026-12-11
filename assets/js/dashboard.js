@@ -1581,12 +1581,10 @@ async function loadMiddleManSection() {
     return;
   }
 
-  const totalMmClicks    = clicks.length;
   const submissionCounts = {};
   submissions.forEach(s => {
     submissionCounts[s.form_type] = (submissionCounts[s.form_type] || 0) + 1;
   });
-  const bookingBtnCount = enabledBtns.filter(b => (b.id || mmClassifyLabel(b.label || '')) === 'booking').length;
 
   tileCountEls.forEach(({ countEl, formType, rawLabel, btnId }) => {
     let count = 0;
