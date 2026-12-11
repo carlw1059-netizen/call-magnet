@@ -109,7 +109,6 @@ Admin runs ffmpeg locally (faststart re-encode per CLAUDE.md command)
 | `submit-middle-man-form` | Saves customer form submissions, fires send-client-notification | false |
 | `log-middle-man-tap` | Records button taps on Middle Man page to link_clicks | false |
 | `send-client-notification` | Sends Progressier push to all owner devices for a client | false |
-| `get-booking-url` | Returns booking URL for a given slug (used by SMS link redirect) | false |
 | `quick-responder` | Cron-triggered fast follow-up SMS for unanswered missed calls | false |
 | `save-push-subscription` | Registers a PWA push endpoint for a client device | false |
 | `upload-middle-man-background` | Handles image background uploads to Supabase Storage | **true** |

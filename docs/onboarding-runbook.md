@@ -209,7 +209,7 @@ Do all of this within 4 hours of leaving the meeting:
 ## If Something Breaks
 
 1. SMS doesn't arrive after test call → forwarding not set → re-dial the three codes
-2. Tap doesn't fire Pushover → check Supabase Edge Functions logs for `send-pushover-alert` and `get-booking-url`
+2. Tap doesn't fire Pushover → check Supabase Edge Functions logs for `send-pushover-alert` and `log-middle-man-tap`
 3. Dashboard shows 0 → confirm `twilio_number` in clients row matches what Twilio sent the call to (E.164 with `+`)
 4. Stripe payment didn't activate account → check `stripe_customer_id` is set on the row; if not, copy it from Stripe Dashboard
 

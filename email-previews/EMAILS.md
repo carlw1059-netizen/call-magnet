@@ -28,7 +28,6 @@ Sample data for all previews: business "Test Business", email test@example.com, 
 | 22 | monthly-report | Monthly run alert | [monthly-report] September 2026: 12 sent, 0 skipped, 0 failed | Carl (internal) | After monthly report cron run | 22-monthly-report-alert-carl.html |
 | 23 | send-client-notification | Push email fallback | Missed call from ...123 | client | Missed call — push delivery failed, email fallback fires | 23-send-client-notification-push-fallback.html |
 | 24 | twilio-missed-call | Missed-call error alert | ⚠️ CallMagnet — twilio-missed-call failed | Carl (internal) | Error in missed-call Twilio webhook handler | 24-twilio-missed-call-error-carl.html |
-| 25 | get-booking-url | Booking URL error alert | ⚠️ CallMagnet — get-booking-url failed | Carl (internal) | Error generating booking URL during missed-call flow | 25-get-booking-url-error-carl.html |
 | 26 | quick-responder | SMS overage error alert | ⚠️ CallMagnet — sms-overage failed | Carl (internal) | Error in quick-responder overage check | 26-quick-responder-error-carl.html |
 | 27 | hyper-endpoint | Payment failed alert | ⚠️ CallMagnet — stripe-payment-failed failed | Carl (internal) | Stripe payment_intent.payment_failed webhook error | 27-hyper-endpoint-payment-failed-carl.html |
 

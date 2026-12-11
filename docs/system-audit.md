@@ -30,7 +30,6 @@
 │  SEND-EMAIL-SEQUENCE ──→ Day14/Day30 Resend emails                  │
 │  send-pushover-alert ──→ Pushover API                               │
 │  save-push-subscription ──→ push_subscriptions UPSERT              │
-│  get-booking-url ──→ link_clicks INSERT + redirect                  │
 │  rebrandly-webhook ──→ link_clicks INSERT                           │
 │  quick-responder ──→ Stripe meter events + cancellation cleanup     │
 └─────────────────────────────────────────────────────────────────────┘
@@ -221,19 +220,6 @@ Supports `dry_run=true` (returns preview HTML, no DB writes, no email send) and 
 **Data flow:**
 1. Validate `client_id` exists in `clients`.
 2. UPSERT into `push_subscriptions` on conflict `(client_id, endpoint)` — refreshes `last_used_at`.
-
----
-
-### get-booking-url
-**Purpose:** Logs a link tap to `link_clicks` and returns the client's booking URL.
-
-**Trigger:** SMS recipient taps the booking link (`?id=<client_id>`). CORS-enabled.
-
-**Data flow:**
-1. Read `client_id` from query string.
-2. Fetch `clients.booking_url`.
-3. INSERT into `link_clicks` with Melbourne-timezone day/hour metadata.
-4. Return `{ booking_url }`.
 
 ---
 
