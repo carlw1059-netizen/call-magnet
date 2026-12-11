@@ -141,17 +141,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	// ── Best-effort Pushover alert ──────────────────────────────────────────────
 	if (INTERNAL_SECRET) {
 		try {
-			fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Internal-Secret": INTERNAL_SECRET,
-				},
-				body: JSON.stringify({
-					title: "★ Link Tapped",
-					message: `${businessName} — ${customerNumber ?? "unknown number"}`,
-				}),
-			}).catch(() => {});
+			EdgeRuntime.waitUntil(
+				fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Internal-Secret": INTERNAL_SECRET,
+					},
+					body: JSON.stringify({
+						title: "★ Link Tapped",
+						message: `${businessName} — ${customerNumber ?? "unknown number"}`,
+					}),
+				}).catch(() => {}),
+			);
 		} catch {
 			// silent
 		}
@@ -228,30 +230,32 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			"log-middle-man-tap: INTERNAL_SECRET not configured — skipping send-client-notification",
 		);
 	} else if (pushNotify && notifyTitle && notifyMessage) {
-		fetch(`${SUPABASE_URL}/functions/v1/send-client-notification`, {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"X-Internal-Secret": INTERNAL_SECRET,
-				Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-			},
-			body: JSON.stringify({
-				client_id: clientId,
-				event: "link_tapped",
-				context: {
-					intent: intentSafe,
-					customer_number: customerNumber ?? "unknown",
-					push_title: notifyTitle,
-					push_message: notifyMessage,
-					notify_staff_ids: notifyStaffIds,
-					fallback_staff_id: fallbackStaffId,
+		EdgeRuntime.waitUntil(
+			fetch(`${SUPABASE_URL}/functions/v1/send-client-notification`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-Internal-Secret": INTERNAL_SECRET,
+					Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
 				},
+				body: JSON.stringify({
+					client_id: clientId,
+					event: "link_tapped",
+					context: {
+						intent: intentSafe,
+						customer_number: customerNumber ?? "unknown",
+						push_title: notifyTitle,
+						push_message: notifyMessage,
+						notify_staff_ids: notifyStaffIds,
+						fallback_staff_id: fallbackStaffId,
+					},
+				}),
+			}).catch((err) => {
+				console.warn(
+					`log-middle-man-tap: send-client-notification fire-and-forget failed: ${err?.message ?? err}`,
+				);
 			}),
-		}).catch((err) => {
-			console.warn(
-				`log-middle-man-tap: send-client-notification fire-and-forget failed: ${err?.message ?? err}`,
-			);
-		});
+		);
 	}
 
 	return OK;

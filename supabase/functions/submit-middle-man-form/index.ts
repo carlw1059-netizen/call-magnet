@@ -303,29 +303,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			? `${notifyMessage} — from ${companyName}`
 			: notifyMessage;
 
-		fetch(`${SUPABASE_URL}/functions/v1/send-client-notification`, {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"X-Internal-Secret": INTERNAL_SECRET,
-				Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-			},
-			body: JSON.stringify({
-				client_id: clientId,
-				event: "link_tapped",
-				context: {
-					push_title: notifyTitle,
-					push_message: finalPushMessage,
-					customer_number: toE164(callerPhone),
-					notify_staff_ids: notifyStaffIds,
-					fallback_staff_id: fallbackStaffId,
+		EdgeRuntime.waitUntil(
+			fetch(`${SUPABASE_URL}/functions/v1/send-client-notification`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-Internal-Secret": INTERNAL_SECRET,
+					Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
 				},
+				body: JSON.stringify({
+					client_id: clientId,
+					event: "link_tapped",
+					context: {
+						push_title: notifyTitle,
+						push_message: finalPushMessage,
+						customer_number: toE164(callerPhone),
+						notify_staff_ids: notifyStaffIds,
+						fallback_staff_id: fallbackStaffId,
+					},
+				}),
+			}).catch((e) => {
+				console.warn(
+					`submit-middle-man-form: send-client-notification failed: ${e?.message ?? e}`,
+				);
 			}),
-		}).catch((e) => {
-			console.warn(
-				`submit-middle-man-form: send-client-notification failed: ${e?.message ?? e}`,
-			);
-		});
+		);
 	}
 
 	return OK;

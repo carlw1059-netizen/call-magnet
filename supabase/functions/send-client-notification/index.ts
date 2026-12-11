@@ -117,20 +117,22 @@ Deno.serve(async (req) => {
 			console.error(
 				"send-client-notification: OneSignal keys missing from Vault",
 			);
-			fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Internal-Secret": INTERNAL_SECRET,
-					Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-				},
-				body: JSON.stringify({
-					title: "⚠️ OneSignal keys missing",
-					message:
-						"ONESIGNAL_APP_ID or ONESIGNAL_REST_API_KEY not set in Vault.",
-					priority: 1,
-				}),
-			}).catch(() => {});
+			EdgeRuntime.waitUntil(
+				fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Internal-Secret": INTERNAL_SECRET,
+						Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+					},
+					body: JSON.stringify({
+						title: "⚠️ OneSignal keys missing",
+						message:
+							"ONESIGNAL_APP_ID or ONESIGNAL_REST_API_KEY not set in Vault.",
+						priority: 1,
+					}),
+				}).catch(() => {}),
+			);
 		}
 
 		const rawBody = (await req.json().catch(() => null)) as {
@@ -273,18 +275,20 @@ Deno.serve(async (req) => {
 					error_message: result.responseText,
 					provider_response: { status: result.status },
 				});
-				fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-						"X-Internal-Secret": INTERNAL_SECRET!,
-						Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-					},
-					body: JSON.stringify({
-						title: "⚠️ Push failed",
-						message: `${client.business_name} — link_tapped — OneSignal ${result.status}: ${result.responseText}`,
-					}),
-				}).catch(() => {});
+				EdgeRuntime.waitUntil(
+					fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
+						method: "POST",
+						headers: {
+							"Content-Type": "application/json",
+							"X-Internal-Secret": INTERNAL_SECRET!,
+							Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+						},
+						body: JSON.stringify({
+							title: "⚠️ Push failed",
+							message: `${client.business_name} — link_tapped — OneSignal ${result.status}: ${result.responseText}`,
+						}),
+					}).catch(() => {}),
+				);
 				return json(200, {
 					sent: false,
 					reason: "onesignal_error",
@@ -324,18 +328,20 @@ Deno.serve(async (req) => {
 				error_message: result.responseText,
 				provider_response: { status: result.status },
 			});
-			fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Internal-Secret": INTERNAL_SECRET!,
-					Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-				},
-				body: JSON.stringify({
-					title: "⚠️ Push failed",
-					message: `${client.business_name} — ${event} — OneSignal ${result.status}: ${result.responseText}`,
-				}),
-			}).catch(() => {});
+			EdgeRuntime.waitUntil(
+				fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json",
+						"X-Internal-Secret": INTERNAL_SECRET!,
+						Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+					},
+					body: JSON.stringify({
+						title: "⚠️ Push failed",
+						message: `${client.business_name} — ${event} — OneSignal ${result.status}: ${result.responseText}`,
+					}),
+				}).catch(() => {}),
+			);
 		}
 
 		return json(200, {
@@ -367,35 +373,37 @@ function logNotification(row: {
 	provider_response?: unknown;
 	metadata?: unknown;
 }): void {
-	fetch(`${SUPABASE_URL}/rest/v1/notifications_sent`, {
-		method: "POST",
-		headers: {
-			apikey: SUPABASE_SERVICE_ROLE_KEY,
-			Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-			"Content-Type": "application/json",
-			Prefer: "return=minimal",
-		},
-		body: JSON.stringify({
-			client_id: row.client_id,
-			channel: row.channel,
-			event: row.event,
-			status: row.status,
-			error_message: row.error_message ?? null,
-			provider_response: row.provider_response ?? null,
-			metadata: row.metadata ?? null,
-		}),
-	})
-		.then(async (res) => {
-			if (!res.ok) {
-				const body = await res.text().catch(() => "<no body>");
-				console.error(
-					`notifications_sent insert non-2xx: ${res.status} ${body}`,
-				);
-			}
+	EdgeRuntime.waitUntil(
+		fetch(`${SUPABASE_URL}/rest/v1/notifications_sent`, {
+			method: "POST",
+			headers: {
+				apikey: SUPABASE_SERVICE_ROLE_KEY,
+				Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+				"Content-Type": "application/json",
+				Prefer: "return=minimal",
+			},
+			body: JSON.stringify({
+				client_id: row.client_id,
+				channel: row.channel,
+				event: row.event,
+				status: row.status,
+				error_message: row.error_message ?? null,
+				provider_response: row.provider_response ?? null,
+				metadata: row.metadata ?? null,
+			}),
 		})
-		.catch((err) =>
-			console.error(
-				`notifications_sent insert network error: ${err?.message ?? err}`,
+			.then(async (res) => {
+				if (!res.ok) {
+					const body = await res.text().catch(() => "<no body>");
+					console.error(
+						`notifications_sent insert non-2xx: ${res.status} ${body}`,
+					);
+				}
+			})
+			.catch((err) =>
+				console.error(
+					`notifications_sent insert network error: ${err?.message ?? err}`,
+				),
 			),
-		);
+	);
 }
