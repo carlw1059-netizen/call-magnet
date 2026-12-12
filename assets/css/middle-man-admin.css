@@ -534,3 +534,22 @@ html, body {
 /* ─── Loading / empty states ─── */
 .mma-loading { text-align: center; padding: 2rem; font-size: 15px; color: #000000; }  /* was 13, was #AAAAAA */
 .mma-error   { padding: 1rem; font-size: 15px; color: #CC0000; border-radius: 8px; background: #FFF0F0; } /* was 13 */
+
+/* ─── Background Media boxes (Phone + Socials tabs): one fixed size, always ───
+   Video and photo boxes must be the exact same size for every client, before and
+   after any upload or remove. !important beats the inline sizes and the redraws. */
+#mmaVideoPreview, #mmaPhotoThumb, #mmaBioVideoPreview, #mmaBioPhotoThumb {
+  width: 180px !important;
+  height: 320px !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  box-sizing: border-box !important;
+  object-fit: cover;
+  flex: none !important;
+}
+@media (max-width: 480px) {
+  #mmaVideoPreview, #mmaPhotoThumb, #mmaBioVideoPreview, #mmaBioPhotoThumb {
+    width: 120px !important;
+    height: 213px !important;
+  }
+}
