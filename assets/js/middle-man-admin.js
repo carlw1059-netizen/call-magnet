@@ -10,6 +10,7 @@ let mmaSb              = null;
 let _editClientId      = null;
 let _editClientData    = null;
 let _editClientSchedules = [];
+let _editScheduleLoadFailed = false;
 
 // ─── Escape helper ────────────────────────────────────────────────────────────
 function _e(s) {
@@ -363,17 +364,30 @@ async function loadClientForEdit(clientId) {
       .eq('id', clientId)
       .single();
     if (result.error) throw result.error;
+    // B7: after every load, drop the answer if Carl has since opened a different client
+    if (_editClientId !== clientId) return;
     _editClientData = result.data;
   // Load client_schedules rows for this client
   var schedResult = await mmaSb.from('client_schedules').select('*').eq('client_id', result.data.id).order('day_of_week');
+    if (_editClientId !== clientId) return;
   _editClientSchedules = schedResult.data || [];
+    _editScheduleLoadFailed = !!schedResult.error;
     const { data: staffRows } = await mmaSb
       .from('staff')
       .select('id, name, email')
       .eq('client_id', clientId);
+    if (_editClientId !== clientId) return;
     window._cmStaff = staffRows || [];
     renderEditBody(result.data);
+    // B8: a schedule that failed to load shows as blank days — lock Save so it can't wipe the real ones
+    if (_editScheduleLoadFailed) {
+      var sBtn = document.getElementById('mmaScheduleSaveBtn');
+      var sMsg = document.getElementById('mmaScheduleMsg');
+      if (sBtn) sBtn.disabled = true;
+      if (sMsg) { sMsg.textContent = 'Schedule did not load — reload the page before saving.'; sMsg.style.color = '#CC0000'; sMsg.style.display = 'inline'; }
+    }
   } catch (err) {
+    if (_editClientId !== clientId) return;
     console.error('[loadClientForEdit] ERROR:', err);
     content.innerHTML = '<div class="mma-error">Failed to load client: ' + _e(err.message) + '</div>';
   }
@@ -938,6 +952,16 @@ function renderEditBody(client) {
       renderPreview(); syncNotifRows(); return;
     }
 
+    // B6: Glow lives here so it works on buttons added after the page opened
+    var pulseBtn = ev.target.closest('.mma-btn-pulse');
+    if (pulseBtn) {
+      var isOn = pulseBtn.classList.toggle('mma-btn-pulse-on');
+      pulseBtn.title = isOn ? 'Glow ON — click to turn off' : 'Glow OFF — click to turn on';
+      pulseBtn.style.background = isOn ? 'rgba(0,200,100,0.2)' : 'rgba(255,255,255,0.1)';
+      setTimeout(renderPreview, 10);
+      return;
+    }
+
     var sparklesBtn = ev.target.closest('.mma-btn-sparkles');
     if (sparklesBtn) {
       var spOn = sparklesBtn.classList.toggle('mma-btn-sparkles-on');
@@ -1072,14 +1096,6 @@ function renderEditBody(client) {
     if (saveBtn) saveBtn.addEventListener('click', function() { saveSmsToSystem(); });
   })();
 
-  // Pulse toggle buttons — toggle on/off state when clicked
-  document.querySelectorAll('.mma-btn-pulse').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var isOn = btn.classList.toggle('mma-btn-pulse-on');
-      btn.title = isOn ? 'Glow ON — click to turn off' : 'Glow OFF — click to turn on';
-      btn.style.background = isOn ? 'rgba(0,200,100,0.2)' : 'rgba(255,255,255,0.1)';
-    });
-  });
 
   document.getElementById('mmaScheduleSaveBtn').addEventListener('click', async function() {
     var btn = document.getElementById('mmaScheduleSaveBtn');
@@ -1088,6 +1104,7 @@ function renderEditBody(client) {
     var twilio2 = document.getElementById('mmaTwilioNumber2').value.trim();
     var enabled     = document.getElementById('mmaScheduleEnabled').checked;
     var overrideVal = document.getElementById('mmaManualOverride').value;
+    if (_editScheduleLoadFailed) return; // B8: never save over a schedule we could not load
 
     // Validate E.164 format if number entered
     if (twilio2 && !/^\+[1-9]\d{7,14}$/.test(twilio2)) {
@@ -2709,9 +2726,6 @@ function wirePreview() {
   document.querySelectorAll('.mma-btn-color').forEach(function(el) {
     el.addEventListener('change', renderPreview);
     el.addEventListener('input', renderPreview);
-  });
-  document.querySelectorAll('.mma-btn-pulse').forEach(function(el) {
-    el.addEventListener('click', function() { setTimeout(renderPreview, 10); });
   });
   document.querySelectorAll('.mma-btn-bg').forEach(function(el) {
     el.addEventListener('change', renderPreview);
