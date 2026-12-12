@@ -931,6 +931,9 @@ function renderEditBody(client) {
       var rmRow = removeBtn.closest('.mma-btn-row');
       var rmIdx = Array.prototype.indexOf.call(rmRow.parentNode.children, rmRow);
       rmRow.remove();
+      // Alert boxes line up with buttons by position — drop this button's box too (B4)
+      var rmNotif = document.querySelectorAll('#mmaNotifBuilder .mma-notif-row')[rmIdx];
+      if (rmNotif) rmNotif.remove();
       rebuildBtnTabs(rmIdx);
       renderPreview(); syncNotifRows(); return;
     }
@@ -993,7 +996,7 @@ function renderEditBody(client) {
     addBtnRow();
     setTimeout(function() { wirePreview(); renderPreview(); syncNotifRows(); }, 50);
   });
-  document.getElementById('mmaSaveBtnsBtn').addEventListener('click', saveButtons);
+  document.getElementById('mmaSaveBtnsBtn').addEventListener('click', function() { saveButtons(); });
   document.getElementById('mmaSaveNotifsBtn').addEventListener('click', saveNotifications);
 
   // Social media section
@@ -1297,7 +1300,7 @@ function buildBtnRowHtml(btn, idx) {
   var inp = 'height:34px;box-sizing:border-box;padding:5px 8px;border:1px solid #000000;border-radius:5px;font-size:14px;font-family:inherit;background:#fff;color:#111;min-width:0;outline:none;';
   var sel = 'height:30px;border-radius:6px;border:1px solid #ccc;font-size:12px;padding:0 4px;background:#fff;color:#000;cursor:pointer;';
   var ico = 'width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;';
-  return '<div class="mma-btn-row" style="display:block;position:relative;background:#fff;border-radius:10px;border:1px solid #e5e7eb;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
+  return '<div class="mma-btn-row" data-btn-id="' + _e(btn.id || '') + '" style="display:block;position:relative;background:#fff;border-radius:10px;border:1px solid #e5e7eb;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);">' +
     '<button type="button" class="mma-btn-remove" title="Remove" style="position:absolute;top:8px;right:10px;">×</button>' +
 
     // ── Row 1: number, emoji, label, URL, colour, info pack, success message
@@ -1807,8 +1810,9 @@ async function savePromo() {
 }
 
 // ─── Save buttons ─────────────────────────────────────────────────────────────
-async function saveButtons() {
+async function saveButtons(msgId) {
   if (!_editClientId) return;
+  msgId = msgId || 'mmaBtnsMsg';
   function slugifyLabel(str) {
     return str.toLowerCase().trim()
       .replace(/[^a-z0-9]+/g, '_')
@@ -1818,9 +1822,22 @@ async function saveButtons() {
   var rows      = document.querySelectorAll('#mmaBtnBuilder .mma-btn-row');
   var notifRows = document.querySelectorAll('#mmaNotifBuilder .mma-notif-row');
   var buttons = [];
+  // Each tag belongs to the first row that has it. A tag never moves to another row (B1);
+  // a new or duplicate row gets its own readable tag: name, then name_2, name_3 (B5).
+  var owner = {};
+  rows.forEach(function(row) { var id = row.dataset.btnId; if (id && !owner[id]) owner[id] = row; });
+  var existingBtns = Array.isArray(_editClientData && _editClientData.middle_man_buttons) ? _editClientData.middle_man_buttons : [];
   rows.forEach(function(row, idx) {
     var label = row.querySelector('.mma-btn-label').value.trim();
     if (!label) return;
+    var btnId = row.dataset.btnId;
+    if (!btnId || owner[btnId] !== row) {
+      var base = slugifyLabel(label) || 'button';
+      btnId = base;
+      for (var n = 2; owner[btnId]; n++) btnId = base + '_' + n;
+      owner[btnId] = row;
+    }
+    var existing = existingBtns.find(function(b) { return b && b.id === btnId; }) || {};
     var colorInput   = row.querySelector('.mma-btn-color');
     var color        = colorInput ? colorInput.value : '#00D4FF';
     var pulseBtn     = row.querySelector('.mma-btn-pulse');
@@ -1829,15 +1846,13 @@ async function saveButtons() {
     var notifRow     = notifRows[idx];
     var titleEl      = notifRow ? notifRow.querySelector('.mma-notif-title') : null;
     var msgEl        = notifRow ? notifRow.querySelector('.mma-notif-msg')   : null;
-    var existingBtns = Array.isArray(_editClientData && _editClientData.middle_man_buttons) ? _editClientData.middle_man_buttons : [];
-    var existing     = existingBtns[idx] || {};
-    var uiTitle      = titleEl ? titleEl.value.trim() : '';
-    var uiMsg        = msgEl   ? msgEl.value.trim()   : '';
+    var confEl       = row.querySelector('.mma-btn-confirmation');
     const notifyStaffRaw = row.querySelector('.mma-btn-notify-staff');
     const fallbackRaw = row.querySelector('.mma-btn-fallback-staff');
     const notifyStaffIds = notifyStaffRaw ? JSON.parse(notifyStaffRaw.value || '[]') : [];
+    row.dataset.btnId = btnId;
     buttons.push({
-      id:           existing.id || slugifyLabel(label),
+      id:           btnId,
       label:        label,
       sort_order:   parseInt(row.querySelector('.mma-btn-order').value, 10) || 1,
       enabled:      row.querySelector('.mma-btn-enabled-cb').checked,
@@ -1848,10 +1863,11 @@ async function saveButtons() {
       bg:           (row.querySelector('.mma-btn-bg')     || {value:'opaque'}).value || 'opaque',
       url:          (function(v) { return v && !/^(https?:|mailto:|tel:)/i.test(v) ? 'https://' + v : v; })((row.querySelector('.mma-btn-url') || { value: '' }).value.trim()),
       emoji:        (row.querySelector('.mma-btn-emoji-pick') || {}).dataset && row.querySelector('.mma-btn-emoji-pick').dataset.emoji || '',
-      push_title:   uiTitle || (typeof existing.push_title   === 'string' ? existing.push_title   : ''),
-      push_message: uiMsg   || (typeof existing.push_message === 'string' ? existing.push_message : ''),
+      // Save exactly what is on screen; keep the saved words only if the box is not on screen (B2)
+      push_title:   titleEl ? titleEl.value.trim() : (typeof existing.push_title   === 'string' ? existing.push_title   : ''),
+      push_message: msgEl   ? msgEl.value.trim()   : (typeof existing.push_message === 'string' ? existing.push_message : ''),
       infopack_url:         (row.querySelector('.mma-btn-infopack')     || { value: '' }).value.trim(),
-      confirmation_message: (row.querySelector('.mma-btn-confirmation') || { value: '' }).value.trim() || (typeof existing.confirmation_message === 'string' ? existing.confirmation_message : ''),
+      confirmation_message: confEl ? confEl.value.trim() : (typeof existing.confirmation_message === 'string' ? existing.confirmation_message : ''),
       push_notify: row.querySelector('.mma-btn-push-notify') ? row.querySelector('.mma-btn-push-notify').checked : true,
       notify_staff_ids: notifyStaffIds,
       fallback_staff_id: fallbackRaw ? fallbackRaw.value : '',
@@ -1862,9 +1878,9 @@ async function saveButtons() {
     if (result.error) throw result.error;
     if (!result.data || result.data.length === 0) throw new Error('No rows updated — check client ID or RLS');
     if (_editClientData) _editClientData.middle_man_buttons = buttons;
-    _flash('mmaBtnsMsg', '✓ Saved', false);
+    _flash(msgId, '✓ Saved', false);
   } catch (err) {
-    _flash('mmaBtnsMsg', '✗ ' + err.message, true);
+    _flash(msgId, '✗ ' + err.message, true);
   }
 }
 
@@ -2120,56 +2136,9 @@ function wireNotifBuilder() {
   });
 }
 
+// Same save as the buttons panel, so tags, emoji and background are never rolled back (B3)
 async function saveNotifications() {
-  if (!_editClientId) return;
-  var btnRows   = document.querySelectorAll('#mmaBtnBuilder .mma-btn-row');
-  var notifRows = document.querySelectorAll('#mmaNotifBuilder .mma-notif-row');
-  var buttons   = [];
-  btnRows.forEach(function(row, i) {
-    var label = row.querySelector('.mma-btn-label').value.trim();
-    if (!label) return;
-    var colorInput  = row.querySelector('.mma-btn-color');
-    var color       = colorInput ? colorInput.value : '#00D4FF';
-    var pulseBtn    = row.querySelector('.mma-btn-pulse');
-    var animate     = pulseBtn ? pulseBtn.classList.contains('mma-btn-pulse-on') : false;
-    var sparklesBtn = row.querySelector('.mma-btn-sparkles');
-    var notifRow    = notifRows[i];
-    var titleEl     = notifRow ? notifRow.querySelector('.mma-notif-title') : null;
-    var msgEl       = notifRow ? notifRow.querySelector('.mma-notif-msg')   : null;
-    var existingBtns = Array.isArray(_editClientData && _editClientData.middle_man_buttons) ? _editClientData.middle_man_buttons : [];
-    var existing     = existingBtns[i] || {};
-    const notifyStaffRaw = row.querySelector('.mma-btn-notify-staff');
-    const fallbackRaw = row.querySelector('.mma-btn-fallback-staff');
-    const notifyStaffIds = notifyStaffRaw ? JSON.parse(notifyStaffRaw.value || '[]') : [];
-    buttons.push({
-      id:           existing.id,
-      bg:           existing.bg,
-      emoji:        existing.emoji,
-      label:        label,
-      sort_order:   parseInt(row.querySelector('.mma-btn-order').value, 10) || 1,
-      enabled:      row.querySelector('.mma-btn-enabled-cb').checked,
-      color:        color,
-      animate:      animate,
-      sparkles:     sparklesBtn ? sparklesBtn.classList.contains('mma-btn-sparkles-on') : false,
-      effect:       (row.querySelector('.mma-btn-effect') || {value:''}).value || '',
-      url:          (function(v) { return v && !/^(https?:|mailto:|tel:)/i.test(v) ? 'https://' + v : v; })((row.querySelector('.mma-btn-url') || { value: '' }).value.trim()),
-      push_title:         titleEl ? titleEl.value.trim() : '',
-      push_message:       msgEl   ? msgEl.value.trim()   : '',
-      infopack_url:         (row.querySelector('.mma-btn-infopack')     || { value: '' }).value.trim(),
-      confirmation_message: (row.querySelector('.mma-btn-confirmation') || { value: '' }).value.trim(),
-      push_notify: row.querySelector('.mma-btn-push-notify') ? row.querySelector('.mma-btn-push-notify').checked : true,
-      notify_staff_ids: notifyStaffIds,
-      fallback_staff_id: fallbackRaw ? fallbackRaw.value : '',
-    });
-  });
-  try {
-    var result = await mmaSb.from('clients').update({ middle_man_buttons: buttons }).eq('id', _editClientId);
-    if (result.error) throw result.error;
-    if (_editClientData) _editClientData.middle_man_buttons = buttons;
-    _flash('mmaNotifsMsg', '✓ Saved', false);
-  } catch (err) {
-    _flash('mmaNotifsMsg', '✗ ' + err.message, true);
-  }
+  return saveButtons('mmaNotifsMsg');
 }
 
 async function sendTestPush(btn) {
