@@ -428,7 +428,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			middle_man_background_url: primaryUrl,
 			middle_man_background_type: bgType,
 			middle_man_updated_at: updatedAtTs,
+			// B11: forget any earlier Mux video, so its late "ready" message can't overwrite this upload
+			mux_asset_id: null,
 		};
+		if (bgType === "image") updatePayload.video_processing_status = "none";
 		if (promoText !== null) {
 			updatePayload.middle_man_promo_text = promoText;
 		}

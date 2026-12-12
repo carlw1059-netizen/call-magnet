@@ -72,8 +72,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
 	const slug = typeof body.slug === "string" ? body.slug.trim() : "";
 	const intent = typeof body.intent === "string" ? body.intent.trim() : "";
+	// B10: only phone-number characters may reach the alert text
 	const customerNumber =
-		typeof body.customer_number === "string"
+		typeof body.customer_number === "string" &&
+		/^\+?[0-9 ()-]{6,20}$/.test(body.customer_number.trim())
 			? body.customer_number.trim()
 			: null;
 
@@ -115,6 +117,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	const clientId = clientRow.id as string;
 	const businessName = (clientRow.business_name as string) || "";
 	const now = new Date().toISOString();
+
+	// ── B10: only taps on this client's real buttons are recorded or alerted ──
+	// A made-up tap (any other text) is dropped: no record, no alert.
+	let btns: Array<Record<string, unknown>> = [];
+	try {
+		btns = Array.isArray(clientRow.middle_man_buttons)
+			? clientRow.middle_man_buttons
+			: JSON.parse(String(clientRow.middle_man_buttons ?? "[]"));
+	} catch {
+		btns = [];
+	}
+	const match = btns.find((b) => {
+		if (b.enabled === false) return false;
+		const label = typeof b.label === "string" ? b.label.trim() : "";
+		const shown =
+			`${typeof b.emoji === "string" ? b.emoji : ""} ${label}`.trim();
+		return (
+			(b.id && String(b.id).trim() === intentSafe) ||
+			(label !== "" && (label === intentSafe || shown === intentSafe))
+		);
+	});
+	if (!match) {
+		console.warn(
+			`log-middle-man-tap: "${intentSafe}" is not a button on ${slug} — ignored`,
+		);
+		return OK;
+	}
 
 	// ── Insert into link_clicks ─────────────────────────────────────────────────
 	const insertPayload: Record<string, unknown> = {
@@ -168,61 +197,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	let notifyStaffIds: unknown = [];
 	let fallbackStaffId = "";
 
-	try {
-		const btns: Array<Record<string, unknown>> = Array.isArray(
-			clientRow.middle_man_buttons,
-		)
-			? clientRow.middle_man_buttons
-			: JSON.parse(String(clientRow.middle_man_buttons ?? "[]"));
-
-		const match = btns.find(
-			(b) =>
-				b.enabled !== false &&
-				((b.id && String(b.id).trim() === intentSafe) ||
-					(b.label && String(b.label).trim() === intentSafe)),
-		);
-
-		if (match) {
-			if (match.push_notify === false) pushNotify = false;
-			notifyStaffIds = match.notify_staff_ids ?? [];
-			fallbackStaffId =
-				typeof match.fallback_staff_id === "string"
-					? match.fallback_staff_id.trim()
-					: "";
-			const hasUrl =
-				typeof match.url === "string" && (match.url as string).trim() !== "";
-			if (!hasUrl) {
-				// Form button — submit-middle-man-form will fire the push on submission
-				console.log(
-					`log-middle-man-tap: skipping notification for form button "${intentSafe}"`,
-				);
-			} else {
-				const label =
-					typeof match.label === "string"
-						? (match.label as string).trim()
-						: intentSafe;
-				notifyTitle =
-					typeof match.push_title === "string" &&
-					(match.push_title as string).trim()
-						? (match.push_title as string).trim()
-						: label;
-				notifyMessage =
-					typeof match.push_message === "string" &&
-					(match.push_message as string).trim()
-						? (match.push_message as string).trim()
-						: `Someone tapped "${label}" on your page`;
-			}
+	if (match) {
+		if (match.push_notify === false) pushNotify = false;
+		notifyStaffIds = match.notify_staff_ids ?? [];
+		fallbackStaffId =
+			typeof match.fallback_staff_id === "string"
+				? match.fallback_staff_id.trim()
+				: "";
+		const hasUrl =
+			typeof match.url === "string" && (match.url as string).trim() !== "";
+		if (!hasUrl) {
+			// Form button — submit-middle-man-form will fire the push on submission
+			console.log(
+				`log-middle-man-tap: skipping notification for form button "${intentSafe}"`,
+			);
 		} else {
-			// No button matched — use intent as fallback
-			notifyTitle = intentSafe;
-			notifyMessage = `Someone tapped "${intentSafe}" on your page`;
+			const label =
+				typeof match.label === "string"
+					? (match.label as string).trim()
+					: intentSafe;
+			notifyTitle =
+				typeof match.push_title === "string" &&
+				(match.push_title as string).trim()
+					? (match.push_title as string).trim()
+					: label;
+			notifyMessage =
+				typeof match.push_message === "string" &&
+				(match.push_message as string).trim()
+					? (match.push_message as string).trim()
+					: `Someone tapped "${label}" on your page`;
 		}
-	} catch (e) {
-		console.warn(
-			`log-middle-man-tap: button lookup failed: ${(e as Error)?.message ?? e}`,
-		);
-		notifyTitle = intentSafe;
-		notifyMessage = `Someone tapped "${intentSafe}" on your page`;
 	}
 
 	if (!INTERNAL_SECRET) {
