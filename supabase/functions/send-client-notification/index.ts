@@ -91,6 +91,21 @@ async function sendOneSignalPush(opts: {
 		}),
 	});
 	const responseText = await res.text();
+	// B13: OneSignal answers 200 with an empty id when nobody can receive it — that is not "sent"
+	if (res.ok) {
+		let id = "";
+		try {
+			id = JSON.parse(responseText)?.id ?? "";
+		} catch {
+			/* not JSON — treat as no id */
+		}
+		if (!id)
+			return {
+				ok: false,
+				status: res.status,
+				responseText: `no recipients (nobody has the app): ${responseText}`,
+			};
+	}
 	return { ok: res.ok, status: res.status, responseText };
 }
 
@@ -234,7 +249,7 @@ Deno.serve(async (req) => {
 					? context.fallback_staff_id.trim()
 					: null;
 
-			const externalIds =
+			let externalIds =
 				notifyStaffIds.length > 0
 					? notifyStaffIds
 					: legacyStaffId
@@ -242,11 +257,23 @@ Deno.serve(async (req) => {
 						: fallbackStaffId
 							? [fallbackStaffId]
 							: [clientId];
-			const result = await sendOneSignalPush({
+			let result = await sendOneSignalPush({
 				externalUserIds: externalIds,
 				title: pushTitle,
 				body: pushMessage,
 			});
+			// B13: nobody received it → try the backup staff member, then the owner
+			for (const next of [fallbackStaffId, clientId]) {
+				if (result.ok || !result.responseText.startsWith("no recipients"))
+					break;
+				if (!next || externalIds.includes(next)) continue;
+				externalIds = [next];
+				result = await sendOneSignalPush({
+					externalUserIds: externalIds,
+					title: pushTitle,
+					body: pushMessage,
+				});
+			}
 			if (result.ok) {
 				logNotification({
 					client_id: clientId,
