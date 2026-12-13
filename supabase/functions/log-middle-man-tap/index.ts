@@ -31,10 +31,11 @@ const corsHeaders = {
 	"Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const OK = new Response(JSON.stringify({ ok: true }), {
-	status: 200,
-	headers: { ...corsHeaders, "Content-Type": "application/json" },
-});
+const OK = () =>
+	new Response(JSON.stringify({ ok: true }), {
+		status: 200,
+		headers: { ...corsHeaders, "Content-Type": "application/json" },
+	});
 
 Deno.serve(async (req: Request): Promise<Response> => {
 	// ── CORS preflight ──────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	} catch {
 		// Malformed JSON — log and return 200 (don't interrupt the customer's tap flow)
 		console.warn("log-middle-man-tap: malformed JSON body");
-		return OK;
+		return OK();
 	}
 
 	const slug = typeof body.slug === "string" ? body.slug.trim() : "";
@@ -81,7 +82,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
 	if (!slug || !intent) {
 		console.warn("log-middle-man-tap: missing slug or intent — tap not logged");
-		return OK;
+		return OK();
 	}
 	if (intent.length > 60) {
 		console.warn(
@@ -107,11 +108,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			`log-middle-man-tap: client lookup error for slug "${slug}":`,
 			clientErr.message,
 		);
-		return OK; // log failure — never block the customer
+		return OK(); // log failure — never block the customer
 	}
 	if (!clientRow) {
 		// Slug not found or client inactive — return 200 silently (don't expose client existence)
-		return OK;
+		return OK();
 	}
 
 	const clientId = clientRow.id as string;
@@ -142,7 +143,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		console.warn(
 			`log-middle-man-tap: "${intentSafe}" is not a button on ${slug} — ignored`,
 		);
-		return OK;
+		return OK();
 	}
 
 	// ── Insert into link_clicks ─────────────────────────────────────────────────
@@ -262,5 +263,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		);
 	}
 
-	return OK;
+	return OK();
 });
