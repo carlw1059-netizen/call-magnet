@@ -113,7 +113,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 				.from("clients")
 				.select("id")
 				.eq("id", clientId)
-				.eq("email", callerEmail)
+				// C40: ignore capital letters; escape % and _ so they match literally.
+				.ilike("email", callerEmail.replace(/[\\%_]/g, "\\$&"))
 				.maybeSingle();
 			if (!clientRow) return json(403, { ok: false, error: "forbidden" });
 		}

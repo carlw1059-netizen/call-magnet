@@ -47,7 +47,6 @@ Deno.serve(async (req) => {
 		});
 
 	let newUserId: string | null = null;
-	let staffRowCreated = false;
 
 	try {
 		const { data: clientRow, error: clientErr } = await supa
@@ -72,7 +71,6 @@ Deno.serve(async (req) => {
 			.from("staff")
 			.insert({ id: newUserId, client_id: clientId, name, email });
 		if (insertErr) throw new Error(insertErr.message);
-		staffRowCreated = true;
 
 		const { data: linkData, error: linkErr } =
 			await supa.auth.admin.generateLink({
@@ -107,8 +105,8 @@ Deno.serve(async (req) => {
 	} catch (e) {
 		const message = (e as Error)?.message ?? String(e);
 		console.error(`create-staff-member: ${message}`);
-		// Don't leave a login with no staff row behind (staff row cascades from auth user).
-		if (newUserId && !staffRowCreated) {
+		// C38: undo the whole add (staff row cascades from auth user), so a retry works.
+		if (newUserId) {
 			await supa.auth.admin.deleteUser(newUserId).catch(() => {});
 		}
 		return json(500, { ok: false, error: message });
