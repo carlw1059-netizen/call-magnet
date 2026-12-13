@@ -484,8 +484,9 @@ verify_jwt = false
 [functions.upload-middle-man-background]
 verify_jwt = true
 
+# upload-middle-man-poster: gate off to match live; the function checks the login itself (getUser + owner/admin).
 [functions.upload-middle-man-poster]
-verify_jwt = true
+verify_jwt = false
 
 [functions.process-unsubscribe]
 verify_jwt = false
@@ -608,4 +609,14 @@ verify_jwt = false
 
 # delete-staff-member is called server-side — X-Internal-Secret validated inside.
 [functions.delete-staff-member]
+verify_jwt = false
+
+# venue-*: called by Twilio, which sends no Supabase login. Gate off to match live; each checks the Twilio signature itself.
+[functions.venue-inbound]
+verify_jwt = false
+
+[functions.venue-keypress]
+verify_jwt = false
+
+[functions.venue-dial-status]
 verify_jwt = false
