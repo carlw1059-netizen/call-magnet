@@ -684,6 +684,7 @@ function renderEditBody(client) {
       '<span style="width:110px;flex-shrink:0;font-family:monospace;font-size:13px;font-weight:600;color:#000;">cm1.au/s/</span>' +
       '<input id="mmaBioSlugInput" class="mma-field-input" value="' + _e(bioSlug) + '" style="font-family:monospace;max-width:140px;flex:none;" placeholder="short-slug" />' +
       '<button id="mmaBioSlugSaveBtn" class="mma-save-btn">Save slug</button>' +
+      '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
       '<span style="font-size:12px;color:#000;margin-left:6px;">(put this in your Instagram bio)</span>' +
     '</div>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
@@ -771,8 +772,8 @@ function renderEditBody(client) {
           ? '<a id="mmaPreviewLink" href="https://cm1.au/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" style="' + LINK + '">📱 cm1.au/' + _e(slug) + '</a>'
           : '<span id="mmaPreviewLink" style="' + LINK + 'opacity:0.4;">📱 cm1.au/ — no slug yet</span>') +
         (bioSlug
-          ? '<a href="https://cm1.au/s/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/s/' + _e(bioSlug) + '</a>'
-          : '<span style="' + LINK + 'opacity:0.4;">📸 cm1.au/s/ — no Socials link yet</span>') +
+          ? '<a id="mmaBioLiveLink" href="https://cm1.au/s/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/s/' + _e(bioSlug) + '</a>'
+          : '<span id="mmaBioLiveLink" style="' + LINK + 'opacity:0.4;">📸 cm1.au/s/ — no Socials link yet</span>') +
       '</div>' +
     '</div>';
 
@@ -1603,7 +1604,7 @@ async function saveSlug() {
 }
 
 // ─── Save bio slug (Socials tab) ──────────────────────────────────────────────
-// ponytail: clients.bio_slug does not exist yet, so this reports the database error until it is added.
+// Socials link: cm1.au/s/<bio_slug>. The database refuses a name another active client already uses.
 async function saveBioSlug() {
   if (!_editClientId) return;
   var input = document.getElementById('mmaBioSlugInput');
@@ -1614,6 +1615,8 @@ async function saveBioSlug() {
     if (result.error) throw result.error;
     if (_editClientData) _editClientData.bio_slug = slug;
     _flash('mmaBioSlugMsg', '✓ Saved', false);
+    var live = document.getElementById('mmaBioLiveLink');
+    if (live) { live.textContent = '📸 cm1.au/s/' + (slug || ' — no Socials link yet'); live.style.opacity = slug ? '' : '0.4'; if (live.tagName === 'A') live.href = 'https://cm1.au/s/' + encodeURIComponent(slug); }
   } catch (err) {
     _flash('mmaBioSlugMsg', '✗ ' + err.message, true);
   }
@@ -2443,7 +2446,9 @@ async function removeBg() {
 
 // ─── Live preview ────────────────────────────────────────────────────────────
 function renderPreview(set) {
-  set = (set && set.builder) ? set : BTN_SETS.phone; // ponytail: also called as an event handler, so ignore event objects
+  // ponytail: also called as an event handler, so ignore event objects. No set = Phone, and Socials too,
+  // because logo/background changes call it this way and Socials uses the Phone logo and background.
+  if (!(set && set.builder)) { renderPreview(BTN_SETS.bio); set = BTN_SETS.phone; }
   var phone  = document.getElementById(set.phone);
   var screen = document.getElementById(set.screen);
   if (!phone || !screen) return;

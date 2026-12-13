@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../assets/css/middle-man-admin.css"></head><body>
+<!-- Admin page test harness. Fake database (fake.js): records every save, never talks to Supabase.
+     Serve the project folder (python -m http.server), open /tests/admin-harness/, then in the console run:
+     await runSocialsTests()   await runTests()   await runLockTests()   await phoneFingerprint() -->
+<div id="mmaAuthGate"></div><div id="mmaPage"><div id="mmaBody"></div></div>
+<script>window.ERRS=[];window.addEventListener("error",function(e){ERRS.push(e.message)});window.addEventListener("unhandledrejection",function(e){ERRS.push(String(e.reason))});</script>
+<script src="fake.js"></script><script src="../../assets/js/middle-man-admin.js"></script>
+<script src="phone-tests.js"></script><script src="lock-tests.js"></script>
+<script src="../socials-admin.harness.js"></script><script src="../socials-admin-phone-compare.harness.js"></script>
+</body></html>

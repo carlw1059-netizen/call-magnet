@@ -84,6 +84,56 @@ window.runSocialsTests = async function() {
   });
   await t('16 Phone alert box count unchanged by Socials', function() { return document.querySelectorAll('#mmaNotifBuilder .mma-notif-row').length === 1; });
   await t('17 Socials link label is cm1.au/s/', function() { return (($('panel-socials') || {}).textContent || '').indexOf('cm1.au/s/') >= 0; });
+  await t('19 effect, background, colour, emoji save on a Socials button', async function() {
+    var r = bioRows()[0];
+    r.querySelector('.mma-btn-effect').value = 'shake'; r.querySelector('.mma-btn-bg').value = 'solid'; r.querySelector('.mma-btn-color').value = '#123456';
+    r.querySelector('.mma-btn-emoji-pick').click(); await sleep(50);
+    var em = document.querySelector('#mmaEmojiDropdown button'); var want = em && em.textContent; if (em) em.click(); await sleep(50);
+    LOG.length = 0; $('mmaSaveBioBtnsBtn').click(); await sleep(300);
+    var b = lastSave('bio_buttons').body.bio_buttons[0];
+    return !!want && b.effect === 'shake' && b.bg === 'solid' && b.color === '#123456' && b.emoji === want;
+  });
+  await t('20 Notify Who chip on a Socials button saves that person', async function() {
+    window._cmStaff = [{ id: 'st1', name: 'Sam', email: 'sam@x.test' }];
+    var panel = bioRows()[0].querySelector('.mma-notify-panel'); setNotifySelection(panel, []);
+    panel.querySelector('.notify-chip[data-staff-id="st1"]').click(); await sleep(50);
+    LOG.length = 0; $('mmaSaveBioBtnsBtn').click(); await sleep(300);
+    var ok = lastSave('bio_buttons').body.bio_buttons[0].notify_staff_ids.indexOf('st1') >= 0;
+    window._cmStaff = []; return ok;
+  });
+  await t('21 Socials stops at 20 buttons', async function() {
+    var a = window.alert; window.alert = function() {};
+    for (var i = 0; i < 25; i++) $('mmaAddBioBtnBtn').click();
+    await sleep(200); window.alert = a;
+    var n = bioRows().length;
+    while (bioRows().length > 1) bioRows()[bioRows().length - 1].querySelector('.mma-btn-remove').click();
+    await sleep(100); return n === 20;
+  });
+  await t('22 save, reopen: Socials buttons come back as saved', async function() {
+    LOG.length = 0; $('mmaSaveBioBtnsBtn').click(); await sleep(300);
+    var saved = lastSave('bio_buttons').body.bio_buttons;
+    FAKE.clients.S.bio_buttons = saved; showManagerView(); showEditView('S'); await sleep(500);
+    var r = bioRows()[0];
+    return bioRows().length === saved.length && r.querySelector('.mma-btn-label').value === saved[0].label &&
+      r.querySelector('.mma-btn-effect').value === 'shake' && r.querySelector('.mma-btn-color').value === '#123456';
+  });
+  await t('23 Test alert on Socials sends the Socials words', async function() {
+    var sent = null, f0 = window.fetch, g0 = mmaSb.auth.getSession;
+    mmaSb.auth.getSession = function() { return Promise.resolve({ data: { session: { access_token: 'fake' } } }); };
+    window.fetch = function(u, o) { sent = { url: u, body: JSON.parse(o.body) }; return Promise.resolve({ ok: true, json: function() { return Promise.resolve({ ok: true }); } }); };
+    document.querySelector('#mmaBioNotifBuilder .mma-test-push-btn').click(); await sleep(150);
+    window.fetch = f0; mmaSb.auth.getSession = g0;
+    return !!sent && /test-push-notification/.test(sent.url) && sent.body.title === 'S title' && sent.body.message === 'S msg';
+  });
+  await t('24 Socials link save shows Saved and updates the live link', async function() {
+    $('mmaBioSlugInput').value = 'New Name!'; LOG.length = 0; $('mmaBioSlugSaveBtn').click(); await sleep(200);
+    var s = LOG.filter(function(x) { return x.op === 'update' && x.body && 'bio_slug' in x.body; }).pop();
+    return !!s && s.body.bio_slug === 'newname' && $('mmaBioSlugMsg').style.display === 'inline' && $('mmaBioLiveLink').textContent.indexOf('cm1.au/s/newname') >= 0;
+  });
+  await t('25 logo change refreshes the Socials preview too', async function() {
+    _editClientData.middle_man_logo_url = 'https://x.test/new-logo.png'; renderPreview(); await sleep(50);
+    return ($('mmaBioPreviewScreen').innerHTML || '').indexOf('new-logo.png') >= 0;
+  });
   await t('18 locked demo: Socials buttons cannot be edited', async function() {
     showEditView('L'); await sleep(500);
     return !!$('mmaAddBioBtnBtn') && !!$('mmaAddBioBtnBtn').closest('[inert]');
