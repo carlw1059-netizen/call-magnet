@@ -77,7 +77,9 @@ async function loadManager() {
     var activeDemoId    = isAnyDemoActive ? clients.find(function(c) { return c.is_demo_account && c.demo_active; }).id : null;
     listEl.innerHTML = clients.map(function(c) { return buildClientCard(c, isAnyDemoActive, activeDemoId); }).join('');
 
-    // Wire edit/delete buttons via delegation
+    // Wire edit/delete buttons via delegation — once per list (C25: a reload after a failed toggle wired it twice)
+    if (listEl.dataset.wired) return;
+    listEl.dataset.wired = '1';
     listEl.addEventListener('click', function(ev) {
       var btn = ev.target.closest('.mma-edit-btn');
       if (btn) showEditView(btn.dataset.id);
@@ -103,7 +105,7 @@ function buildClientCard(c, isAnyDemoActive, activeDemoId) {
   var vertBadge  = '<span class="mma-badge mma-badge-vert">' + _e(c.vertical || 'unknown') + '</span>';
   var demoBadge  = c.is_demo_account ? '<span class="mma-badge mma-badge-demo">DEMO</span>' : '';
   var slugHtml   = c.middle_man_slug
-    ? '<a href="' + 'https://callmagnet.com.au' + '/b/' + encodeURIComponent(c.middle_man_slug) + '" target="_blank" rel="noopener" class="mma-slug-link">' + 'callmagnet.com.au' + '/b/' + _e(c.middle_man_slug) + '</a>'
+    ? '<a href="https://cm1.au/' + encodeURIComponent(c.middle_man_slug) + '" target="_blank" rel="noopener" class="mma-slug-link">cm1.au/' + _e(c.middle_man_slug) + '</a>'
     : '<span class="mma-no-slug">No slug set</span>';
 
   var lockCtrl = '';
@@ -206,6 +208,7 @@ function _showDeleteOverlay(card, clientId, clientName) {
         } else {
           overlay.remove();
         }
+        loadManager(); // C26: re-read so the other demo toggles are enabled/disabled correctly
       } else {
         throw new Error(data.error || ('Server error ' + res.status));
       }
@@ -339,7 +342,8 @@ async function toggleDemoActive(btn) {
     btn.dataset.active = '0';
     btn.title = 'Set as active demo';
     document.querySelectorAll('.mma-demo-toggle').forEach(function(t) {
-      if (t !== btn) t.disabled = false;
+      var card = t.closest('.mma-client-card');
+      if (t !== btn && !(card && card.querySelector('.mma-unlock-btn'))) t.disabled = false;
     });
   }
 
@@ -605,11 +609,11 @@ function renderEditBody(client) {
     '</div>' +
     '<div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">' +
       ((_editClientData.middle_man_logo_url)
-        ? '<img id="mmaLogoPreview" src="' + _editClientData.middle_man_logo_url + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />'
+        ? '<img id="mmaLogoPreview" src="' + _e(_editClientData.middle_man_logo_url) + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />'
         : '<div id="mmaLogoPreview" style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>') +
       '<button id="mmaLogoUploadBtn" class="mma-save-btn">Upload logo</button>' +
       '<input id="mmaLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />' +
-      '<button id="mmaLogoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;">Remove logo</button>' +
+      '<button id="mmaLogoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;' + (_editClientData.middle_man_logo_url ? '' : 'display:none;') + '">Remove logo</button>' +
     '</div>' +
     '<div id="mmaLogoMsg" class="mma-saved-msg" style="margin-left:0;margin-top:0;margin-bottom:10px;"></div>' +
     '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
@@ -685,8 +689,8 @@ function renderEditBody(client) {
     '</div>' +
     '<div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">' +
       ((_editClientData.middle_man_logo_url)
-        ? '<img src="' + _editClientData.middle_man_logo_url + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />'
-        : '<div style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>') +
+        ? '<img id="mmaBioLogoPreview" src="' + _e(_editClientData.middle_man_logo_url) + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />'
+        : '<div id="mmaBioLogoPreview" style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>') +
       '<button id="mmaBioLogoUploadBtn" class="mma-save-btn">Upload logo</button>' +
       '<input id="mmaBioLogoInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />' +
       '<button id="mmaBioLogoRemoveBtn" class="mma-save-btn" style="background:#fff;color:#c00;border:1px solid #c00;">Remove logo</button>' +
@@ -762,7 +766,7 @@ function renderEditBody(client) {
       '<div style="display:flex;gap:12px;flex-wrap:wrap;">' +
         (slug
           ? '<a id="mmaPreviewLink" href="https://cm1.au/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" style="' + LINK + '">📱 cm1.au/' + _e(slug) + '</a>'
-          : '<span style="' + LINK + 'opacity:0.4;">📱 cm1.au/ — no slug yet</span>') +
+          : '<span id="mmaPreviewLink" style="' + LINK + 'opacity:0.4;">📱 cm1.au/ — no slug yet</span>') +
         (bioSlug
           ? '<a href="https://cm1.au/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/' + _e(bioSlug) + '</a>'
           : '<span style="' + LINK + 'opacity:0.4;">📸 cm1.au/ — no bio slug yet</span>') +
@@ -773,7 +777,7 @@ function renderEditBody(client) {
   var lockedBanner  = lockedDemo
     ? '<div style="background:#FFF0E0;border:1px solid #FFA040;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:14px;font-weight:600;color:#7A4400;">🔒 DEMO LOCKED — use the Lock/Unlock button on the client list to unlock before editing.</div>'
     : '';
-  var formWrapStart = lockedDemo ? '<div style="opacity:0.6;pointer-events:none;">' : '';
+  var formWrapStart = lockedDemo ? '<div inert style="opacity:0.6;pointer-events:none;">' : '';
   var formWrapEnd   = lockedDemo ? '</div>' : '';
   content.innerHTML = heading + lockedBanner + formWrapStart + toggleCard + smsCard + clientLoginCard + pageContentCard + notifSection + scheduleSection + liveLinksSection + formWrapEnd;
 
@@ -1331,7 +1335,7 @@ async function saveChipForm(panel) {
   } catch (err) {
     alert('Could not save staff member: ' + err.message + '.');
     saveBtn.disabled = false;
-    return;
+    return false;
   }
   await refreshStaff();
   var targetId = staffId;
@@ -1361,7 +1365,12 @@ document.addEventListener('click', function(e) {
     (async function() {
       var form = nsPanel.querySelector('.mma-chip-form');
       if (form && form.style.display !== 'none' && form.querySelector('.mma-chip-name') && form.querySelector('.mma-chip-name').value.trim()) {
-        await saveChipForm(nsPanel);
+        if (await saveChipForm(nsPanel) === false) {
+          nsMsg.textContent = '✗ Staff member not saved';
+          setTimeout(function() { nsMsg.textContent = ''; }, 2500);
+          nsBtn.disabled = false;
+          return;
+        }
       }
       await saveButtons();
       // saveButtons reports its result in the main Save buttons message — mirror a failure here
@@ -1509,10 +1518,11 @@ async function uploadLogo() {
     var json = await res.json();
     if (!res.ok) throw new Error(json.error || res.statusText);
     if (_editClientData) _editClientData.middle_man_logo_url = json.url;
-    var preview = document.getElementById('mmaLogoPreview');
-    if (preview) {
-      preview.outerHTML = '<img id="mmaLogoPreview" src="' + json.url + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />';
-    }
+    ['mmaLogoPreview', 'mmaBioLogoPreview'].forEach(function(pid) {
+      var preview = document.getElementById(pid);
+      if (preview) preview.outerHTML = '<img id="' + pid + '" src="' + _e(json.url) + '" style="width:56px;height:56px;object-fit:contain;border:1px solid #ccc;border-radius:3px;" />';
+    });
+    renderPreview();
     _flash('mmaLogoMsg', '✓ Logo uploaded', false);
     var existingRemoveBtn = document.getElementById('mmaLogoRemoveBtn');
     if (existingRemoveBtn) existingRemoveBtn.style.display = 'block';
@@ -1520,6 +1530,7 @@ async function uploadLogo() {
     _flash('mmaLogoMsg', '✗ ' + err.message, true);
   } finally {
     btn.disabled = false; btn.textContent = 'Upload logo';
+    input.value = ''; // C17: picking the same file again after an error works
   }
 }
 
@@ -1529,10 +1540,13 @@ async function removeLogo() {
     var result = await mmaSb.from('clients').update({ middle_man_logo_url: null }).eq('id', _editClientId);
     if (result.error) throw result.error;
     if (_editClientData) _editClientData.middle_man_logo_url = null;
-    var preview = document.getElementById('mmaLogoPreview');
-    if (preview) preview.outerHTML = '<div id="mmaLogoPreview" style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>';
+    ['mmaLogoPreview', 'mmaBioLogoPreview'].forEach(function(pid) {
+      var preview = document.getElementById(pid);
+      if (preview) preview.outerHTML = '<div id="' + pid + '" style="width:56px;height:56px;border:1px dashed #ccc;border-radius:3px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:9px;color:#ccc;">No logo</div>';
+    });
     var removeBtn = document.getElementById('mmaLogoRemoveBtn');
-    if (removeBtn) removeBtn.style.display = 'block';
+    if (removeBtn) removeBtn.style.display = 'none';
+    renderPreview();
     _flash('mmaLogoMsg', '✓ Logo removed', false);
   } catch (err) {
     _flash('mmaLogoMsg', '✗ ' + err.message, true);
@@ -1556,7 +1570,14 @@ async function saveSlug() {
     if (_editClientData) _editClientData.middle_man_slug = slug;
     _flash('mmaSlugMsg', '✓ Saved', false);
     var previewLink = document.getElementById('mmaPreviewLink');
-    if (previewLink && slug) previewLink.href = 'https://callmagnet.com.au/b/' + encodeURIComponent(slug);
+    if (previewLink && slug) {
+      var a = document.createElement('a');
+      a.id = 'mmaPreviewLink'; a.target = '_blank'; a.rel = 'noopener';
+      a.href = 'https://cm1.au/' + encodeURIComponent(slug);
+      a.style.cssText = previewLink.style.cssText; a.style.opacity = '';
+      a.textContent = '📱 cm1.au/' + slug;
+      previewLink.replaceWith(a);
+    }
   } catch (err) {
     _flash('mmaSlugMsg', '✗ ' + err.message, true);
   }
@@ -1661,7 +1682,7 @@ async function saveButtons(msgId) {
     buttons.push({
       id:           btnId,
       label:        label,
-      sort_order:   parseInt(row.querySelector('.mma-btn-order').value, 10) || 1,
+      sort_order:   idx + 1, // C30: position on screen, so delete-then-add can't give two buttons the same number
       enabled:      row.querySelector('.mma-btn-enabled-cb').checked,
       color:        color,
       animate:      animate,
@@ -2018,7 +2039,11 @@ function _triggerUpload(accept, uploadBtnId, progressId, errId, defaultBtnText) 
   fileInput.onchange = async function(ev) {
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
-
+    if (file.type.indexOf('image/') === 0 && file.size > 5 * 1024 * 1024) {
+      var sizeErr = document.getElementById(errId);
+      sizeErr.textContent = 'Photo must be under 5 MB.'; sizeErr.style.display = 'block';
+      return;
+    }
 
     var uploadBtn = document.getElementById(uploadBtnId);
     var progress  = document.getElementById(progressId);
@@ -2072,12 +2097,17 @@ function _triggerUpload(accept, uploadBtnId, progressId, errId, defaultBtnText) 
         ? resp.urls.video
         : (resp.urls.portrait || Object.values(resp.urls)[0]));
 
-      if (!newUrl) return;
+      if (!newUrl) {
+        errEl.textContent   = 'Upload finished but no file address came back — please try again.';
+        errEl.style.display = 'block';
+        return;
+      }
 
       // Update internal state
       if (_editClientData) {
         _editClientData.middle_man_background_url  = newUrl;
         _editClientData.middle_man_background_type = resp.type || 'image';
+        _editClientData.middle_man_background_poster_url = null; // C22: old poster belongs to the old video
       }
 
       if (isVideo) {
@@ -2226,7 +2256,17 @@ function _pollMuxStatus(clientId) {
         { headers: { 'Authorization': 'Bearer ' + sess.access_token, 'apikey': MMA_SUPABASE_ANON_KEY } }
       );
       var data = await res.json();
-      if (data && data[0] && data[0].video_processing_status === 'live') {
+      if (_editClientId !== clientId || !_editClientData || _editClientData.middle_man_background_type !== 'video') {
+        clearInterval(interval); // C20: another client opened, or a photo replaced the video
+        statusEl.style.display = 'none';
+        return;
+      }
+      if (data && data[0] && data[0].video_processing_status === 'mux_failed') {
+        clearInterval(interval);
+        statusBar.style.width = '100%';
+        statusBar.style.background = '#dc2626';
+        statusText.textContent = '❌ Video failed to process — please upload it again';
+      } else if (data && data[0] && data[0].video_processing_status === 'live') {
         clearInterval(interval);
         statusBar.style.width = '100%';
         statusBar.style.background = '#10b981';
@@ -2352,7 +2392,7 @@ async function removeBg() {
 
   try {
     var result = await mmaSb.from('clients')
-      .update({ middle_man_background_url: null, middle_man_background_type: null, middle_man_background_poster_url: null })
+      .update({ middle_man_background_url: null, middle_man_background_type: null, middle_man_background_poster_url: null, mux_asset_id: null, video_processing_status: 'none' })
       .eq('id', _editClientId);
     if (result.error) throw result.error;
 
@@ -2383,18 +2423,23 @@ function renderPreview() {
   var screen = document.getElementById('mmaPreviewScreen');
   if (!phone || !screen) return;
 
-  // Remove any existing background element
+  // Remove the background only if it changed (C23: every keystroke used to restart the video)
+  var wantBg     = (_editClientData && _editClientData.middle_man_background_url) || '';
   var existingBg = phone.querySelector('.mma-preview-bg');
-  if (existingBg) existingBg.parentNode.removeChild(existingBg);
-  if (phone._hls) { phone._hls.destroy(); phone._hls = null; }
+  var keepBg     = !!(existingBg && wantBg && existingBg.dataset.bgUrl === wantBg);
+  if (!keepBg) {
+    if (existingBg) existingBg.parentNode.removeChild(existingBg);
+    if (phone._hls) { phone._hls.destroy(); phone._hls = null; }
+  }
 
   // Insert background (video or image) if one is set
-  if (_editClientData && _editClientData.middle_man_background_url) {
+  if (!keepBg && wantBg) {
     var pBgUrl  = _editClientData.middle_man_background_url;
     var pBgType = _editClientData.middle_man_background_type || 'image';
     if (pBgType === 'video') {
       var vid = document.createElement('video');
       vid.className = 'mma-preview-bg';
+      vid.dataset.bgUrl = pBgUrl;
       vid.setAttribute('autoplay', '');
       vid.setAttribute('muted', '');
       vid.setAttribute('loop', '');
@@ -2420,6 +2465,7 @@ function renderPreview() {
     } else {
       var bgImg = document.createElement('img');
       bgImg.className = 'mma-preview-bg';
+      bgImg.dataset.bgUrl = pBgUrl;
       bgImg.src = pBgUrl + '?v=' + Date.now();
       bgImg.alt = '';
       phone.insertBefore(bgImg, screen);
@@ -2435,7 +2481,7 @@ function renderPreview() {
   screen.innerHTML =
     '<div style="height:105px;width:100%;display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0 12px;">' +
       (logoUrl
-        ? '<img src="' + logoUrl + '" alt="' + _e(bizName) + '" style="max-height:70px;max-width:85%;object-fit:contain;display:block;" />'
+        ? '<img src="' + _e(logoUrl) + '" alt=""' + _e(bizName) + '" style="max-height:70px;max-width:85%;object-fit:contain;display:block;" />'
         : '') +
     '</div>' +
     '<div style="height:38px;flex-shrink:0;"></div>' +
