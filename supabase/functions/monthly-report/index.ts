@@ -81,6 +81,7 @@ interface ClientReportPayload {
 	benchmark_cohort_size: number | null;
 	benchmark_median_tap_rate_pct: number | null;
 	benchmark_median_bookings_per_100_calls: number | null;
+	socials_count: number; // Socials stage 5: Socials page button/icon taps this month
 }
 
 interface SentEntry {
@@ -230,6 +231,16 @@ async function gatherClientReport(
 		.lte("booked_at", period.end.toISOString());
 	if (bookErr) throw new Error(`bookings: ${bookErr.message}`);
 
+	const { count: socialsCount, error: socErr } = await sb
+		.from("link_clicks")
+		.select("id", { count: "exact", head: true })
+		.eq("client_id", c.id)
+		.eq("source", "socials")
+		.not("intent", "is", null) // taps only, not page visits
+		.gte("clicked_at", period.start.toISOString())
+		.lte("clicked_at", period.end.toISOString());
+	if (socErr) throw new Error(`link_clicks socials: ${socErr.message}`);
+
 	const { count: repeatCount, error: repErr } = await sb
 		.from("v_repeat_callers")
 		.select("customer_number", { count: "exact", head: true })
@@ -280,6 +291,7 @@ async function gatherClientReport(
 		benchmark_median_tap_rate_pct: benchmark?.median_tap_rate_pct ?? null,
 		benchmark_median_bookings_per_100_calls:
 			benchmark?.median_bookings_per_100_calls ?? null,
+		socials_count: socialsCount ?? 0,
 	};
 }
 
@@ -325,7 +337,7 @@ async function renderEmail(
 				ui.label("Missed calls captured") +
 					ui.bigStat(p.sms_count, "callers got your text"),
 			) +
-			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;"><tr>${tile("Link taps", p.click_count)}${tile("Bookings", p.booking_count)}</tr><tr>${tile("Tap rate", `${p.tap_rate_pct ?? 0}%`)}${tile("Repeat callers", p.repeat_caller_count)}</tr></table>` +
+			`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;"><tr>${tile("Link taps", p.click_count)}${tile("Bookings", p.booking_count)}</tr><tr>${tile("Tap rate", `${p.tap_rate_pct ?? 0}%`)}${tile("Repeat callers", p.repeat_caller_count)}</tr>${p.socials_count > 0 ? `<tr>${tile("Socials page taps", p.socials_count)}<td width="50%"></td></tr>` : ""}</table>` +
 			busiestLine +
 			benchLine +
 			(copy.buttonLabel

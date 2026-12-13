@@ -29,6 +29,13 @@ export interface ClientStats {
 		call_count: number;
 	}>;
 	socialTaps: Array<{ platform: string; count: number }>;
+	// Socials stage 5: the Socials page (cm1.au/s/<name>), counted apart from the Phone page
+	socialsVisits: number;
+	socialsButtonClicks: Array<{
+		intent: string;
+		count: number;
+		peakHours: Array<{ hour: number; count: number }>;
+	}>;
 }
 
 // C6: the database hands back at most 1,000 rows per ask, so ask page by page.
@@ -52,6 +59,7 @@ async function fetchButtonClicksWithHours(
 	clientId: string,
 	weekStart: string,
 	weekEnd: string,
+	source: "phone" | "socials",
 ): Promise<
 	Array<{
 		intent: string;
@@ -67,6 +75,7 @@ async function fetchButtonClicksWithHours(
 		`&clicked_at=lte.${encodeURIComponent(weekEnd)}` +
 		`&intent=not.is.null` +
 		`&intent=not.like.social_%25` +
+		`&source=eq.${source}` +
 		`&select=intent,hour_of_day`;
 	const rows = await fetchAllRows<{ intent: string; hour_of_day: number }>(url);
 	if (!rows) return [];
@@ -109,6 +118,7 @@ async function fetchSocialTaps(
 		`&clicked_at=gte.${encodeURIComponent(weekStart)}` +
 		`&clicked_at=lte.${encodeURIComponent(weekEnd)}` +
 		`&intent=like.social_%25` +
+		`&source=eq.phone` +
 		`&select=intent`;
 	const rows = await fetchAllRows<{ intent: string }>(url);
 	if (!rows) return [];
@@ -152,6 +162,7 @@ async function countPageVisits(
 	clientId: string,
 	weekStart: string,
 	weekEnd: string,
+	source: "phone" | "socials",
 ): Promise<number> {
 	try {
 		const url =
@@ -160,6 +171,7 @@ async function countPageVisits(
 			`&clicked_at=gte.${encodeURIComponent(weekStart)}` +
 			`&clicked_at=lte.${encodeURIComponent(weekEnd)}` +
 			`&intent=is.null` + // C12: page visits only; taps have an intent
+			`&source=eq.${source}` +
 			`&select=id`;
 		const res = await fetch(url, {
 			method: "HEAD",
@@ -195,15 +207,19 @@ export async function calcClientStats(
 		buttonClicks,
 		heatmapData,
 		socialTaps,
+		socialsVisits,
+		socialsButtonClicks,
 	] = await Promise.all([
 		countRows("sms_events", "received_at", client.id, weekStart, weekEnd),
 		countRows("opt_outs", "opted_out_at", client.id, weekStart, weekEnd),
-		countPageVisits(client.id, weekStart, weekEnd),
+		countPageVisits(client.id, weekStart, weekEnd, "phone"),
 		countRows("bookings", "booked_at", client.id, weekStart, weekEnd),
 		countRows("sms_events", "received_at", client.id, periodStart, now),
-		fetchButtonClicksWithHours(client.id, weekStart, weekEnd),
+		fetchButtonClicksWithHours(client.id, weekStart, weekEnd, "phone"),
 		fetchHeatmapData(client.id),
 		fetchSocialTaps(client.id, weekStart, weekEnd),
+		countPageVisits(client.id, weekStart, weekEnd, "socials"),
+		fetchButtonClicksWithHours(client.id, weekStart, weekEnd, "socials"),
 	]);
 	const conversionRate =
 		smsSent > 0 ? `${((linkClicks / smsSent) * 100).toFixed(1)}%` : "0%";
@@ -224,6 +240,8 @@ export async function calcClientStats(
 		buttonClicks,
 		heatmapData,
 		socialTaps,
+		socialsVisits,
+		socialsButtonClicks,
 	};
 }
 
@@ -395,10 +413,28 @@ function buildStatsRows(stats: ClientStats): string {
 		);
 	}
 
+	// Socials stage 5: only for businesses whose Socials page had visitors or taps
+	let socialsSection = "";
+	if (stats.socialsVisits > 0 || stats.socialsButtonClicks.length > 0) {
+		socialsSection = ui.panel(
+			ui.label("Your Socials page") +
+				ui.rows([
+					["People who opened your Socials page", stats.socialsVisits] as [
+						string,
+						number,
+					],
+					...stats.socialsButtonClicks.map(
+						(b) => [sharedEscapeHtml(b.intent), b.count] as [string, number],
+					),
+				]),
+		);
+	}
+
 	return (
 		mainSection +
 		buttonSection +
 		socialSection +
+		socialsSection +
 		buildHeatmapTable(stats.heatmapData)
 	);
 }

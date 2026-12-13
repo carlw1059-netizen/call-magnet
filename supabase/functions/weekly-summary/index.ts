@@ -75,6 +75,8 @@ async function sendCarlSummary(): Promise<void> {
 		linkClicks,
 		socialTaps,
 		infopackClicks,
+		socialsVisits,
+		socialsTaps,
 	] = await Promise.all([
 		countRest(
 			"clients",
@@ -88,15 +90,24 @@ async function sendCarlSummary(): Promise<void> {
 		countRest(
 			"link_clicks",
 			// C14: info pack has its own line below, so it is not counted here too.
-			`${inWeek("clicked_at")}&or=(intent.is.null,and(intent.not.like.social_%25,intent.neq.infopack))${real}`,
+			`${inWeek("clicked_at")}&or=(intent.is.null,and(intent.not.like.social_%25,intent.neq.infopack))&source=eq.phone${real}`,
 		),
 		countRest(
 			"link_clicks",
-			`${inWeek("clicked_at")}&intent=like.social_%25${real}`,
+			`${inWeek("clicked_at")}&intent=like.social_%25&source=eq.phone${real}`,
 		),
 		countRest(
 			"link_clicks",
-			`${inWeek("clicked_at")}&intent=eq.infopack${real}`,
+			`${inWeek("clicked_at")}&intent=eq.infopack&source=eq.phone${real}`,
+		),
+		// Socials stage 5: the Socials page (cm1.au/s/<name>), counted apart
+		countRest(
+			"link_clicks",
+			`${inWeek("clicked_at")}&intent=is.null&source=eq.socials${real}`,
+		),
+		countRest(
+			"link_clicks",
+			`${inWeek("clicked_at")}&intent=not.is.null&source=eq.socials${real}`,
 		),
 	]);
 
@@ -120,6 +131,8 @@ async function sendCarlSummary(): Promise<void> {
 					["Link clicks", linkClicks],
 					["Social taps", socialTaps],
 					["Info Pack clicks", infopackClicks],
+					["Socials page visits", socialsVisits],
+					["Socials page taps", socialsTaps],
 				]),
 			) +
 			dCopy.footnoteHtml,
@@ -145,6 +158,8 @@ async function sendCarlSummary(): Promise<void> {
 				`Link clicks:         ${linkClicks}`,
 				`Social taps:         ${socialTaps}`,
 				`Info Pack clicks:    ${infopackClicks}`,
+				`Socials page visits: ${socialsVisits}`,
+				`Socials page taps:   ${socialsTaps}`,
 			].join("\n"),
 		}),
 	});

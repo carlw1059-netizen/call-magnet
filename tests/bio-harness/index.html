@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Socials page harness</title></head>
+<body>
+<!-- Fake-data test for the customer Socials page (cm1.au/s/<name>).
+     Open /tests/bio-harness/index.html?script=bio (new) or ?script=middleman (old Phone script, must fail).
+     Nothing real is called: fetch and sendBeacon are fakes that only record. Then run runBioTests() in the console. -->
+<script>
+  var SCRIPT = new URLSearchParams(location.search).get('script') || 'bio';
+  window.__calls = [];
+  var realFetch = window.fetch.bind(window);
+  var ROW = {
+    business_name: 'Test Socials Bar', middle_man_slug: 'phone-name',
+    middle_man_buttons: [
+      { id: 'link1', label: 'Menu', url: 'https://example.com/menu' },
+      { id: 'change_cancel', label: 'Change booking', url: '', infopack_url: 'https://example.com/pack.pdf' }
+    ],
+    middle_man_background_url: null, middle_man_background_type: 'image'
+  };
+  if (new URLSearchParams(location.search).get('nophone')) ROW.middle_man_slug = null; // business with no Phone page name
+  window.fetch = function (url, opts) {
+    url = String(url);
+    if (url.indexOf('%%SUPABASE_URL%%') !== 0) return realFetch(url, opts);
+    window.__calls.push({ kind: 'fetch', url: url, body: opts && opts.body });
+    var body = url.indexOf('/rest/v1/clients') !== -1 ? [ROW] : { ok: true };
+    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  };
+  navigator.sendBeacon = function (url, blob) {
+    var rec = { kind: 'beacon', url: String(url), body: null };
+    window.__calls.push(rec);
+    blob.text().then(function (t) { rec.body = t; });
+    return true;
+  };
+  // Pretend we are at cm1.au/s/test-socials
+  history.replaceState({}, '', '/s/test-socials');
+
+  realFetch('/cm1site/s/404.html').then(function (r) { return r.text(); }).then(function (html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('link[rel=stylesheet]').forEach(function (l) { document.head.appendChild(l); });
+    document.body.innerHTML = doc.body.innerHTML;
+    var s = document.createElement('script');
+    s.src = '/cm1site/assets/js/' + SCRIPT + '.js?t=' + Date.now();
+    document.body.appendChild(s);
+  });
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  window.runBioTests = async function () {
+    var out = [];
+    function check(name, ok) { out.push((ok ? 'PASS ' : 'FAIL ') + name); }
+    var calls = window.__calls;
+    var rest = calls.filter(function (c) { return c.url.indexOf('/rest/v1/clients') !== -1; })[0];
+    check('looks up the business by its Socials name', !!rest && rest.url.indexOf('bio_slug=eq.test-socials') !== -1);
+    check('reads the Socials buttons', !!rest && rest.url.indexOf('middle_man_buttons:bio_buttons') !== -1);
+    var btns = document.querySelectorAll('.tap-btn');
+    check('shows the 2 Socials buttons', btns.length === 2);
+    check('page visit goes to Socials visit recorder', calls.some(function (c) { return c.url.indexOf('/functions/v1/log-bio-click') !== -1; }));
+
+    // Tap the form button (no link) -> tap record + form opens
+    btns[1].click();
+    await wait(400);
+    var tap = calls.filter(function (c) { return c.url.indexOf('/functions/v1/log-bio-tap') !== -1; })[0];
+    check('button tap goes to Socials tap recorder', !!tap);
+    await wait(50);
+    check('tap sends the Socials name and button id', !!tap && tap.body && JSON.parse(tap.body).slug === 'test-socials' && JSON.parse(tap.body).intent === 'change_cancel');
+
+    var form = document.querySelector('.inline-form');
+    check('form opens', !!form);
+    form.querySelector('[data-field="name"]').value = 'Sam';
+    form.querySelector('[data-field="phone"]').value = '0400000000';
+    var obt = form.querySelector('[data-field="original_booking_time"]'); if (obt) obt.value = 'Fri 7pm';
+    var rct = form.querySelector('[data-field="requested_change_type"]'); if (rct) rct.value = rct.options ? rct.options[rct.options.length - 1].value : 'Cancel';
+    form.querySelector('[data-submit]').click();
+    await wait(600);
+    var sub = calls.filter(function (c) { return c.url.indexOf('/functions/v1/submit-bio-form') !== -1; })[0];
+    check('form goes to Socials form sender', !!sub);
+    check('form sends the Socials name and button id', !!sub && JSON.parse(sub.body).slug === 'test-socials' && JSON.parse(sub.body).btn_id === 'change_cancel');
+    check('success message shows', !!document.querySelector('.success-state.visible'));
+
+    var pack = document.querySelector('.infopack-link');
+    if (pack) { pack.addEventListener('click', function (e) { e.preventDefault(); }); pack.click(); }
+    await wait(50);
+    check('info pack tap goes to Socials visit recorder', calls.some(function (c) { return c.url.indexOf('log-bio-click') !== -1 && c.body && c.body.indexOf('infopack') !== -1; }));
+
+    var stop = document.getElementById('stopTextsLink');
+    check('Stop these texts uses the Phone name', !!stop && stop.href === 'https://callmagnet.com.au/u/phone-name');
+
+    var phoneHits = calls.filter(function (c) { return /submit-middle-man-form|log-middle-man-tap|\/log-click/.test(c.url) || c.url.indexOf('middle_man_slug=eq.') !== -1; });
+    check('never calls a Phone recorder or Phone lookup', phoneHits.length === 0);
+
+    var fails = out.filter(function (l) { return l.indexOf('FAIL') === 0; }).length;
+    out.push((out.length - fails) + '/' + out.length + ' passed');
+    return out.join('\n');
+  };
+</script>
+</body></html>
