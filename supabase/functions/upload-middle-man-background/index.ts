@@ -333,11 +333,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
 							headers: { Authorization: `Basic ${muxAuth}` },
 						},
 					);
-					const assetData = await assetRes.json();
-					const assetId = assetData.data.asset_id;
+					// C31: a failed lookup is fine — mux-webhook also matches by upload ID.
+					const assetId = assetRes.ok
+						? ((await assetRes.json())?.data?.asset_id ?? null)
+						: null;
 
 					// 5. Update clients with processing status — webhook will update playback URL
-					await supa
+					const { error: saveErr } = await supa
 						.from("clients")
 						.update({
 							mux_asset_id: assetId ?? uploadId,
@@ -347,6 +349,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
 							middle_man_updated_at: new Date().toISOString(),
 						})
 						.eq("id", clientId);
+					if (saveErr) {
+						console.error("[mux] save after upload failed:", saveErr.message);
+						return json(500, {
+							ok: false,
+							error: "save_failed",
+							detail: saveErr.message,
+						});
+					}
 
 					return json(200, {
 						ok: true,

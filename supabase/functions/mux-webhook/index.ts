@@ -47,11 +47,30 @@ Deno.serve(async (req) => {
 
 		// ── On video.asset.ready — update clients table with Mux playback URL ──
 		const event = JSON.parse(body);
+		// C32: the upload may have saved the upload ID instead of the asset ID.
+		const ids = [event.data?.id, event.data?.upload_id].filter(
+			(v) => typeof v === "string" && /^[A-Za-z0-9]+$/.test(v),
+		);
+		const matchClient = ids.map((v) => `mux_asset_id.eq.${v}`).join(",");
+
+		// C41: a failed video is marked failed, so check-mux-stuck reports it.
+		if (event.type === "video.asset.errored" && matchClient) {
+			const { error } = await supabase
+				.from("clients")
+				.update({
+					video_processing_status: "mux_failed",
+					middle_man_updated_at: new Date().toISOString(),
+				})
+				.or(matchClient);
+			if (error)
+				console.error("Failed to mark Mux video failed:", error.message);
+		}
+
 		if (event.type === "video.asset.ready") {
 			const assetId = event.data?.id;
 			const playbackId = event.data?.playback_ids?.[0]?.id;
 
-			if (assetId && playbackId) {
+			if (assetId && playbackId && matchClient) {
 				const muxPlaybackUrl = `https://stream.mux.com/${playbackId}.m3u8`;
 
 				const { error } = await supabase
@@ -62,7 +81,7 @@ Deno.serve(async (req) => {
 						video_processing_status: "live",
 						middle_man_updated_at: new Date().toISOString(),
 					})
-					.eq("mux_asset_id", assetId);
+					.or(matchClient);
 
 				if (error) {
 					console.error(

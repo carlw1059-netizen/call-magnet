@@ -23,9 +23,15 @@ Deno.serve(async (req) => {
 		.from("clients")
 		.select("id, business_name, video_processing_status")
 		.in("video_processing_status", ["processing", "mux_failed"])
+		// C33: only videos that became stuck in the last 10-minute window, so each
+		// is reported once. ponytail: a missed cron run skips that window's alert.
 		.lt(
 			"middle_man_updated_at",
 			new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+		)
+		.gte(
+			"middle_man_updated_at",
+			new Date(Date.now() - 20 * 60 * 1000).toISOString(),
 		);
 
 	if (error) {
@@ -35,19 +41,22 @@ Deno.serve(async (req) => {
 		});
 	}
 
-	for (const client of stuck ?? []) {
-		fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"X-Internal-Secret": INTERNAL_SECRET,
-			},
-			body: JSON.stringify({
-				title: "⚠️ Mux stuck",
-				message: `⚠️ Mux issue: ${client.business_name} — status: ${client.video_processing_status}`,
+	// C33: wait for every alert to send before replying.
+	await Promise.allSettled(
+		(stuck ?? []).map((client) =>
+			fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"X-Internal-Secret": INTERNAL_SECRET,
+				},
+				body: JSON.stringify({
+					title: "⚠️ Mux stuck",
+					message: `⚠️ Mux issue: ${client.business_name} — status: ${client.video_processing_status}`,
+				}),
 			}),
-		}).catch(() => {});
-	}
+		),
+	);
 
 	return new Response(
 		JSON.stringify({ checked: true, stuck: (stuck ?? []).length }),
