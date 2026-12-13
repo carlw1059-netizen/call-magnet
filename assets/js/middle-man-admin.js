@@ -364,7 +364,7 @@ async function loadClientForEdit(clientId) {
   try {
     var result = await mmaSb
       .from('clients')
-      .select('id,business_name,email,vertical,middle_man_enabled,middle_man_slug,booking_url,middle_man_logo_url,middle_man_promo_text,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_buttons,middle_man_updated_at,is_demo_account,is_locked,customer_sms_template,twilio_number,twilio_number_2,schedule_enabled,manual_line_override,social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color')
+      .select('id,business_name,email,vertical,middle_man_enabled,middle_man_slug,booking_url,middle_man_logo_url,middle_man_promo_text,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_buttons,middle_man_updated_at,is_demo_account,is_locked,customer_sms_template,twilio_number,twilio_number_2,schedule_enabled,manual_line_override,social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color,bio_slug,bio_buttons')
       .eq('id', clientId)
       .single();
     if (result.error) throw result.error;
@@ -482,6 +482,8 @@ function renderEditBody(client) {
 
   // ── 6. Buttons
   var btnRows = buttons.filter(Boolean).map(function(b, i) { return buildBtnRowHtml(b, i); }).join('');
+  var bioButtons = Array.isArray(client.bio_buttons) ? client.bio_buttons.filter(Boolean) : [];
+  var bioBtnRows = bioButtons.map(function(b, i) { return buildBtnRowHtml(b, i); }).join('');
   // ── 7. Social Media
   var SOCIAL_PLATFORMS = [
     { key: 'instagram',  label: 'Instagram',  placeholder: 'https://instagram.com/yourvenue' },
@@ -679,9 +681,10 @@ function renderEditBody(client) {
 
   var socialsPanelHtml =
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eee;">' +
-      '<span style="width:110px;flex-shrink:0;font-family:monospace;font-size:13px;font-weight:600;color:#000;">cm1.au /</span>' +
+      '<span style="width:110px;flex-shrink:0;font-family:monospace;font-size:13px;font-weight:600;color:#000;">cm1.au/s/</span>' +
       '<input id="mmaBioSlugInput" class="mma-field-input" value="' + _e(bioSlug) + '" style="font-family:monospace;max-width:140px;flex:none;" placeholder="short-slug" />' +
       '<button id="mmaBioSlugSaveBtn" class="mma-save-btn">Save slug</button>' +
+      '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
       '<span style="font-size:12px;color:#000;margin-left:6px;">(put this in your Instagram bio)</span>' +
     '</div>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
@@ -739,12 +742,13 @@ function renderEditBody(client) {
       '<div id="mmaBioBtnTabs" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
       '<button id="mmaAddBioBtnBtn" style="flex-shrink:0;width:34px;height:34px;border:none;border-bottom:3px solid transparent;background:none;font-size:20px;font-weight:300;color:#10b981;cursor:pointer;padding:0;line-height:1;" title="Add button">+</button>' +
     '</div>' +
-    '<div id="mmaBioBtnBuilder"></div>' +
+    '<div id="mmaBioBtnBuilder">' + bioBtnRows + '</div>' +
     '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;">' +
       '<button id="mmaSaveBioBtnsBtn" class="mma-save-btn">Save buttons</button>' +
       '<span id="mmaBioBtnsMsg" class="mma-saved-msg">&#10003; Saved</span>' +
     '</div>' +
-    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />';
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
+    buildNotifSection(bioButtons, BTN_SETS.bio);
 
   var pageContentCard =
     '<div class="mma-section">' +
@@ -768,8 +772,8 @@ function renderEditBody(client) {
           ? '<a id="mmaPreviewLink" href="https://cm1.au/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" style="' + LINK + '">📱 cm1.au/' + _e(slug) + '</a>'
           : '<span id="mmaPreviewLink" style="' + LINK + 'opacity:0.4;">📱 cm1.au/ — no slug yet</span>') +
         (bioSlug
-          ? '<a href="https://cm1.au/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/' + _e(bioSlug) + '</a>'
-          : '<span style="' + LINK + 'opacity:0.4;">📸 cm1.au/ — no bio slug yet</span>') +
+          ? '<a id="mmaBioLiveLink" href="https://cm1.au/s/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/s/' + _e(bioSlug) + '</a>'
+          : '<span id="mmaBioLiveLink" style="' + LINK + 'opacity:0.4;">📸 cm1.au/s/ — no Socials link yet</span>') +
       '</div>' +
     '</div>';
 
@@ -828,19 +832,21 @@ function renderEditBody(client) {
   var videoRemoveBtn = document.getElementById('mmaVideoRemoveBtn');
   if (videoRemoveBtn) videoRemoveBtn.addEventListener('click', removeBg);
 
-  // Button builder delegation
-  rebuildBtnTabs();
-  document.getElementById('mmaBtnBuilder').addEventListener('click', function(ev) {
+  // Button builder delegation — same wiring for the Phone set and the Socials set
+  [[BTN_SETS.phone, 'mmaAddBtnBtn', 'mmaSaveBtnsBtn'], [BTN_SETS.bio, 'mmaAddBioBtnBtn', 'mmaSaveBioBtnsBtn']].forEach(function(w) {
+  var set = w[0];
+  rebuildBtnTabs(0, set);
+  document.getElementById(set.builder).addEventListener('click', function(ev) {
     var removeBtn = ev.target.closest('.mma-btn-remove');
     if (removeBtn) {
       var rmRow = removeBtn.closest('.mma-btn-row');
       var rmIdx = Array.prototype.indexOf.call(rmRow.parentNode.children, rmRow);
       rmRow.remove();
       // Alert boxes line up with buttons by position — drop this button's box too (B4)
-      var rmNotif = document.querySelectorAll('#mmaNotifBuilder .mma-notif-row')[rmIdx];
+      var rmNotif = document.querySelectorAll('#' + set.notif + ' .mma-notif-row')[rmIdx];
       if (rmNotif) rmNotif.remove();
-      rebuildBtnTabs(rmIdx);
-      renderPreview(); syncNotifRows(); return;
+      rebuildBtnTabs(rmIdx, set);
+      renderPreview(set); syncNotifRows(set); return;
     }
 
     // B6: Glow lives here so it works on buttons added after the page opened
@@ -849,7 +855,7 @@ function renderEditBody(client) {
       var isOn = pulseBtn.classList.toggle('mma-btn-pulse-on');
       pulseBtn.title = isOn ? 'Glow ON — click to turn off' : 'Glow OFF — click to turn on';
       pulseBtn.style.background = isOn ? 'rgba(0,200,100,0.2)' : 'rgba(255,255,255,0.1)';
-      setTimeout(renderPreview, 10);
+      setTimeout(function() { renderPreview(set); }, 10);
       return;
     }
 
@@ -870,24 +876,25 @@ function renderEditBody(client) {
 
   });
   // Hex input ↔ colour picker sync (input delegation covers all rows incl. newly added)
-  document.getElementById('mmaBtnBuilder').addEventListener('input', function(ev) {
+  document.getElementById(set.builder).addEventListener('input', function(ev) {
     var row = ev.target.closest('.mma-btn-row');
     if (!row) return;
 
     // Label typed — rename that tab in place (a full rebuild would hide the row and drop focus)
     if (ev.target.classList.contains('mma-btn-label')) {
       var tIdx = Array.prototype.indexOf.call(row.parentNode.children, row);
-      var tab  = document.getElementById('mmaBtnTabs').children[tIdx];
+      var tab  = document.getElementById(set.tabs).children[tIdx];
       if (tab) tab.textContent = btnTabLabel(row, tIdx);
     }
   });
 
-  document.getElementById('mmaAddBtnBtn').addEventListener('click', function() {
-    addBtnRow();
-    setTimeout(function() { wirePreview(); renderPreview(); syncNotifRows(); }, 50);
+  document.getElementById(w[1]).addEventListener('click', function() {
+    addBtnRow(set);
+    setTimeout(function() { wirePreview(); renderPreview(set); syncNotifRows(set); }, 50);
   });
-  document.getElementById('mmaSaveBtnsBtn').addEventListener('click', function() { saveButtons(); });
-  document.getElementById('mmaSaveNotifsBtn').addEventListener('click', saveNotifications);
+  document.getElementById(w[2]).addEventListener('click', function() { saveButtons(undefined, set); });
+  document.getElementById(set.notifSave).addEventListener('click', function() { saveNotifications(set); });
+  });
 
   // Social media section
   buildSocialTabs();
@@ -913,6 +920,7 @@ function renderEditBody(client) {
     }
   });
   wireNotifBuilder();
+  wireNotifBuilder(BTN_SETS.bio);
 
   // ── Short Link & SMS section wiring ──────────────────────────────────────────
   (function() {
@@ -1031,6 +1039,7 @@ function renderEditBody(client) {
   // Live preview — wire and render
   wirePreview();
   renderPreview();
+  renderPreview(BTN_SETS.bio);
 }
 
 // ─── Staff: chips, list, add, remove ──────────────────────────────────────────
@@ -1088,7 +1097,7 @@ async function refreshStaff() {
   if (res.error) { alert('Could not reload staff: ' + res.error.message); return; }
   window._cmStaff = res.data || [];
   var knownIds = notifyPeople().map(function(p) { return p.id; });
-  document.querySelectorAll('#mmaBtnBuilder .mma-notify-panel').forEach(function(panel) {
+  document.querySelectorAll('#mmaBtnBuilder .mma-notify-panel, #mmaBioBtnBuilder .mma-notify-panel').forEach(function(panel) {
     // Drop removed staff so a button is never saved pointing at a deleted login
     var ids = JSON.parse(panel.querySelector('.mma-btn-notify-staff').value || '[]').filter(function(id) { return knownIds.includes(id); });
     setNotifySelection(panel, ids);
@@ -1173,14 +1182,22 @@ function buildBtnRowHtml(btn, idx) {
   '</div>';
 }
 
+// ─── Two button sets: Phone page and Socials page. Same code, different boxes and database field.
+var BTN_SETS = {
+  phone: { builder: 'mmaBtnBuilder', tabs: 'mmaBtnTabs', notif: 'mmaNotifBuilder', msg: 'mmaBtnsMsg', notifSave: 'mmaSaveNotifsBtn', notifMsg: 'mmaNotifsMsg', field: 'middle_man_buttons', phone: 'mmaPreviewPhone', screen: 'mmaPreviewScreen', title: 'Notification Messages' },
+  bio:   { builder: 'mmaBioBtnBuilder', tabs: 'mmaBioBtnTabs', notif: 'mmaBioNotifBuilder', msg: 'mmaBioBtnsMsg', notifSave: 'mmaSaveBioNotifsBtn', notifMsg: 'mmaBioNotifsMsg', field: 'bio_buttons', phone: 'mmaBioPreviewPhone', screen: 'mmaBioPreviewScreen', title: 'Socials Notification Messages' }
+};
+function btnSetOf(el) { return el && el.closest && el.closest('#mmaBioBtnBuilder, #mmaBioNotifBuilder') ? BTN_SETS.bio : BTN_SETS.phone; }
+
 // ─── Button tabs: one tab per button, only the active button's card is shown ──
 function btnTabLabel(row, i) {
   return ((row.querySelector('.mma-btn-label') || {}).value || '').trim() || ('Button ' + (i + 1));
 }
 
-function rebuildBtnTabs(activeIdx) {
-  var tabs = document.getElementById('mmaBtnTabs');
-  var builder = document.getElementById('mmaBtnBuilder');
+function rebuildBtnTabs(activeIdx, set) {
+  set = set || BTN_SETS.phone;
+  var tabs = document.getElementById(set.tabs);
+  var builder = document.getElementById(set.builder);
   if (!tabs || !builder) return;
   var rows = builder.querySelectorAll('.mma-btn-row');
   tabs.innerHTML = '';
@@ -1189,15 +1206,16 @@ function rebuildBtnTabs(activeIdx) {
     tab.type = 'button';
     tab.textContent = btnTabLabel(row, i);
     tab.style.cssText = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;white-space:nowrap;';
-    tab.addEventListener('click', function() { switchBtnTab(i); });
+    tab.addEventListener('click', function() { switchBtnTab(i, set); });
     tabs.appendChild(tab);
   });
-  switchBtnTab(Math.min(activeIdx || 0, rows.length - 1));
+  switchBtnTab(Math.min(activeIdx || 0, rows.length - 1), set);
 }
 
-function switchBtnTab(activeIdx) {
-  var tabs = document.getElementById('mmaBtnTabs');
-  var builder = document.getElementById('mmaBtnBuilder');
+function switchBtnTab(activeIdx, set) {
+  set = set || BTN_SETS.phone;
+  var tabs = document.getElementById(set.tabs);
+  var builder = document.getElementById(set.builder);
   if (!tabs || !builder) return;
   builder.querySelectorAll('.mma-btn-row').forEach(function(row, i) {
     row.style.display = i === activeIdx ? 'block' : 'none';
@@ -1260,13 +1278,14 @@ function switchSocialTab(activeIdx) {
   }
 }
 
-function addBtnRow() {
-  var builder = document.getElementById('mmaBtnBuilder');
+function addBtnRow(set) {
+  set = set || BTN_SETS.phone;
+  var builder = document.getElementById(set.builder);
   if (!builder) return;
   if (builder.children.length >= 20) { alert('Maximum 20 buttons allowed.'); return; }
   var idx = builder.children.length;
   builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx));
-  rebuildBtnTabs(idx);
+  rebuildBtnTabs(idx, set);
 }
 
 // Notify Who chips.
@@ -1372,9 +1391,10 @@ document.addEventListener('click', function(e) {
           return;
         }
       }
-      await saveButtons();
-      // saveButtons reports its result in the main Save buttons message — mirror a failure here
-      var mainMsg = (document.getElementById('mmaBtnsMsg') || {}).textContent || '';
+      var nsSet = btnSetOf(nsPanel);
+      await saveButtons(undefined, nsSet);
+      // saveButtons reports its result in that set's Save buttons message — mirror a failure here
+      var mainMsg = (document.getElementById(nsSet.msg) || {}).textContent || '';
       nsMsg.textContent = mainMsg.charAt(0) === '✗' ? mainMsg : '✓ Saved';
       setTimeout(function() { nsMsg.textContent = ''; }, 2500);
       nsBtn.disabled = false;
@@ -1584,7 +1604,7 @@ async function saveSlug() {
 }
 
 // ─── Save bio slug (Socials tab) ──────────────────────────────────────────────
-// ponytail: clients.bio_slug does not exist yet, so this reports the database error until it is added.
+// Socials link: cm1.au/s/<bio_slug>. The database refuses a name another active client already uses.
 async function saveBioSlug() {
   if (!_editClientId) return;
   var input = document.getElementById('mmaBioSlugInput');
@@ -1595,8 +1615,11 @@ async function saveBioSlug() {
     if (result.error) throw result.error;
     if (_editClientData) _editClientData.bio_slug = slug;
     _flash('mmaBioSlugMsg', '✓ Saved', false);
+    var live = document.getElementById('mmaBioLiveLink');
+    if (live && slug && live.tagName !== 'A') { var a = document.createElement('a'); a.id = live.id; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = live.style.cssText; live.replaceWith(a); live = a; }
+    if (live) { live.textContent = '📸 cm1.au/s/' + (slug || ' — no Socials link yet'); live.style.opacity = slug ? '' : '0.4'; if (live.tagName === 'A') live.href = 'https://cm1.au/s/' + encodeURIComponent(slug); }
   } catch (err) {
-    _flash('mmaBioSlugMsg', '✗ ' + err.message, true);
+    _flash('mmaBioSlugMsg', '✗ ' + (err.code === '23505' ? 'That name is taken — pick another' : err.message), true);
   }
 }
 
@@ -1638,23 +1661,24 @@ async function savePromo() {
 }
 
 // ─── Save buttons ─────────────────────────────────────────────────────────────
-async function saveButtons(msgId) {
+async function saveButtons(msgId, set) {
   if (!_editClientId) return;
-  msgId = msgId || 'mmaBtnsMsg';
+  set = set || BTN_SETS.phone;
+  msgId = msgId || set.msg;
   function slugifyLabel(str) {
     return str.toLowerCase().trim()
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
       .slice(0, 40);
   }
-  var rows      = document.querySelectorAll('#mmaBtnBuilder .mma-btn-row');
-  var notifRows = document.querySelectorAll('#mmaNotifBuilder .mma-notif-row');
+  var rows      = document.querySelectorAll('#' + set.builder + ' .mma-btn-row');
+  var notifRows = document.querySelectorAll('#' + set.notif + ' .mma-notif-row');
   var buttons = [];
   // Each tag belongs to the first row that has it. A tag never moves to another row (B1);
   // a new or duplicate row gets its own readable tag: name, then name_2, name_3 (B5).
   var owner = {};
   rows.forEach(function(row) { var id = row.dataset.btnId; if (id && !owner[id]) owner[id] = row; });
-  var existingBtns = Array.isArray(_editClientData && _editClientData.middle_man_buttons) ? _editClientData.middle_man_buttons : [];
+  var existingBtns = Array.isArray(_editClientData && _editClientData[set.field]) ? _editClientData[set.field] : [];
   rows.forEach(function(row, idx) {
     var label = row.querySelector('.mma-btn-label').value.trim();
     if (!label) return;
@@ -1702,10 +1726,11 @@ async function saveButtons(msgId) {
     });
   });
   try {
-    var result = await mmaSb.from('clients').update({ middle_man_buttons: buttons }).eq('id', _editClientId).select('id');
+    var payload = {}; payload[set.field] = buttons;
+    var result = await mmaSb.from('clients').update(payload).eq('id', _editClientId).select('id');
     if (result.error) throw result.error;
     if (!result.data || result.data.length === 0) throw new Error('No rows updated — check client ID or RLS');
-    if (_editClientData) _editClientData.middle_man_buttons = buttons;
+    if (_editClientData) _editClientData[set.field] = buttons;
     _flash(msgId, '✓ Saved', false);
   } catch (err) {
     _flash(msgId, '✗ ' + err.message, true);
@@ -1866,7 +1891,8 @@ function mmaShowEmojiPicker(targetField, triggerBtn) {
   setTimeout(function() { document.addEventListener('mousedown', onOutside); }, 0);
 }
 
-function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
+function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg, pickerPrefix) {
+  pickerPrefix = pickerPrefix || ''; // Socials rows use 'b' so their emoji pickers never share an id with Phone's
   var titleVal = pushTitle || '';
   var msgVal   = pushMsg   || '';
   return '<div class="mma-notif-row" style="background:#F8F8F8;border:1px solid #E0E0E0;border-radius:8px;padding:12px;margin-bottom:10px;">' +
@@ -1876,7 +1902,7 @@ function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
       '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#06D6A0;margin-bottom:4px;">Title</div>' +
       '<div style="display:flex;gap:6px;align-items:center;">' +
         '<input type="text" class="mma-notif-title mma-field-input" value="' + _e(titleVal) + '" placeholder="' + _e(MMA_DEFAULT_PUSH_TITLE) + '" style="flex:1;font-size:14px;" />' +
-        '<button type="button" class="mma-emoji-trigger" data-picker-id="nt-' + idx + '" data-target="title" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;">😊</button>' +
+        '<button type="button" class="mma-emoji-trigger" data-picker-id="' + pickerPrefix + 'nt-' + idx + '" data-target="title" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;">😊</button>' +
       '</div>' +
     '</div>' +
 
@@ -1884,7 +1910,7 @@ function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
       '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#06D6A0;margin-bottom:4px;">Message</div>' +
       '<div style="display:flex;gap:6px;align-items:flex-start;">' +
         '<textarea class="mma-notif-msg mma-field-input" rows="2" placeholder="' + _e(MMA_DEFAULT_PUSH_MSG) + '" style="flex:1;font-size:14px;resize:vertical;">' + _e(msgVal) + '</textarea>' +
-        '<button type="button" class="mma-emoji-trigger" data-picker-id="nm-' + idx + '" data-target="msg" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;margin-top:2px;">😊</button>' +
+        '<button type="button" class="mma-emoji-trigger" data-picker-id="' + pickerPrefix + 'nm-' + idx + '" data-target="msg" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;margin-top:2px;">😊</button>' +
       '</div>' +
     '</div>' +
 
@@ -1892,28 +1918,30 @@ function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
   '</div>';
 }
 
-function buildNotifSection(buttons) {
+function buildNotifSection(buttons, set) {
+  set = set || BTN_SETS.phone;
   var enabledBtns = (buttons || []).filter(Boolean);
   var rows = enabledBtns.map(function(b, i) {
-    return buildNotifRowHtml(i, b.sort_order || (i + 1), b.label || '', b.push_title || '', b.push_message || '');
+    return buildNotifRowHtml(i, b.sort_order || (i + 1), b.label || '', b.push_title || '', b.push_message || '', set === BTN_SETS.bio ? 'b' : '');
   }).join('');
 
   return '<div class="mma-section">' +
-    '<div class="mma-section-label">Notification Messages</div>' +
+    '<div class="mma-section-label">' + set.title + '</div>' +
     '<p class="mma-btn-hint" style="margin-bottom:14px;">Customise the push notification sent to the client\'s installed app when a customer taps each button. Use <strong>Test 🔔</strong> to fire a real notification to all registered devices right now.</p>' +
-    '<div id="mmaNotifBuilder">' +
+    '<div id="' + set.notif + '">' +
       (rows || '<div style="color:#888888;font-size:14px;">No buttons yet — add buttons above first.</div>') +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:10px;margin-top:12px;">' +
-      '<button id="mmaSaveNotifsBtn" class="mma-save-btn">Save notifications</button>' +
-      '<span id="mmaNotifsMsg" class="mma-saved-msg">✓ Saved</span>' +
+      '<button id="' + set.notifSave + '" class="mma-save-btn">Save notifications</button>' +
+      '<span id="' + set.notifMsg + '" class="mma-saved-msg">✓ Saved</span>' +
     '</div>' +
   '</div>';
 }
 
-function syncNotifRows() {
+function syncNotifRows(set) {
+  set = set || BTN_SETS.phone;
   var saved = {};
-  document.querySelectorAll('#mmaNotifBuilder .mma-notif-row').forEach(function(row, i) {
+  document.querySelectorAll('#' + set.notif + ' .mma-notif-row').forEach(function(row, i) {
     var t = row.querySelector('.mma-notif-title');
     var m = row.querySelector('.mma-notif-msg');
     saved[i] = {
@@ -1922,7 +1950,7 @@ function syncNotifRows() {
     };
   });
 
-  var btnRows = document.querySelectorAll('#mmaBtnBuilder .mma-btn-row');
+  var btnRows = document.querySelectorAll('#' + set.builder + ' .mma-btn-row');
   var html = '';
   if (btnRows.length === 0) {
     html = '<div style="color:#888888;font-size:14px;">No buttons yet — add buttons above first.</div>';
@@ -1931,19 +1959,19 @@ function syncNotifRows() {
       var label     = (row.querySelector('.mma-btn-label') || {}).value || '';
       var sortOrder = (row.querySelector('.mma-btn-order') || {}).value || (i + 1);
       var vals      = saved[i] || {};
-      html += buildNotifRowHtml(i, sortOrder, label, vals.title || '', vals.msg || '');
+      html += buildNotifRowHtml(i, sortOrder, label, vals.title || '', vals.msg || '', set === BTN_SETS.bio ? 'b' : '');
     });
   }
 
-  var builder = document.getElementById('mmaNotifBuilder');
+  var builder = document.getElementById(set.notif);
   if (builder) {
     builder.innerHTML = html;
-    wireNotifBuilder();
+    wireNotifBuilder(set);
   }
 }
 
-function wireNotifBuilder() {
-  var builder = document.getElementById('mmaNotifBuilder');
+function wireNotifBuilder(set) {
+  var builder = document.getElementById((set || BTN_SETS.phone).notif);
   if (!builder) return;
 
   builder.querySelectorAll('.mma-emoji-trigger').forEach(function(btn) {
@@ -1965,14 +1993,15 @@ function wireNotifBuilder() {
 }
 
 // Same save as the buttons panel, so tags, emoji and background are never rolled back (B3)
-async function saveNotifications() {
-  return saveButtons('mmaNotifsMsg');
+async function saveNotifications(set) {
+  set = (set && set.notif) ? set : BTN_SETS.phone;
+  return saveButtons(set.notifMsg, set);
 }
 
 async function sendTestPush(btn) {
   if (!_editClientId) return;
   var idx       = parseInt(btn.dataset.idx, 10);
-  var notifRows = document.querySelectorAll('#mmaNotifBuilder .mma-notif-row');
+  var notifRows = document.querySelectorAll('#' + btnSetOf(btn).notif + ' .mma-notif-row');
   var row       = notifRows[idx];
   if (!row) return;
   var titleEl = row.querySelector('.mma-notif-title');
@@ -2418,9 +2447,12 @@ async function removeBg() {
 }
 
 // ─── Live preview ────────────────────────────────────────────────────────────
-function renderPreview() {
-  var phone  = document.getElementById('mmaPreviewPhone');
-  var screen = document.getElementById('mmaPreviewScreen');
+function renderPreview(set) {
+  // ponytail: also called as an event handler, so ignore event objects. No set = Phone, and Socials too,
+  // because logo/background changes call it this way and Socials uses the Phone logo and background.
+  if (!(set && set.builder)) { renderPreview(BTN_SETS.bio); set = BTN_SETS.phone; }
+  var phone  = document.getElementById(set.phone);
+  var screen = document.getElementById(set.screen);
   if (!phone || !screen) return;
 
   // Remove the background only if it changed (C23: every keystroke used to restart the video)
@@ -2487,7 +2519,7 @@ function renderPreview() {
     '<div style="height:38px;flex-shrink:0;"></div>' +
     '<div style="width:100%;padding:0 12px;flex-shrink:0;">' +
       (function() {
-        var rows = document.querySelectorAll('#mmaBtnBuilder .mma-btn-row');
+        var rows = document.querySelectorAll('#' + set.builder + ' .mma-btn-row');
         var html = '';
         rows.forEach(function(row) {
           var label       = (row.querySelector('.mma-btn-label').value || '').trim();
@@ -2514,17 +2546,14 @@ function renderPreview() {
 }
 
 function wirePreview() {
-  document.querySelectorAll('.mma-btn-label').forEach(function(el) {
-    el.addEventListener('input', renderPreview);
-  });
-  document.querySelectorAll('.mma-btn-color').forEach(function(el) {
-    el.addEventListener('change', renderPreview);
-    el.addEventListener('input', renderPreview);
-  });
-  document.querySelectorAll('.mma-btn-bg').forEach(function(el) {
-    el.addEventListener('change', renderPreview);
+  // ponytail: one named handler per set, so wiring again after + never stacks duplicates
+  document.querySelectorAll('.mma-btn-label, .mma-btn-color, .mma-btn-bg').forEach(function(el) {
+    var fn = btnSetOf(el) === BTN_SETS.bio ? renderBioPreview : renderPreview;
+    if (!el.classList.contains('mma-btn-bg')) el.addEventListener('input', fn);
+    if (!el.classList.contains('mma-btn-label')) el.addEventListener('change', fn);
   });
 }
+function renderBioPreview() { renderPreview(BTN_SETS.bio); }
 
 
 async function sendTestSmsFromEdit() {
