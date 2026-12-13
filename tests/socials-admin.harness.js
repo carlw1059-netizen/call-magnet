@@ -134,6 +134,21 @@ window.runSocialsTests = async function() {
     _editClientData.middle_man_logo_url = 'https://x.test/new-logo.png'; renderPreview(); await sleep(50);
     return ($('mmaBioPreviewScreen').innerHTML || '').indexOf('new-logo.png') >= 0;
   });
+  await t('26 Socials and Phone alert emoji pickers have different ids', function() {
+    var p = document.querySelector('#mmaNotifBuilder .mma-emoji-trigger'), b = document.querySelector('#mmaBioNotifBuilder .mma-emoji-trigger');
+    return !!p && !!b && p.dataset.pickerId !== b.dataset.pickerId;
+  });
+  await t('27 first Socials link save makes the live link clickable', async function() {
+    FAKE.clients.N = { id: 'N', business_name: 'No Link Yet', middle_man_slug: 'nolink', middle_man_buttons: [], bio_buttons: [] };
+    showEditView('N'); await sleep(500);
+    $('mmaBioSlugInput').value = 'gigs'; $('mmaBioSlugSaveBtn').click(); await sleep(200);
+    var l = $('mmaBioLiveLink'); return l.tagName === 'A' && /cm1\.au\/s\/gigs$/.test(l.href);
+  });
+  await t('28 taken Socials name shows a plain message', async function() {
+    var f0 = mmaSb.from; mmaSb.from = function() { var c = { update: function() { return c; }, eq: function() { return Promise.resolve({ error: { code: '23505', message: 'duplicate key value' } }); } }; return c; };
+    $('mmaBioSlugInput').value = 'taken'; $('mmaBioSlugSaveBtn').click(); await sleep(200); mmaSb.from = f0;
+    return $('mmaBioSlugMsg').textContent.indexOf('That name is taken') >= 0;
+  });
   await t('18 locked demo: Socials buttons cannot be edited', async function() {
     showEditView('L'); await sleep(500);
     return !!$('mmaAddBioBtnBtn') && !!$('mmaAddBioBtnBtn').closest('[inert]');

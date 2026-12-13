@@ -1616,9 +1616,10 @@ async function saveBioSlug() {
     if (_editClientData) _editClientData.bio_slug = slug;
     _flash('mmaBioSlugMsg', '✓ Saved', false);
     var live = document.getElementById('mmaBioLiveLink');
+    if (live && slug && live.tagName !== 'A') { var a = document.createElement('a'); a.id = live.id; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = live.style.cssText; live.replaceWith(a); live = a; }
     if (live) { live.textContent = '📸 cm1.au/s/' + (slug || ' — no Socials link yet'); live.style.opacity = slug ? '' : '0.4'; if (live.tagName === 'A') live.href = 'https://cm1.au/s/' + encodeURIComponent(slug); }
   } catch (err) {
-    _flash('mmaBioSlugMsg', '✗ ' + err.message, true);
+    _flash('mmaBioSlugMsg', '✗ ' + (err.code === '23505' ? 'That name is taken — pick another' : err.message), true);
   }
 }
 
@@ -1890,7 +1891,8 @@ function mmaShowEmojiPicker(targetField, triggerBtn) {
   setTimeout(function() { document.addEventListener('mousedown', onOutside); }, 0);
 }
 
-function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
+function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg, pickerPrefix) {
+  pickerPrefix = pickerPrefix || ''; // Socials rows use 'b' so their emoji pickers never share an id with Phone's
   var titleVal = pushTitle || '';
   var msgVal   = pushMsg   || '';
   return '<div class="mma-notif-row" style="background:#F8F8F8;border:1px solid #E0E0E0;border-radius:8px;padding:12px;margin-bottom:10px;">' +
@@ -1900,7 +1902,7 @@ function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
       '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#06D6A0;margin-bottom:4px;">Title</div>' +
       '<div style="display:flex;gap:6px;align-items:center;">' +
         '<input type="text" class="mma-notif-title mma-field-input" value="' + _e(titleVal) + '" placeholder="' + _e(MMA_DEFAULT_PUSH_TITLE) + '" style="flex:1;font-size:14px;" />' +
-        '<button type="button" class="mma-emoji-trigger" data-picker-id="nt-' + idx + '" data-target="title" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;">😊</button>' +
+        '<button type="button" class="mma-emoji-trigger" data-picker-id="' + pickerPrefix + 'nt-' + idx + '" data-target="title" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;">😊</button>' +
       '</div>' +
     '</div>' +
 
@@ -1908,7 +1910,7 @@ function buildNotifRowHtml(idx, sortOrder, label, pushTitle, pushMsg) {
       '<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#06D6A0;margin-bottom:4px;">Message</div>' +
       '<div style="display:flex;gap:6px;align-items:flex-start;">' +
         '<textarea class="mma-notif-msg mma-field-input" rows="2" placeholder="' + _e(MMA_DEFAULT_PUSH_MSG) + '" style="flex:1;font-size:14px;resize:vertical;">' + _e(msgVal) + '</textarea>' +
-        '<button type="button" class="mma-emoji-trigger" data-picker-id="nm-' + idx + '" data-target="msg" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;margin-top:2px;">😊</button>' +
+        '<button type="button" class="mma-emoji-trigger" data-picker-id="' + pickerPrefix + 'nm-' + idx + '" data-target="msg" data-idx="' + idx + '" title="Insert emoji" style="width:34px;height:34px;border:1px solid #D0D0D0;border-radius:6px;background:#fff;cursor:pointer;font-size:17px;flex-shrink:0;margin-top:2px;">😊</button>' +
       '</div>' +
     '</div>' +
 
@@ -1920,7 +1922,7 @@ function buildNotifSection(buttons, set) {
   set = set || BTN_SETS.phone;
   var enabledBtns = (buttons || []).filter(Boolean);
   var rows = enabledBtns.map(function(b, i) {
-    return buildNotifRowHtml(i, b.sort_order || (i + 1), b.label || '', b.push_title || '', b.push_message || '');
+    return buildNotifRowHtml(i, b.sort_order || (i + 1), b.label || '', b.push_title || '', b.push_message || '', set === BTN_SETS.bio ? 'b' : '');
   }).join('');
 
   return '<div class="mma-section">' +
@@ -1957,7 +1959,7 @@ function syncNotifRows(set) {
       var label     = (row.querySelector('.mma-btn-label') || {}).value || '';
       var sortOrder = (row.querySelector('.mma-btn-order') || {}).value || (i + 1);
       var vals      = saved[i] || {};
-      html += buildNotifRowHtml(i, sortOrder, label, vals.title || '', vals.msg || '');
+      html += buildNotifRowHtml(i, sortOrder, label, vals.title || '', vals.msg || '', set === BTN_SETS.bio ? 'b' : '');
     });
   }
 
