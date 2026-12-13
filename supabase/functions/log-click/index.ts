@@ -37,10 +37,11 @@ const corsHeaders = {
 	"Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const OK = new Response(JSON.stringify({ ok: true }), {
-	status: 200,
-	headers: { ...corsHeaders, "Content-Type": "application/json" },
-});
+const OK = () =>
+	new Response(JSON.stringify({ ok: true }), {
+		status: 200,
+		headers: { ...corsHeaders, "Content-Type": "application/json" },
+	});
 
 Deno.serve(async (req: Request): Promise<Response> => {
 	// ── CORS preflight ──────────────────────────────────────────────────────────
@@ -50,7 +51,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
 	// ── Non-POST methods ────────────────────────────────────────────────────────
 	if (req.method !== "POST") {
-		return OK;
+		return OK();
 	}
 
 	// ── Parse body (application/json or text/plain for sendBeacon) ─────────────
@@ -60,7 +61,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		body = JSON.parse(raw);
 	} catch {
 		console.warn("log-click: malformed JSON body");
-		return OK;
+		return OK();
 	}
 
 	const slug = typeof body.slug === "string" ? body.slug.trim() : "";
@@ -73,7 +74,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
 	if (!slug) {
 		console.warn("log-click: missing slug — click not logged");
-		return OK;
+		return OK();
 	}
 
 	// ── Resolve client from slug ────────────────────────────────────────────────
@@ -95,11 +96,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			`log-click: client lookup error for slug "${slug}":`,
 			clientErr.message,
 		);
-		return OK;
+		return OK();
 	}
 	if (!clientRow) {
 		console.warn(`log-click: no active client found for slug "${slug}"`);
-		return OK;
+		return OK();
 	}
 
 	// ── Detect device type ──────────────────────────────────────────────────────
@@ -137,5 +138,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		console.log("log-click: click recorded slug=" + slug);
 	}
 
-	return OK;
+	return OK();
 });

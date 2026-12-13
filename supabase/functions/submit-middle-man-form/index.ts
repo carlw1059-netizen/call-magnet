@@ -43,10 +43,11 @@ const corsHeaders = {
 	"Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const OK = new Response(JSON.stringify({ ok: true }), {
-	status: 200,
-	headers: { ...corsHeaders, "Content-Type": "application/json" },
-});
+const OK = () =>
+	new Response(JSON.stringify({ ok: true }), {
+		status: 200,
+		headers: { ...corsHeaders, "Content-Type": "application/json" },
+	});
 
 function err400(message: string): Response {
 	return new Response(JSON.stringify({ ok: false, error: message }), {
@@ -330,5 +331,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		);
 	}
 
-	return OK;
+	return OK();
 });
