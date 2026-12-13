@@ -220,12 +220,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		)
 			? clientRow.middle_man_buttons
 			: JSON.parse(String(clientRow.middle_man_buttons ?? "[]"));
-		const match = btns.find(
-			(b) =>
-				b.enabled !== false &&
-				((b.id && b.id === effectiveFormType) ||
-					classifyBtnLabel(String(b.label ?? "")) === effectiveFormType),
-		);
+		// C37: a button whose tag matches wins; guessing by name is only the fallback.
+		const match =
+			btns.find(
+				(b) => b.enabled !== false && b.id && b.id === effectiveFormType,
+			) ??
+			btns.find(
+				(b) =>
+					b.enabled !== false &&
+					classifyBtnLabel(String(b.label ?? "")) === effectiveFormType,
+			);
 		if (match) {
 			const label =
 				typeof match.label === "string" && (match.label as string).trim()

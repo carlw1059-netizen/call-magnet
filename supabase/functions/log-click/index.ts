@@ -58,6 +58,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	let body: Record<string, unknown>;
 	try {
 		const raw = await req.text();
+		// C34: real taps are under 400 characters; anything huge is dropped.
+		if (raw.length > 4000) {
+			console.warn("log-click: body too large — ignored");
+			return OK();
+		}
 		body = JSON.parse(raw);
 	} catch {
 		console.warn("log-click: malformed JSON body");
