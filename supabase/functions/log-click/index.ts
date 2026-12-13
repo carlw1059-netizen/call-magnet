@@ -28,6 +28,7 @@ const SOCIAL_INTENTS = new Set([
 	"social_whatsapp",
 	"social_spotify",
 	"social_soundcloud",
+	"infopack", // B15: "View Info Pack" taps on the customer page
 ]);
 
 const corsHeaders = {

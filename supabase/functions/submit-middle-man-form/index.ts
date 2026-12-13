@@ -295,7 +295,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			`submit-middle-man-form: insert failed for client ${clientId}:`,
 			insertErr.message,
 		);
-		// Non-fatal — still fire notifications and return 200
+		// C36: not saved — tell the page so the customer can try again (no alert for a lost request)
+		return new Response(JSON.stringify({ ok: false, error: "save_failed" }), {
+			status: 500,
+			headers: { ...corsHeaders, "Content-Type": "application/json" },
+		});
 	}
 
 	// ── Fire-and-forget: send-client-notification ───────────────────────────────

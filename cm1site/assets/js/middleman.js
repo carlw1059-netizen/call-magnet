@@ -129,17 +129,19 @@
   }
 
   // ── Classify label → form type ────────────────────────────────────────────
+  // B14: buttons saved with one of these IDs keep that form, whatever their label says
+  var ID_FORM_TYPES = { change_cancel: 'change_cancel', function_enquiry: 'function', late_arrival: 'late_arrival', lost_found: 'lost_found', something_else: 'something_else' };
   function classifyLabel(label) {
     var l = label.toLowerCase().trim();
     // Change / cancel (check before "book" so "cancel my booking" → change_cancel)
     if (l.indexOf('change') !== -1 || l.indexOf('cancel') !== -1 || l.indexOf('reschedule') !== -1) return 'change_cancel';
     // Direct booking
-    if (l.indexOf('book') !== -1) return 'booking';
+    if (/\bbook/.test(l)) return 'booking';
     if (l.indexOf('make a booking') !== -1 || l.indexOf('new booking') !== -1) return 'booking';
     // Function enquiry
     if (l.indexOf('function') !== -1 || l.indexOf('event') !== -1 || l.indexOf('private') !== -1) return 'function';
     // Late arrival
-    if (l.indexOf('late') !== -1 || l.indexOf('running late') !== -1 || l.indexOf('arrival') !== -1) return 'late_arrival';
+    if (/\blate\b(?!-)/.test(l) || l.indexOf('arrival') !== -1) return 'late_arrival';
     // Lost & found
     if (l.indexOf('lost') !== -1 || l.indexOf('found') !== -1 || l.indexOf('left something') !== -1) return 'lost_found';
     // Fallback
@@ -435,9 +437,15 @@
         headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON },
         body: JSON.stringify(payload),
       })
-      .then(function()  { handleSuccess(formWrap, name, formType, businessName, infopackUrl, btnData); })
-      .catch(function() { handleSuccess(formWrap, name, formType, businessName, infopackUrl, btnData); });
-      // Always show success — never block the customer
+      .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); handleSuccess(formWrap, name, formType, businessName, infopackUrl, btnData); })
+      .catch(function() {
+        // C36: not saved — tell the customer so they can try again (details stay filled in)
+        submitBtn.disabled = false;
+        submitBtn.textContent = submitBtn.dataset.label || 'Send';
+        var failEl = form.querySelector('.send-failed');
+        if (!failEl) { failEl = document.createElement('div'); failEl.className = 'field-error visible send-failed'; form.appendChild(failEl); }
+        failEl.textContent = 'Sorry, that didn\u2019t send. Please try again.';
+      });
     });
   }
 
@@ -447,7 +455,12 @@
   // something_else) show success and stay put.
   function handleSuccess(formWrap, name, formType, businessName, infopackUrl, btnData) {
     var formEl = formWrap.querySelector('.inline-form');
-    if (formEl) formEl.style.display = 'none';
+    if (formEl) {
+      formEl.style.display = 'none';
+      // B17: clear details so a second tap can't resend the same request
+      formEl.querySelectorAll('input, textarea, select').forEach(function(el) { el.value = el.tagName === 'SELECT' ? (el.options[0] ? el.options[0].value : '') : ''; });
+      var oldFail = formEl.querySelector('.send-failed'); if (oldFail) oldFail.remove();
+    }
 
     var msg = (btnData && btnData.confirmation_message)
       ? esc(btnData.confirmation_message)
@@ -467,7 +480,7 @@
         infopackLink.addEventListener('click', function() {
           try {
             navigator.sendBeacon(CLICK_LOG_URL, new Blob([JSON.stringify({
-              slug:       slug,
+              slug:       gSlug,
               intent:     'infopack',
               user_agent: navigator.userAgent || '',
               referrer:   document.referrer || ''
@@ -491,7 +504,7 @@
     // At 2s — close form, return to home, clean up (suppressed when info pack link is shown)
     if (!infopackUrl) {
       setTimeout(function() {
-        closeForm();
+        if (formWrap.classList.contains('open')) closeForm(); // B18: don't snap shut a different form
         var existingSuccess = formWrap.querySelector('.success-state');
         if (existingSuccess) existingSuccess.remove();
         var formAgain = formWrap.querySelector('.inline-form');
@@ -556,6 +569,12 @@
     } else {
       // Close any other open form first
       if (gOpenFormKey !== null) closeForm();
+
+      // B16: after a send (e.g. with an info pack), show the form again instead of the old success
+      var oldSuccess = formWrap.querySelector('.success-state');
+      if (oldSuccess) oldSuccess.remove();
+      var formShow = formWrap.querySelector('.inline-form');
+      if (formShow) formShow.style.display = '';
 
       formWrap.classList.add('open');
       gOpenFormKey = btnKey;
@@ -849,7 +868,7 @@
 
     enabled.forEach(function(btn, idx) {
       var rawLabel  = (btn.label || '').trim();
-      var formType  = classifyLabel(rawLabel);
+      var formType  = ID_FORM_TYPES[btn.id] || classifyLabel(rawLabel);
       var emoji     = btn.emoji || '';
       var display   = emoji ? emoji + ' ' + rawLabel : rawLabel; // FIX 3: emoji prefix
       var btnKey    = 'btn' + idx;
@@ -858,6 +877,7 @@
       var btnDestUrl = (btn.url && btn.url.trim()) ? btn.url.trim() : '';
       var effectiveUrl = btnDestUrl;
       var navigates = !!effectiveUrl;
+      if (formType === 'booking' && !navigates) formType = 'something_else'; // B14: never a dead button
 
       // Build button element
       var btnEl;
