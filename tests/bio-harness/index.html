@@ -16,6 +16,7 @@
     ],
     middle_man_background_url: null, middle_man_background_type: 'image'
   };
+  if (new URLSearchParams(location.search).get('nophone')) ROW.middle_man_slug = null; // business with no Phone page name
   window.fetch = function (url, opts) {
     url = String(url);
     if (url.indexOf('%%SUPABASE_URL%%') !== 0) return realFetch(url, opts);

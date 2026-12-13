@@ -1016,6 +1016,7 @@
     // Non-token visitors (QR, direct link) go to /u/<slug> — phone entry form.
     var storedToken = sessionStorage.getItem('cm_unsub_token') || '';
     var stopLink = document.getElementById('stopTextsLink');
+    if (stopLink && !client.middle_man_slug) stopLink.style.display = 'none'; // no Phone page name = no opt-out page to send them to
     if (stopLink) {
       var unsub = storedToken
         ? 'https://callmagnet.com.au/u/' + encodeURIComponent(storedToken)

@@ -231,6 +231,7 @@ Deno.test("monthly report: Phone taps Phone only, Socials taps shown only when t
 	assert(/create or replace view public\.v_suburb_benchmarks[\s\S]*link_clicks\.source = 'phone'/i.test(mig), "v_suburb_benchmarks still counts Socials");
 	const mr = await Deno.readTextFile(new URL("../supabase/functions/monthly-report/index.ts", import.meta.url));
 	assert(/\.eq\("source", "socials"\)/.test(mr), "monthly report does not count Socials");
+	assert(/\.eq\("source", "socials"\)\s*\n\s*\.not\("intent", "is", null\)/.test(mr), "Socials taps tile also counts page visits");
 	assert(/socials_count > 0/.test(mr), "Socials tile not hidden for Phone-only clients");
 });
 
