@@ -39,15 +39,15 @@ Deno.serve(async (req) => {
 
 	try {
 		// Only delete auth accounts that belong to a staff row — never a client or admin login.
-		const { data: deleted, error: delErr } = await supa
+		const { data: found, error: findErr } = await supa
 			.from("staff")
-			.delete()
-			.eq("id", staffId)
-			.select("id");
-		if (delErr) throw new Error(delErr.message);
-		if (!deleted || deleted.length === 0)
-			throw new Error("staff member not found");
+			.select("id")
+			.eq("id", staffId);
+		if (findErr) throw new Error(findErr.message);
+		if (!found || found.length === 0) throw new Error("staff member not found");
 
+		// C39: remove the login first; the staff row cascades. If this fails,
+		// the row stays, so a retry still works.
 		const { error: authErr } = await supa.auth.admin.deleteUser(staffId);
 		if (authErr) throw new Error(authErr.message);
 
