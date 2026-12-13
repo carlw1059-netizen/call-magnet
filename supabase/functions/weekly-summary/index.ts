@@ -44,9 +44,29 @@ async function sendCarlSummary(): Promise<void> {
 		return;
 	}
 
-	const sevenDaysAgo = new Date(
-		Date.now() - 7 * 24 * 60 * 60 * 1000,
-	).toISOString();
+	// C15: last week Monday to Sunday, Melbourne time (same as the client emails).
+	const { weekStart, weekEnd } = getPreviousWeekRange();
+	const inWeek = (col: string) =>
+		`${col}=gte.${weekStart}&${col}=lte.${weekEnd}`;
+
+	// C14: leave out demo and test clients.
+	const fakeRes = await fetch(
+		`${SUPABASE_URL}/rest/v1/clients?or=(is_demo_account.is.true,is_test_account.is.true)&select=id`,
+		{
+			headers: {
+				apikey: SUPABASE_SERVICE_ROLE_KEY,
+				Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+			},
+		},
+	);
+	if (!fakeRes.ok)
+		console.warn(
+			`weekly-summary: demo/test client lookup failed (${fakeRes.status}) — counts may include them`,
+		);
+	const fakeIds = fakeRes.ok
+		? ((await fakeRes.json()) as Array<{ id: string }>).map((r) => r.id)
+		: [];
+	const real = fakeIds.length ? `&client_id=not.in.(${fakeIds.join(",")})` : "";
 
 	const [
 		activeClients,
@@ -60,34 +80,34 @@ async function sendCarlSummary(): Promise<void> {
 			"clients",
 			"account_status=eq.active&is_demo_account=eq.false&is_test_account=eq.false",
 		),
-		countRest("sms_events", `received_at=gte.${sevenDaysAgo}`),
+		countRest("sms_events", `${inWeek("received_at")}${real}`),
 		countRest(
 			"sms_events",
-			`received_at=gte.${sevenDaysAgo}&twilio_message_sid=not.is.null`,
+			`${inWeek("received_at")}&twilio_message_sid=not.is.null${real}`,
 		),
 		countRest(
 			"link_clicks",
-			`clicked_at=gte.${sevenDaysAgo}&or=(intent.is.null,intent.not.like.social_%25)`,
+			// C14: info pack has its own line below, so it is not counted here too.
+			`${inWeek("clicked_at")}&or=(intent.is.null,and(intent.not.like.social_%25,intent.neq.infopack))${real}`,
 		),
 		countRest(
 			"link_clicks",
-			`clicked_at=gte.${sevenDaysAgo}&intent=like.social_%25`,
+			`${inWeek("clicked_at")}&intent=like.social_%25${real}`,
 		),
 		countRest(
 			"link_clicks",
-			`clicked_at=gte.${sevenDaysAgo}&intent=eq.infopack`,
+			`${inWeek("clicked_at")}&intent=eq.infopack${real}`,
 		),
 	]);
 
 	const fmt = (d: Date) =>
 		d.toLocaleDateString("en-AU", {
+			timeZone: "Australia/Melbourne",
 			day: "numeric",
 			month: "short",
 			year: "numeric",
 		});
-	const now = new Date();
-	const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-	const dateRange = `${fmt(weekAgo)} – ${fmt(now)}`;
+	const dateRange = `${fmt(new Date(weekStart))} – ${fmt(new Date(weekEnd))}`;
 
 	const dCopy = await getEmailParts("weekly_digest", { DATE_RANGE: dateRange });
 	const digestHtml = renderEmailShell(

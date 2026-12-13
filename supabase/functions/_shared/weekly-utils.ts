@@ -22,7 +22,9 @@ export function tzOffsetMillis(date: Date, tz: string): number {
 		get("minute"),
 		get("second"),
 	);
-	return tzMs - date.getTime();
+	// Whole seconds only: the parts above have no milliseconds, so leaving them
+	// in made 23:59:59.999 Sunday land just past midnight on Monday.
+	return tzMs - Math.floor(date.getTime() / 1000) * 1000;
 }
 
 export function melbourneLocalToUtc(
@@ -37,6 +39,18 @@ export function melbourneLocalToUtc(
 	const naive = new Date(Date.UTC(year, month - 1, day, hh, mm, ss, ms));
 	const offset = tzOffsetMillis(naive, "Australia/Melbourne");
 	return new Date(naive.getTime() - offset);
+}
+
+// Midnight Melbourne time, `daysAgo` Melbourne calendar days before today (C15).
+export function melbourneDayStart(daysAgo = 0, now = new Date()): Date {
+	const melb = new Date(
+		now.getTime() + tzOffsetMillis(now, "Australia/Melbourne"),
+	);
+	return melbourneLocalToUtc(
+		melb.getUTCFullYear(),
+		melb.getUTCMonth() + 1,
+		melb.getUTCDate() - daysAgo,
+	);
 }
 
 export function getPreviousWeekRange(): {

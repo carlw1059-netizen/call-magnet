@@ -48,6 +48,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { BRAND, escapeHtml, renderEmailShell } from "../_shared/emailStyles.ts";
+import { melbourneDayStart } from "../_shared/weekly-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -154,15 +155,10 @@ Deno.serve(async (req) => {
 		// Three trailing windows, all cumulative (each includes "now" and runs
 		// backward). "Last 7 days" includes today; "Last 30 days" includes the
 		// past week and today. Matches natural-language reading.
-		const windowStartToday = new Date(
-			now.getTime() - 24 * 60 * 60 * 1000,
-		).toISOString();
-		const windowStart7d = new Date(
-			now.getTime() - 7 * 24 * 60 * 60 * 1000,
-		).toISOString();
-		const windowStart30d = new Date(
-			now.getTime() - 30 * 24 * 60 * 60 * 1000,
-		).toISOString();
+		// C15: windows start at Melbourne midnight, so "today" is the Melbourne day.
+		const windowStartToday = melbourneDayStart(0, now).toISOString();
+		const windowStart7d = melbourneDayStart(6, now).toISOString();
+		const windowStart30d = melbourneDayStart(29, now).toISOString();
 
 		// ── fetch all active clients ───────────────────────────────────────────
 		// NOTE: spec said `subscription_status = 'active'` but the actual column

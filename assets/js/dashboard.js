@@ -595,8 +595,8 @@ async function loadStats() {
     if (rd > start) effectiveStart = rd.toISOString();
   }
 
-  const monthStartIso = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const todayStartIso = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+  const monthStartIso = melbourneStartOfMonthUtcIso();
+  const todayStartIso = melbourneStartOfTodayUtcIso();
   // For link-taps-today: respect reset_date if it occurred today (take whichever is later)
   const tapsTodayStart = effectiveStart > todayStartIso ? effectiveStart : todayStartIso;
 
@@ -604,10 +604,10 @@ async function loadStats() {
   try {
     [smsRes, clickRes, bookRes, monthSmsRes, tapsTodayRes] = await Promise.all([
       sb.from('sms_events').select('id', { count: 'exact' }).eq('client_id', clientId).gte('received_at', effectiveStart).lte('received_at', endIso),
-      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('created_at', effectiveStart).lte('created_at', endIso).eq('dismissed', false),
+      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', effectiveStart).lte('clicked_at', endIso).is('intent', null).eq('dismissed', false),
       sb.from('bookings').select('id', { count: 'exact' }).eq('client_id', clientId).gte('booked_at', effectiveStart).lte('booked_at', endIso),
       sb.from('sms_events').select('id', { count: 'exact' }).eq('client_id', clientId).gte('received_at', monthStartIso),
-      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', tapsTodayStart)
+      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', tapsTodayStart).is('intent', null).eq('dismissed', false)
     ]);
   } catch (e) {
     console.error('stats load failed', e);
@@ -821,6 +821,16 @@ function melbourneStartOfTodayUtcIso() {
   if (offsetMin < -720) offsetMin += 1440;
   if (offsetMin > 720)  offsetMin -= 1440;
   return new Date(Date.parse(ymd + 'T00:00:00Z') - offsetMin * 60000).toISOString();
+}
+
+// C9: midnight on the 1st of this month, Melbourne time, as UTC ISO.
+// Offset is sampled on the 1st itself, so a DST switch later in the month won't drift it.
+function melbourneStartOfMonthUtcIso() {
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit' }).format(new Date()) + '-01';
+  const sampleMelHour = parseInt(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Australia/Melbourne', hour: '2-digit', hour12: false
+  }).format(new Date(Date.parse(ymd + 'T12:00:00Z'))), 10);
+  return new Date(Date.parse(ymd + 'T00:00:00Z') - (sampleMelHour - 12) * 3600000).toISOString();
 }
 
 // Most recent Monday 5pm Melbourne as UTC ISO. The "week" for $-recovered resets here.
@@ -1535,41 +1545,24 @@ async function loadMiddleManSection() {
       countEl.innerHTML = '<span style="animation:pulse 1.4s ease-in-out infinite;display:inline-block;opacity:0.4;font-size:28px">—</span>';
     }
 
-    const todayName = new Date().toLocaleDateString('en-AU', { weekday: 'long' });
-
-    tile.insertAdjacentHTML('beforeend', '<div class="mm-tile-label">' + emoji + ' ' + rawLabel + '</div>');
+    tile.insertAdjacentHTML('beforeend', '<div class="mm-tile-label">' + _esc(emoji + ' ' + rawLabel) + '</div>');
     tile.appendChild(countEl);
-    tile.insertAdjacentHTML('beforeend', '<div class="mm-tile-sub">' + todayName + '</div>');
+    tile.insertAdjacentHTML('beforeend', '<div class="mm-tile-sub">This month</div>');
 
     const isUrlBtn = typeof btn.url === 'string' && btn.url.trim() !== '';
     tile.addEventListener('click', () => openMmPanel(rawLabel, display, formType, neonColor, btnId, isUrlBtn));
     grid.appendChild(tile);
-    tileCountEls.push({ countEl, formType, rawLabel, btnId });
+    tileCountEls.push({ countEl, formType, isUrlBtn });
   });
 
   // ── PHASE 2: Fetch counts in background, update tiles when ready ──────────
-  const monthStartIso    = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const mmEffectiveStart = (currentClient.reset_date && currentClient.reset_date > monthStartIso)
-    ? currentClient.reset_date : monthStartIso;
-
-  let submissions = [], clicks = [];
+  // One exact count per tile (C6: no 1,000-row cap), same query as the panel (C1/C2/C4).
+  let counts = [];
   try {
-    const [submissionsRes, clicksRes] = await Promise.all([
-      sb.from('middle_man_form_submissions')
-        .select('form_type')
-        .eq('client_id', currentClient.id)
-        .eq('done', false)
-        .eq('dismissed', false)
-        .gte('submitted_at', mmEffectiveStart),
-      sb.from('link_clicks')
-        .select('intent')
-        .eq('client_id', currentClient.id)
-        .not('intent', 'is', null)
-        .eq('dismissed', false)
-        .gte('clicked_at', mmEffectiveStart)
-    ]);
-    submissions = submissionsRes.data || [];
-    clicks      = clicksRes.data      || [];
+    const results = await Promise.all(tileCountEls.map(({ formType, isUrlBtn }) =>
+      mmButtonQuery('id', { count: 'exact', head: true }, formType, isUrlBtn, mmMonthStart())));
+    results.forEach(r => { if (r.error) throw r.error; });
+    counts = results.map(r => r.count || 0);
   } catch (e) {
     // Fetch failed — restore last known counts so tiles don't flicker to 0
     console.warn('MM section count fetch failed (keeping last known counts):', e);
@@ -1581,33 +1574,28 @@ async function loadMiddleManSection() {
     return;
   }
 
-  const submissionCounts = {};
-  submissions.forEach(s => {
-    submissionCounts[s.form_type] = (submissionCounts[s.form_type] || 0) + 1;
-  });
-
-  tileCountEls.forEach(({ countEl, formType, rawLabel, btnId }) => {
-    let count = 0;
-    var hasUrl = enabledBtns.find(function(b) {
-      var id = (b.id || '').trim();
-      return id === btnId || (!id && mmClassifyLabel((b.label || '').trim()) === formType);
-    });
-    var isUrlButton = hasUrl && typeof hasUrl.url === 'string' && hasUrl.url.trim() !== '';
-
-    if (isUrlButton) {
-      count = clicks.filter(c => c.intent && (
-          (btnId && c.intent === btnId) ||
-          c.intent.toLowerCase().includes(rawLabel.toLowerCase())
-        )).length;
-    } else {
-      count = submissionCounts[formType] || 0;
-    }
+  tileCountEls.forEach(({ countEl, formType }, i) => {
+    const count = counts[i];
     // Persist confirmed count before updating DOM
     mmLastCounts[formType] = count;
     countEl.textContent = count;
   });
   mmDataLoaded = true;
-  loadHeatmap().catch(e => console.warn('loadHeatmap failed silently:', e));
+  loadHeatmap(enabledBtns).catch(e => console.warn('loadHeatmap failed silently:', e));
+}
+
+// Start of this month in Melbourne, or the reset date if that is later (C9).
+function mmMonthStart() {
+  const m = melbourneStartOfMonthUtcIso();
+  return (currentClient.reset_date && currentClient.reset_date > m) ? currentClient.reset_date : m;
+}
+
+// The one rule for a button's number, used by both tile and panel (C1/C2/C4):
+// rows for this exact button ID since `start`, not dismissed, done or not.
+function mmButtonQuery(sel, opts, key, isUrlButton, start) {
+  return isUrlButton
+    ? sb.from('link_clicks').select(sel, opts).eq('client_id', currentClient.id).eq('dismissed', false).eq('intent', key).gte('clicked_at', start)
+    : sb.from('middle_man_form_submissions').select(sel, opts).eq('client_id', currentClient.id).eq('form_type', key).eq('dismissed', false).gte('submitted_at', start);
 }
 
 // ── Open slide-out panel for a tile ──────────────────────────────────────
@@ -1631,44 +1619,24 @@ async function openMmPanel(rawLabel, displayLabel, formType, neonColor, btnId, i
   panel.classList.add('open');
   document.body.classList.add('panel-open');
 
-  const monthStartIso = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const panelStart = (currentClient.reset_date && currentClient.reset_date > monthStartIso)
-    ? currentClient.reset_date : monthStartIso;
-
-  let records = [];
+  let records = [], total = null;
+  var panelIsUrl = !!isUrlButton;
   try {
-    var panelIsUrl = !!isUrlButton;
-
-    if (panelIsUrl) {
-      const intentFilter = btnId || formType;
-      const { data } = await sb.from('link_clicks')
-        .select('id, intent, clicked_at, customer_number, dismissed')
-        .eq('client_id', currentClient.id)
-        .eq('dismissed', false)
-        .eq('intent', intentFilter)
-        .gte('clicked_at', panelStart)
-        .order('clicked_at', { ascending: false })
-        .limit(50);
-      records = data || [];
-    } else {
-      const { data } = await sb.from('middle_man_form_submissions')
-        .select('*')
-        .eq('client_id', currentClient.id)
-        .eq('form_type', formType)
-        .eq('dismissed', false)
-        .gte('submitted_at', panelStart)
-        .order('submitted_at', { ascending: false })
-        .limit(50);
-      records = data || [];
-    }
+    const { data, count: exact } = await mmButtonQuery(
+        panelIsUrl ? 'id, intent, clicked_at, customer_number, dismissed' : '*',
+        { count: 'exact' }, formType, panelIsUrl, mmMonthStart())
+      .order(panelIsUrl ? 'clicked_at' : 'submitted_at', { ascending: false })
+      .limit(50);
+    records = data || [];
+    total = exact;
   } catch (e) {
     console.warn('MM panel fetch failed', e);
   }
 
-  const count = records.length;
+  // Same number as the tile, even when more than the 50 cards shown.
+  const count = total ?? records.length;
   const word  = panelIsUrl ? 'tap' : 'request';
-  const dayName = new Date().toLocaleDateString('en-AU', { weekday: 'long' });
-  subEl.textContent = count + ' ' + word + (count !== 1 ? 's' : '') + ' this ' + dayName;
+  subEl.textContent = count + ' ' + word + (count !== 1 ? 's' : '') + ' this month';
 
   if (records.length === 0) {
     bodyEl.innerHTML = '<div class="mm-empty">★ No requests yet</div>';
@@ -1842,7 +1810,7 @@ function mmRow(key, val, rawHtml) {
 
 function _esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-async function loadHeatmap() {
+async function loadHeatmap(btns) {
   if (!currentClient) return;
   const gridEl  = document.getElementById('heatmapGrid');
   const barsEl  = document.getElementById('intentBars');
@@ -1850,18 +1818,20 @@ async function loadHeatmap() {
 
   const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
 
-  let heatmapRows = [], clickRows = [];
+  // C11: real buttons only, by ID, shown with their label. C6: exact counts, no 1,000-row cap.
+  const realBtns = (btns || []).filter(b => b.id);
+  let heatmapRows = [], btnCounts = [];
   try {
-    const [heatmapRes, clicksRes] = await Promise.all([
+    const [heatmapRes, ...btnRes] = await Promise.all([
       sb.rpc('get_heatmap_data', { p_client_id: currentClient.id, p_date_from: ninetyDaysAgo, p_date_to: new Date().toISOString() }),
-      sb.from('link_clicks')
-        .select('intent,hour_of_day')
+      ...realBtns.map(b => sb.from('link_clicks')
+        .select('id', { count: 'exact', head: true })
         .eq('client_id', currentClient.id)
-        .not('intent', 'is', null)
-        .gte('clicked_at', ninetyDaysAgo),
+        .eq('intent', b.id)
+        .gte('clicked_at', ninetyDaysAgo)),
     ]);
     heatmapRows = heatmapRes.data || [];
-    clickRows   = clicksRes.data  || [];
+    btnCounts   = realBtns.map((b, i) => [(b.label || b.id).trim(), btnRes[i].count || 0]).filter(r => r[1] > 0);
   } catch (e) {
     console.warn('loadHeatmap fetch failed:', e);
     return;
@@ -1914,12 +1884,8 @@ async function loadHeatmap() {
   }
 
   // ── Intent bars ───────────────────────────────────────────────────────────
-  if (clickRows.length > 0) {
-    const byIntent = {};
-    clickRows.forEach(r => {
-      byIntent[r.intent] = (byIntent[r.intent] || 0) + 1;
-    });
-    const sorted = Object.entries(byIntent).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (btnCounts.length > 0) {
+    const sorted = btnCounts.sort((a, b) => b[1] - a[1]).slice(0, 6);
     const maxVal = sorted[0][1];
     const bars = sorted.map(([intent, count]) => {
       const pct = Math.round(count / maxVal * 100);

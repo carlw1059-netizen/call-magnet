@@ -31,34 +31,45 @@ export interface ClientStats {
 	socialTaps: Array<{ platform: string; count: number }>;
 }
 
-async function fetchButtonClicksWithHours(clientId: string): Promise<
+// C6: the database hands back at most 1,000 rows per ask, so ask page by page.
+async function fetchAllRows<T>(url: string): Promise<T[] | null> {
+	const rows: T[] = [];
+	for (let offset = 0; ; offset += 1000) {
+		const res = await fetch(`${url}&order=id&limit=1000&offset=${offset}`, {
+			headers: {
+				apikey: SUPABASE_SERVICE_ROLE_KEY,
+				Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+			},
+		});
+		if (!res.ok) return null;
+		const page = (await res.json()) as T[];
+		rows.push(...page);
+		if (page.length < 1000) return rows;
+	}
+}
+
+async function fetchButtonClicksWithHours(
+	clientId: string,
+	weekStart: string,
+	weekEnd: string,
+): Promise<
 	Array<{
 		intent: string;
 		count: number;
 		peakHours: Array<{ hour: number; count: number }>;
 	}>
 > {
-	const ninetyDaysAgo = new Date(
-		Date.now() - 90 * 24 * 60 * 60 * 1000,
-	).toISOString();
+	// C13: this week only, same window as the rest of the email.
 	const url =
 		`${SUPABASE_URL}/rest/v1/link_clicks` +
 		`?client_id=eq.${encodeURIComponent(clientId)}` +
-		`&clicked_at=gte.${encodeURIComponent(ninetyDaysAgo)}` +
+		`&clicked_at=gte.${encodeURIComponent(weekStart)}` +
+		`&clicked_at=lte.${encodeURIComponent(weekEnd)}` +
 		`&intent=not.is.null` +
 		`&intent=not.like.social_%25` +
 		`&select=intent,hour_of_day`;
-	const res = await fetch(url, {
-		headers: {
-			apikey: SUPABASE_SERVICE_ROLE_KEY,
-			Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-		},
-	});
-	if (!res.ok) return [];
-	const rows = (await res.json()) as Array<{
-		intent: string;
-		hour_of_day: number;
-	}>;
+	const rows = await fetchAllRows<{ intent: string; hour_of_day: number }>(url);
+	if (!rows) return [];
 	const byIntent: Record<string, Record<number, number>> = {};
 	for (const row of rows) {
 		if (!byIntent[row.intent]) byIntent[row.intent] = {};
@@ -99,14 +110,8 @@ async function fetchSocialTaps(
 		`&clicked_at=lte.${encodeURIComponent(weekEnd)}` +
 		`&intent=like.social_%25` +
 		`&select=intent`;
-	const res = await fetch(url, {
-		headers: {
-			apikey: SUPABASE_SERVICE_ROLE_KEY,
-			Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-		},
-	});
-	if (!res.ok) return [];
-	const rows = (await res.json()) as Array<{ intent: string }>;
+	const rows = await fetchAllRows<{ intent: string }>(url);
+	if (!rows) return [];
 	const counts: Record<string, number> = {};
 	for (const row of rows) {
 		if (row.intent in SOCIAL_FRIENDLY)
@@ -143,7 +148,7 @@ async function fetchHeatmapData(
 	return res.json();
 }
 
-async function countLinkClicksExcludingSocial(
+async function countPageVisits(
 	clientId: string,
 	weekStart: string,
 	weekEnd: string,
@@ -154,7 +159,7 @@ async function countLinkClicksExcludingSocial(
 			`?client_id=eq.${encodeURIComponent(clientId)}` +
 			`&clicked_at=gte.${encodeURIComponent(weekStart)}` +
 			`&clicked_at=lte.${encodeURIComponent(weekEnd)}` +
-			`&or=(intent.is.null,intent.not.like.social_%25)` +
+			`&intent=is.null` + // C12: page visits only; taps have an intent
 			`&select=id`;
 		const res = await fetch(url, {
 			method: "HEAD",
@@ -193,10 +198,10 @@ export async function calcClientStats(
 	] = await Promise.all([
 		countRows("sms_events", "received_at", client.id, weekStart, weekEnd),
 		countRows("opt_outs", "opted_out_at", client.id, weekStart, weekEnd),
-		countLinkClicksExcludingSocial(client.id, weekStart, weekEnd),
+		countPageVisits(client.id, weekStart, weekEnd),
 		countRows("bookings", "booked_at", client.id, weekStart, weekEnd),
 		countRows("sms_events", "received_at", client.id, periodStart, now),
-		fetchButtonClicksWithHours(client.id),
+		fetchButtonClicksWithHours(client.id, weekStart, weekEnd),
 		fetchHeatmapData(client.id),
 		fetchSocialTaps(client.id, weekStart, weekEnd),
 	]);
