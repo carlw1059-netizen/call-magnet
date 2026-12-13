@@ -527,6 +527,17 @@ verify_jwt = false
 [functions.log-click]
 verify_jwt = false
 
+# Socials copies of log-middle-man-tap, log-click and submit-middle-man-form (cm1.au/s/<slug>).
+# Called by the customer's browser — no Supabase JWT, same as the Phone ones.
+[functions.log-bio-tap]
+verify_jwt = false
+
+[functions.log-bio-click]
+verify_jwt = false
+
+[functions.submit-bio-form]
+verify_jwt = false
+
 # delete-client is called from the admin page which carries no Supabase JWT.
 [functions.delete-client]
 verify_jwt = false
