@@ -109,7 +109,7 @@ Deno.test("Carl's digest: info pack once, no demo/test clients, Melbourne week (
 	const digest = calls.filter((u) =>
 		(u.includes("/sms_events?") || u.includes("/link_clicks?")) && !u.includes("client_id=eq.")
 	);
-	assertEquals(digest.length, 5, digest.join("\n"));
+	assertEquals(digest.length, 7, digest.join("\n")); // 5 Phone lines + 2 Socials lines (stage 5)
 	for (const u of digest) {
 		assert(u.includes("client_id=not.in.(demo-1,test-2)"), `demo/test included: ${u}`);
 		assert(/=lte\./.test(u), `no week end: ${u}`);
@@ -151,4 +151,125 @@ Deno.test("dashboard: a button's count matches its exact ID only, tile and panel
 	// Tile and panel both go through the one rule; label matching is gone.
 	assertEquals(dash.match(/mmButtonQuery\(/g)?.length, 3); // definition + tile + panel
 	assert(!dash.includes("includes(rawLabel"), "label-contains matching still present");
+});
+
+// ── Socials stage 5: Phone numbers count Phone rows only; Socials counted apart ──
+Deno.test("weekly email: Phone numbers count Phone rows only (Socials stage 5)", async () => {
+	calls.length = 0;
+	await calcClientStats(client, WEEK_START, WEEK_END);
+	const phone = calls.filter((u) => u.includes("/link_clicks") && u.includes("client_id=eq.c1") && !u.includes("source=eq.socials") && !u.includes("offset=1000"));
+	assertEquals(phone.length, 3, phone.join("\n")); // page visits, buttons, social icons
+	for (const u of phone) assert(u.includes("source=eq.phone"), `Phone count includes Socials: ${u}`);
+});
+
+Deno.test("weekly email: Socials visits and buttons counted apart (Socials stage 5)", async () => {
+	calls.length = 0;
+	const stats = await calcClientStats(client, WEEK_START, WEEK_END);
+	const soc = calls.filter((u) => u.includes("/link_clicks") && u.includes("source=eq.socials"));
+	assert(soc.some((u) => u.includes("intent=is.null")), "no Socials visit count");
+	assert(soc.some((u) => u.includes("intent=not.is.null")), "no Socials button count");
+	assertEquals(stats.socialsVisits, 5);
+	assertEquals(stats.socialsButtonClicks[0].count, 1005);
+});
+
+Deno.test("weekly email: Socials panel only when there is Socials activity (Socials stage 5)", async () => {
+	const { buildWeeklyEmailHtml } = await import("../supabase/functions/_shared/weekly-email.ts");
+	const base = await calcClientStats(client, WEEK_START, WEEK_END);
+	const none = await buildWeeklyEmailHtml(client, { ...base, socialsVisits: 0, socialsButtonClicks: [] }, "Mon", "Sun");
+	assert(!none.includes("Socials"), "Phone-only client sees a Socials panel");
+	const some = await buildWeeklyEmailHtml(client, { ...base, socialsVisits: 2, socialsButtonClicks: [{ intent: "menu", count: 3, peakHours: [] }] }, "Mon", "Sun");
+	assert(some.includes("Your Socials page"), "Socials panel missing");
+	assert(some.includes("People who opened your Socials page"), "Socials visits row missing");
+});
+
+Deno.test("Carl's digest: Phone lines count Phone only, Socials lines added (Socials stage 5)", async () => {
+	// weekly-summary was started by the digest test above; run it again through a fresh import handle.
+	let handler: ((req: Request) => Promise<Response>) | undefined;
+	const realServe = Deno.serve;
+	// deno-lint-ignore no-explicit-any
+	(Deno as any).serve = (h: (req: Request) => Promise<Response>) => { handler = h; };
+	await import("../supabase/functions/weekly-summary/index.ts?stage5");
+	// deno-lint-ignore no-explicit-any
+	(Deno as any).serve = realServe;
+	assert(handler, "weekly-summary did not start");
+	calls.length = 0;
+	await handler(new Request("http://fake.test/", { method: "POST", headers: { "X-Internal-Secret": "fake-secret" } }));
+	const clicks = calls.filter((u) => u.includes("/link_clicks?") && !u.includes("client_id=eq."));
+	const phone = clicks.filter((u) => !u.includes("source=eq.socials"));
+	assertEquals(phone.length, 3, phone.join("\n"));
+	for (const u of phone) assert(u.includes("source=eq.phone"), `Phone digest line includes Socials: ${u}`);
+	const soc = clicks.filter((u) => u.includes("source=eq.socials"));
+	assertEquals(soc.length, 2, soc.join("\n")); // Socials visits + Socials button taps
+	for (const u of soc) assert(u.includes("client_id=not.in.(demo-1,test-2)"), `demo/test included: ${u}`);
+});
+
+Deno.test("dashboard: Phone tiles count Phone rows, Socials tiles count Socials rows (Socials stage 5)", () => {
+	const filters: string[] = [];
+	const q = new Proxy({}, {
+		get: (_t, op: string) => (...args: unknown[]) => { filters.push(`${op}(${args.map(String).join(",")})`); return q; },
+	});
+	const sb = { from: (t: string) => { filters.push(`from(${t})`); return q; } };
+	const mmButtonQuery = new Function("sb", "currentClient", fnSrc("mmButtonQuery") + "; return mmButtonQuery;")(sb, { id: "c1" });
+	mmButtonQuery("id", {}, "menu", true, "2026-12-01", "phone");
+	assert(filters.includes("eq(source,phone)"), filters.join(" "));
+	filters.length = 0;
+	mmButtonQuery("*", {}, "change_cancel", false, "2026-12-01", "socials");
+	assert(filters.includes("from(middle_man_form_submissions)") && filters.includes("eq(source,socials)"), filters.join(" "));
+	// Page visits, today's taps, activity feed and the 90-day button bars stay Phone only.
+	const phoneOnly = dash.match(/from\('link_clicks'\)[^\n]*/g) ?? [];
+	for (const line of phoneOnly) {
+		if (line.includes(".eq('source', source)") || line.includes("mm-dismiss") || line.trim() === "from('link_clicks')") continue; // tile rule / dismiss button / 90-day bars (checked below)
+		assert(line.includes(".eq('source', 'phone')"), `not Phone-only: ${line}`);
+	}
+	assert(dash.includes("loadHeatmap") && /\.eq\('intent', b\.id\)\s*\n\s*\.eq\('source', 'phone'\)/.test(dash), "90-day button bars not Phone-only");
+	assert(dash.includes("'bio_buttons'") && dash.includes("mmBioSection"), "no Socials tiles");
+});
+
+Deno.test("monthly report: Phone taps Phone only, Socials taps shown only when there are any (Socials stage 5)", async () => {
+	const mig = await Deno.readTextFile(new URL("../supabase/migrations/20261213000002_reports_phone_only.sql", import.meta.url)).catch(() => "");
+	assert(/create or replace view public\.v_tap_rate[\s\S]*where link_clicks\.source = 'phone'/i.test(mig), "v_tap_rate still counts Socials");
+	assert(/create or replace view public\.v_suburb_benchmarks[\s\S]*link_clicks\.source = 'phone'/i.test(mig), "v_suburb_benchmarks still counts Socials");
+	const mr = await Deno.readTextFile(new URL("../supabase/functions/monthly-report/index.ts", import.meta.url));
+	assert(/\.eq\("source", "socials"\)/.test(mr), "monthly report does not count Socials");
+	assert(/socials_count > 0/.test(mr), "Socials tile not hidden for Phone-only clients");
+});
+
+Deno.test("dashboard: 3 Phone taps + 2 Socials taps on a same-named button show as 3 and 2 (Socials stage 5)", async () => {
+	const el = () => {
+		const e: Record<string, unknown> = {
+			style: { setProperty() {} }, children: [] as unknown[], textContent: "", innerHTML: "", className: "",
+			classList: { add() {}, remove() {} },
+			appendChild(c: unknown) { (e.children as unknown[]).push(c); }, insertAdjacentHTML() {}, addEventListener() {},
+		};
+		return e;
+	};
+	const els: Record<string, ReturnType<typeof el>> = { mmSection: el(), mmGrid: el(), mmBioSection: el(), mmBioGrid: el() };
+	const document = { getElementById: (id: string) => els[id] ?? null, createElement: el };
+	// Fake database: link_clicks for intent "menu" = 3 Phone rows, 2 Socials rows.
+	const sb = {
+		from: () => {
+			const f: Record<string, string> = {};
+			const q: Record<string, unknown> = {
+				select: () => q, gte: () => q, eq: (k: string, v: string) => { f[k] = v; return q; },
+				then: (ok: (r: unknown) => unknown) => ok({ count: f.source === "phone" ? 3 : f.source === "socials" ? 2 : 99, error: null }),
+			};
+			return q;
+		},
+	};
+	const btn = { id: "menu", label: "Menu", url: "https://example.com" };
+	const currentClient = { id: "c1", middle_man_enabled: true, middle_man_buttons: [btn], bio_buttons: [btn] };
+	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
+	const run = new Function("document", "sb", "currentClient", "console",
+		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
+		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {}, loadHeatmap = async () => {};
+		 ${src}; return loadMiddleManSection;`);
+	const load = run(document, sb, currentClient, console);
+	await load();
+	await new Promise((r) => setTimeout(r, 20));
+	const countOf = (grid: string) => {
+		const tile = (els[grid].children as Array<{ children: Array<{ className: string; textContent: unknown }> }>)[0];
+		return tile.children.find((c) => c.className === "mm-tile-count")?.textContent;
+	};
+	assertEquals(countOf("mmGrid"), 3, "Phone tile");
+	assertEquals(countOf("mmBioGrid"), 2, "Socials tile");
 });

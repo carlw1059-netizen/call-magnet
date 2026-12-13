@@ -604,10 +604,10 @@ async function loadStats() {
   try {
     [smsRes, clickRes, bookRes, monthSmsRes, tapsTodayRes] = await Promise.all([
       sb.from('sms_events').select('id', { count: 'exact' }).eq('client_id', clientId).gte('received_at', effectiveStart).lte('received_at', endIso),
-      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', effectiveStart).lte('clicked_at', endIso).is('intent', null).eq('dismissed', false),
+      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', effectiveStart).lte('clicked_at', endIso).is('intent', null).eq('dismissed', false).eq('source', 'phone'),
       sb.from('bookings').select('id', { count: 'exact' }).eq('client_id', clientId).gte('booked_at', effectiveStart).lte('booked_at', endIso),
       sb.from('sms_events').select('id', { count: 'exact' }).eq('client_id', clientId).gte('received_at', monthStartIso),
-      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', tapsTodayStart).is('intent', null).eq('dismissed', false)
+      sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', tapsTodayStart).is('intent', null).eq('dismissed', false).eq('source', 'phone')
     ]);
   } catch (e) {
     console.error('stats load failed', e);
@@ -774,6 +774,8 @@ function renderTilesForMode(mode) {
   if (mode !== 'restaurant') {
     const mmSec = document.getElementById('mmSection');
     if (mmSec) mmSec.classList.remove('visible');
+    const mmBioSec = document.getElementById('mmBioSection');
+    if (mmBioSec) mmBioSec.classList.remove('visible');
     if (mmRefreshInterval !== null) {
       clearInterval(mmRefreshInterval);
       mmRefreshInterval = null;
@@ -940,7 +942,7 @@ async function loadActivity(clientId, startIso, endIso, parentRequestId) {
   try {
     [smsRes, clickRes, bookRes] = await Promise.all([
       sb.from('sms_events').select('customer_number,received_at').eq('client_id', clientId).gte('received_at', startIso).lte('received_at', endIso).order('received_at', { ascending: false }).limit(30),
-      sb.from('link_clicks').select('customer_number,created_at').eq('client_id', clientId).gte('created_at', startIso).lte('created_at', endIso).order('created_at', { ascending: false }).limit(30),
+      sb.from('link_clicks').select('customer_number,created_at').eq('client_id', clientId).eq('source', 'phone').gte('created_at', startIso).lte('created_at', endIso).order('created_at', { ascending: false }).limit(30),
       sb.from('bookings').select('id,booked_at,source').eq('client_id', clientId).gte('booked_at', startIso).lte('booked_at', endIso).order('booked_at', { ascending: false }).limit(30)
     ]);
   } catch (e) {
@@ -1484,19 +1486,28 @@ function mmFormatTime(iso) {
 }
 
 // ── Render the Customer requests tiles section ─────────────────────────────
-async function loadMiddleManSection() {
+// Socials stage 5: the same tiles for the Socials page buttons (bio_buttons), counting
+// only Socials rows. Called with no source (all existing callers) = Phone, plus Socials.
+async function loadMiddleManSection(source) {
+  if (!source) {
+    loadMiddleManSection('socials').catch(e => console.warn('Socials section load failed', e));
+    source = 'phone';
+  }
   if (!currentClient) return;
   if (!currentClient.middle_man_enabled) return;
 
-  const sectionEl = document.getElementById('mmSection');
+  const isSocials = source === 'socials';
+  const sectionEl = document.getElementById(isSocials ? 'mmBioSection' : 'mmSection');
   if (!sectionEl) return;
+  const field = isSocials ? 'bio_buttons' : 'middle_man_buttons';
+  const keyOf = (formType) => isSocials ? 'socials:' + formType : formType;
 
   // Parse buttons JSON (may be array or string from Supabase)
   let buttons = [];
   try {
-    buttons = Array.isArray(currentClient.middle_man_buttons)
-      ? currentClient.middle_man_buttons
-      : JSON.parse(currentClient.middle_man_buttons || '[]');
+    buttons = Array.isArray(currentClient[field])
+      ? currentClient[field]
+      : JSON.parse(currentClient[field] || '[]');
   } catch (_) { buttons = []; }
 
   const enabledBtns = buttons
@@ -1514,7 +1525,7 @@ async function loadMiddleManSection() {
   // Never hide a tile or the section because there is no data yet.
   sectionEl.classList.add('visible');
 
-  const grid = document.getElementById('mmGrid');
+  const grid = document.getElementById(isSocials ? 'mmBioGrid' : 'mmGrid');
   if (!grid) return;
   grid.innerHTML = '';
 
@@ -1537,9 +1548,9 @@ async function loadMiddleManSection() {
 
     const countEl = document.createElement('div');
     countEl.className = 'mm-tile-count';
-    if (mmDataLoaded && formType in mmLastCounts) {
+    if (mmDataLoaded && keyOf(formType) in mmLastCounts) {
       // Show last confirmed count — no flicker on re-render
-      countEl.textContent = mmLastCounts[formType];
+      countEl.textContent = mmLastCounts[keyOf(formType)];
     } else {
       // First ever render — show pulsing dash as loading skeleton
       countEl.innerHTML = '<span style="animation:pulse 1.4s ease-in-out infinite;display:inline-block;opacity:0.4;font-size:28px">—</span>';
@@ -1550,7 +1561,7 @@ async function loadMiddleManSection() {
     tile.insertAdjacentHTML('beforeend', '<div class="mm-tile-sub">This month</div>');
 
     const isUrlBtn = typeof btn.url === 'string' && btn.url.trim() !== '';
-    tile.addEventListener('click', () => openMmPanel(rawLabel, display, formType, neonColor, btnId, isUrlBtn));
+    tile.addEventListener('click', () => openMmPanel(rawLabel, display, formType, neonColor, btnId, isUrlBtn, source));
     grid.appendChild(tile);
     tileCountEls.push({ countEl, formType, isUrlBtn });
   });
@@ -1560,15 +1571,15 @@ async function loadMiddleManSection() {
   let counts = [];
   try {
     const results = await Promise.all(tileCountEls.map(({ formType, isUrlBtn }) =>
-      mmButtonQuery('id', { count: 'exact', head: true }, formType, isUrlBtn, mmMonthStart())));
+      mmButtonQuery('id', { count: 'exact', head: true }, formType, isUrlBtn, mmMonthStart(), source)));
     results.forEach(r => { if (r.error) throw r.error; });
     counts = results.map(r => r.count || 0);
   } catch (e) {
     // Fetch failed — restore last known counts so tiles don't flicker to 0
     console.warn('MM section count fetch failed (keeping last known counts):', e);
     tileCountEls.forEach(({ countEl, formType }) => {
-      if (formType in mmLastCounts) {
-        countEl.textContent = mmLastCounts[formType];
+      if (keyOf(formType) in mmLastCounts) {
+        countEl.textContent = mmLastCounts[keyOf(formType)];
       }
     });
     return;
@@ -1577,10 +1588,11 @@ async function loadMiddleManSection() {
   tileCountEls.forEach(({ countEl, formType }, i) => {
     const count = counts[i];
     // Persist confirmed count before updating DOM
-    mmLastCounts[formType] = count;
+    mmLastCounts[keyOf(formType)] = count;
     countEl.textContent = count;
   });
   mmDataLoaded = true;
+  if (isSocials) return; // missed-call patterns and 90-day bars are Phone only
   loadHeatmap(enabledBtns).catch(e => console.warn('loadHeatmap failed silently:', e));
 }
 
@@ -1592,14 +1604,15 @@ function mmMonthStart() {
 
 // The one rule for a button's number, used by both tile and panel (C1/C2/C4):
 // rows for this exact button ID since `start`, not dismissed, done or not.
-function mmButtonQuery(sel, opts, key, isUrlButton, start) {
+// source: 'phone' or 'socials' (Socials stage 5) — each tile counts its own page only.
+function mmButtonQuery(sel, opts, key, isUrlButton, start, source) {
   return isUrlButton
-    ? sb.from('link_clicks').select(sel, opts).eq('client_id', currentClient.id).eq('dismissed', false).eq('intent', key).gte('clicked_at', start)
-    : sb.from('middle_man_form_submissions').select(sel, opts).eq('client_id', currentClient.id).eq('form_type', key).eq('dismissed', false).gte('submitted_at', start);
+    ? sb.from('link_clicks').select(sel, opts).eq('client_id', currentClient.id).eq('dismissed', false).eq('intent', key).eq('source', source).gte('clicked_at', start)
+    : sb.from('middle_man_form_submissions').select(sel, opts).eq('client_id', currentClient.id).eq('form_type', key).eq('dismissed', false).eq('source', source).gte('submitted_at', start);
 }
 
 // ── Open slide-out panel for a tile ──────────────────────────────────────
-async function openMmPanel(rawLabel, displayLabel, formType, neonColor, btnId, isUrlButton) {
+async function openMmPanel(rawLabel, displayLabel, formType, neonColor, btnId, isUrlButton, source) {
   const overlay = document.getElementById('mmPanelOverlay');
   const panel   = document.getElementById('mmPanel');
   const titleEl = document.getElementById('mmPanelTitle');
@@ -1624,7 +1637,7 @@ async function openMmPanel(rawLabel, displayLabel, formType, neonColor, btnId, i
   try {
     const { data, count: exact } = await mmButtonQuery(
         panelIsUrl ? 'id, intent, clicked_at, customer_number, dismissed' : '*',
-        { count: 'exact' }, formType, panelIsUrl, mmMonthStart())
+        { count: 'exact' }, formType, panelIsUrl, mmMonthStart(), source || 'phone')
       .order(panelIsUrl ? 'clicked_at' : 'submitted_at', { ascending: false })
       .limit(50);
     records = data || [];
@@ -1828,6 +1841,7 @@ async function loadHeatmap(btns) {
         .select('id', { count: 'exact', head: true })
         .eq('client_id', currentClient.id)
         .eq('intent', b.id)
+        .eq('source', 'phone')
         .gte('clicked_at', ninetyDaysAgo)),
     ]);
     heatmapRows = heatmapRes.data || [];
