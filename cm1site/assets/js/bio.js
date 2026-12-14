@@ -114,7 +114,7 @@
       + '&account_status=eq.active'
       + '&bio_enabled=eq.true' // Socials page switched OFF = 'not available'
       // Phone-only things are NOT read: Phone background video/photo, social icons (14 Dec). Logo is shared.
-      + '&select=business_name,middle_man_logo_url,middle_man_promo_text,'
+      + '&select=business_name,middle_man_logo_url,'
       + 'middle_man_slug,middle_man_buttons:bio_buttons,middle_man_show_whats_on,vertical'
       + '&limit=1';
     var res = await fetch(url, {
@@ -603,7 +603,6 @@
     var bgType      = client.middle_man_background_type || 'image';
     if (bgUrl && bgType === 'image') bgUrl = bgUrl + '?v=' + Date.now();
     var businessName = client.business_name || '';
-    var promoText   = client.middle_man_promo_text || '';
     var buttons     = [];
 
     var showWhatsOn = client.middle_man_show_whats_on === true;
@@ -766,7 +765,7 @@
       document.getElementById('mainPage').classList.add('no-bg');
     }
 
-    // ── Business name + promo ─────────────────────────────────────────────
+    // ── Business name ─────────────────────────────────────────────────────
     document.title = businessName || 'CallMagnet';
 
       // ── OG tags — set dynamically after client data loads ──────────────────
@@ -980,12 +979,6 @@
         woImg.src = bgUrl;
         woImg.alt = businessName;
         inner.appendChild(woImg);
-      }
-      if (promoText) {
-        var p = document.createElement('p');
-        p.className = 'whats-on-text';
-        p.textContent = promoText;
-        inner.appendChild(p);
       }
       var woBtn     = document.getElementById('whatsOnBtn');
       var woContent = document.getElementById('whatsOnContent');

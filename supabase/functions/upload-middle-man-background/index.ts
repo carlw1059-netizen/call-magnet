@@ -8,7 +8,6 @@
 // Input: multipart/form-data
 //   client_id  (string, uuid)   — required
 //   file       (binary)         — required, JPEG/PNG image OR MP4 video
-//   promo_text (string, ≤80ch)  — optional
 //
 // Image processing (JPEG/PNG — imagescript, pure TS, no native deps):
 //   • Validates minimum 600×800px before processing
@@ -154,8 +153,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		}
 
 		const clientId = (formData.get("client_id") as string | null)?.trim() ?? "";
-		const promoRaw =
-			(formData.get("promo_text") as string | null)?.trim() ?? null;
 		const fileEntry = formData.get("file");
 
 		if (!clientId) {
@@ -185,14 +182,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 				detail: "file field is required",
 			});
 		}
-		if (promoRaw !== null && promoRaw.length > 80) {
-			return json(400, {
-				ok: false,
-				error: "validation_failed",
-				detail: `promo_text must be ≤ 80 characters (got ${promoRaw.length})`,
-			});
-		}
-		const promoText = promoRaw;
 
 		// ── 2b. Auth: confirm ownership or admin ────────────────────────────────
 		if (!isAdminCall) {
@@ -443,9 +432,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			mux_asset_id: null,
 		};
 		if (bgType === "image") updatePayload.video_processing_status = "none";
-		if (promoText !== null) {
-			updatePayload.middle_man_promo_text = promoText;
-		}
 
 		const { error: updateErr } = await supa
 			.from("clients")

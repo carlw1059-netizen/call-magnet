@@ -114,7 +114,7 @@
     var url = SUPABASE_URL + '/rest/v1/clients'
       + '?middle_man_slug=eq.' + encodeURIComponent(slug)
       + '&account_status=eq.active'
-      + '&select=business_name,middle_man_logo_url,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_promo_text,'
+      + '&select=business_name,middle_man_logo_url,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,'
       + 'middle_man_buttons,middle_man_show_whats_on,vertical,'
       + 'social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,'
       + 'social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,'
@@ -606,7 +606,6 @@
     var bgType      = client.middle_man_background_type || 'image';
     if (bgUrl && bgType === 'image') bgUrl = bgUrl + '?v=' + Date.now();
     var businessName = client.business_name || '';
-    var promoText   = client.middle_man_promo_text || '';
     var buttons     = [];
 
     var showWhatsOn = client.middle_man_show_whats_on === true;
@@ -769,7 +768,7 @@
       document.getElementById('mainPage').classList.add('no-bg');
     }
 
-    // ── Business name + promo ─────────────────────────────────────────────
+    // ── Business name ─────────────────────────────────────────────────────
     document.title = businessName || 'CallMagnet';
 
       // ── OG tags — set dynamically after client data loads ──────────────────
@@ -983,12 +982,6 @@
         woImg.src = bgUrl;
         woImg.alt = businessName;
         inner.appendChild(woImg);
-      }
-      if (promoText) {
-        var p = document.createElement('p');
-        p.className = 'whats-on-text';
-        p.textContent = promoText;
-        inner.appendChild(p);
       }
       var woBtn     = document.getElementById('whatsOnBtn');
       var woContent = document.getElementById('whatsOnContent');

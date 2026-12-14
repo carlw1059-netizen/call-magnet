@@ -384,11 +384,6 @@
     display: block;
     margin-bottom: 10px;
   }
-  .whats-on-text {
-    font-size: 14px;
-    color: rgba(255,255,255,0.75);
-    line-height: 1.5;
-  }
 
   /* ── Inline forms ────────────────────────────────────────────────────────── */
   .form-wrap {

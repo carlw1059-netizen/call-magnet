@@ -364,7 +364,7 @@ async function loadClientForEdit(clientId) {
   try {
     var result = await mmaSb
       .from('clients')
-      .select('id,business_name,email,vertical,middle_man_enabled,middle_man_slug,booking_url,middle_man_logo_url,middle_man_promo_text,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_buttons,middle_man_updated_at,is_demo_account,is_locked,customer_sms_template,twilio_number,twilio_number_2,schedule_enabled,manual_line_override,social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color,bio_slug,bio_buttons,bio_enabled')
+      .select('id,business_name,email,vertical,middle_man_enabled,middle_man_slug,booking_url,middle_man_logo_url,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_buttons,middle_man_updated_at,is_demo_account,is_locked,customer_sms_template,twilio_number,twilio_number_2,schedule_enabled,manual_line_override,social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color,bio_slug,bio_buttons,bio_enabled')
       .eq('id', clientId)
       .single();
     if (result.error) throw result.error;
@@ -411,7 +411,6 @@ function renderEditBody(client) {
 
   var enabledOn = !!client.middle_man_enabled;
   var slug      = client.middle_man_slug || '';
-  var promo     = client.middle_man_promo_text || '';
   var bgUrl     = client.middle_man_background_url || '';
   var bgType    = client.middle_man_background_type || 'image';
   var hasVideo  = !!(bgUrl && bgType === 'video');
@@ -667,17 +666,6 @@ function renderEditBody(client) {
       '<button id="mmaSaveBtnsBtn" class="mma-save-btn">Save buttons</button>' +
       '<span id="mmaBtnsMsg" class="mma-saved-msg">&#10003; Saved</span>' +
     '</div>' +
-    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
-    '<div class="mma-section-label">Promo Text</div>' +
-    '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">' +
-      '<span style="font-size:13px;color:#000;">Shown above buttons on the Middle Man page</span>' +
-      '<span id="mmaPromoCount" style="font-size:13px;color:#000;">' + promo.length + '/80</span>' +
-    '</div>' +
-    '<textarea id="mmaPromoInput" rows="2" maxlength="80" class="mma-field-input" style="resize:none;line-height:1.4;" placeholder="Short message shown to customers…">' + _e(promo) + '</textarea>' +
-    '<div style="display:flex;align-items:center;margin-top:8px;">' +
-      '<button id="mmaPromoSaveBtn" class="mma-save-btn">Save</button>' +
-      '<span id="mmaPromoMsg" class="mma-saved-msg">&#10003; Saved</span>' +
-    '</div>' +
     '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />';
 
   var socialsPanelHtml =
@@ -828,12 +816,6 @@ function renderEditBody(client) {
 
   // Client Login — send password reset email
   document.getElementById('mmaPwSaveBtn').addEventListener('click', saveClientPassword);
-
-  var promoInput = document.getElementById('mmaPromoInput');
-  promoInput.addEventListener('input', function() {
-    document.getElementById('mmaPromoCount').textContent = promoInput.value.length + '/80';
-  });
-  document.getElementById('mmaPromoSaveBtn').addEventListener('click', savePromo);
 
   document.getElementById('mmaPhotoUploadBtn').addEventListener('click', triggerPhotoUpload);
   document.getElementById('mmaVideoUploadBtn').addEventListener('click', triggerVideoUpload);
@@ -1664,24 +1646,6 @@ async function saveClientPassword() {
     _flash('mmaPwMsg', '✗ Failed — ' + (e && e.message ? e.message : e), true);
   }
   if (btn) { btn.disabled = false; btn.textContent = 'Reset password'; }
-}
-
-// ─── Save promo text ──────────────────────────────────────────────────────────
-async function savePromo() {
-  if (!_editClientId) return;
-  var input = document.getElementById('mmaPromoInput');
-  var text  = (input.value || '').trim();
-  if (text.length > 80) {
-    _flash('mmaPromoMsg', '✗ Max 80 chars', true);
-    return;
-  }
-  try {
-    var result = await mmaSb.from('clients').update({ middle_man_promo_text: text || null }).eq('id', _editClientId);
-    if (result.error) throw result.error;
-    _flash('mmaPromoMsg', '✓ Saved', false);
-  } catch (err) {
-    _flash('mmaPromoMsg', '✗ ' + err.message, true);
-  }
 }
 
 // ─── Save buttons ─────────────────────────────────────────────────────────────

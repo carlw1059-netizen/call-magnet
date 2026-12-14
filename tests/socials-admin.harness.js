@@ -176,6 +176,10 @@ window.runSocialsTests = async function() {
     var phoneBg = document.querySelector('#mmaPreviewPhone .mma-preview-bg'), bioBg = document.querySelector('#mmaBioPreviewPhone .mma-preview-bg');
     return !!phoneBg && !bioBg && !!document.querySelector('#mmaBioPreviewScreen img');
   });
+  await t('33 no Promo Text box, no promo save, promo never loaded', function() {
+    return !$('mmaPromoInput') && !$('mmaPromoSaveBtn') && typeof window.savePromo === 'undefined'
+      && String(loadClientForEdit).indexOf('promo') === -1 && document.body.textContent.indexOf('Promo Text') === -1;
+  });
   await t('18 locked demo: Socials buttons cannot be edited', async function() {
     showEditView('L'); await sleep(500);
     return !!$('mmaAddBioBtnBtn') && !!$('mmaAddBioBtnBtn').closest('[inert]');

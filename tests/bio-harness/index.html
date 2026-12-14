@@ -16,7 +16,9 @@
     ],
     // Phone-only things the Socials page must NOT show (14 Dec fix): Phone video, social icons, Stop these texts
     middle_man_background_url: 'https://example.com/phone-video.mp4', middle_man_background_type: 'video',
-    social_enabled: true, social_instagram: 'https://instagram.com/x', middle_man_logo_url: 'https://example.com/logo.png'
+    social_enabled: true, social_instagram: 'https://instagram.com/x', middle_man_logo_url: 'https://example.com/logo.png',
+    // Promo text is removed everywhere (14 Dec): never asked for, never shown. 'See what's on' must still open.
+    middle_man_promo_text: 'PROMO WORDS', middle_man_show_whats_on: true
   };
   if (new URLSearchParams(location.search).get('nophone')) ROW.middle_man_slug = null; // business with no Phone page name
   window.fetch = function (url, opts) {
@@ -49,6 +51,17 @@
   });
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // Works for both scripts: ?script=bio (Socials) and ?script=middleman (Phone)
+  window.runPromoCheck = function () {
+    var rest = window.__calls.filter(function (c) { return c.url.indexOf('/rest/v1/clients') !== -1; })[0];
+    var wo = document.getElementById('whatsOnSection');
+    return [
+      (rest && rest.url.toLowerCase().indexOf('promo') === -1 ? 'PASS' : 'FAIL') + ' never asks the database for promo text',
+      (!document.querySelector('.whats-on-text') && document.body.textContent.indexOf('PROMO WORDS') === -1 ? 'PASS' : 'FAIL') + ' never shows promo text',
+      (wo && wo.style.display === 'block' ? 'PASS' : 'FAIL') + " 'See what's on' still shows when switched on"
+    ].join('\n');
+  };
 
   window.runBioTests = async function () {
     var out = [];
