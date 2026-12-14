@@ -169,6 +169,13 @@ window.runSocialsTests = async function() {
     showEditView('S'); await sleep(500);
     return $('mmaBioSlugBox').textContent === 'scafe' && $('mmaBioSlugLock').textContent.indexOf('locked') >= 0;
   });
+  await t('32 Socials preview has no Phone video; Phone preview still has it', async function() {
+    FAKE.clients.V = { id: 'V', business_name: 'Video Cafe', middle_man_slug: 'v-cafe', middle_man_buttons: [], bio_buttons: [],
+      middle_man_background_url: 'https://x.test/phone.mp4', middle_man_background_type: 'video', middle_man_logo_url: 'https://x.test/logo.png' };
+    showEditView('V'); await sleep(500);
+    var phoneBg = document.querySelector('#mmaPreviewPhone .mma-preview-bg'), bioBg = document.querySelector('#mmaBioPreviewPhone .mma-preview-bg');
+    return !!phoneBg && !bioBg && !!document.querySelector('#mmaBioPreviewScreen img');
+  });
   await t('18 locked demo: Socials buttons cannot be edited', async function() {
     showEditView('L'); await sleep(500);
     return !!$('mmaAddBioBtnBtn') && !!$('mmaAddBioBtnBtn').closest('[inert]');

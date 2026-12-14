@@ -2473,14 +2473,15 @@ async function removeBg() {
 // ─── Live preview ────────────────────────────────────────────────────────────
 function renderPreview(set) {
   // ponytail: also called as an event handler, so ignore event objects. No set = Phone, and Socials too,
-  // because logo/background changes call it this way and Socials uses the Phone logo and background.
+  // because logo changes call it this way and Socials uses the Phone logo (never the Phone background).
   if (!(set && set.builder)) { renderPreview(BTN_SETS.bio); set = BTN_SETS.phone; }
   var phone  = document.getElementById(set.phone);
   var screen = document.getElementById(set.screen);
   if (!phone || !screen) return;
 
   // Remove the background only if it changed (C23: every keystroke used to restart the video)
-  var wantBg     = (_editClientData && _editClientData.middle_man_background_url) || '';
+  // Socials preview never shows the Phone background (14 Dec). Socials has no background of its own yet.
+  var wantBg     = set === BTN_SETS.bio ? '' : ((_editClientData && _editClientData.middle_man_background_url) || '');
   var existingBg = phone.querySelector('.mma-preview-bg');
   var keepBg     = !!(existingBg && wantBg && existingBg.dataset.bgUrl === wantBg);
   if (!keepBg) {
