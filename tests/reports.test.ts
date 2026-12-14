@@ -258,7 +258,7 @@ Deno.test("dashboard: 3 Phone taps + 2 Socials taps on a same-named button show 
 		},
 	};
 	const btn = { id: "menu", label: "Menu", url: "https://example.com" };
-	const currentClient = { id: "c1", middle_man_enabled: true, middle_man_buttons: [btn], bio_buttons: [btn] };
+	const currentClient = { id: "c1", middle_man_enabled: true, middle_man_buttons: [btn], bio_buttons: [btn], bio_enabled: true };
 	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
 	const run = new Function("document", "sb", "currentClient", "console",
 		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
@@ -273,4 +273,25 @@ Deno.test("dashboard: 3 Phone taps + 2 Socials taps on a same-named button show 
 	};
 	assertEquals(countOf("mmGrid"), 3, "Phone tile");
 	assertEquals(countOf("mmBioGrid"), 2, "Socials tile");
+});
+
+Deno.test("dashboard: Socials tiles hidden when the Socials page is OFF (Socials switch)", async () => {
+	const made: string[] = [];
+	const el = (id = "") => ({ id, style: { setProperty() {} }, children: [] as unknown[], textContent: "", innerHTML: "", className: "",
+		classList: { add() { made.push("visible:" + id); }, remove() {} }, appendChild() {}, insertAdjacentHTML() {}, addEventListener() {} });
+	const els: Record<string, ReturnType<typeof el>> = { mmSection: el("mmSection"), mmGrid: el("mmGrid"), mmBioSection: el("mmBioSection"), mmBioGrid: el("mmBioGrid") };
+	const document = { getElementById: (id: string) => els[id] ?? null, createElement: () => el() };
+	const q: Record<string, unknown> = { select: () => q, gte: () => q, eq: () => q, then: (ok: (r: unknown) => unknown) => ok({ count: 1, error: null }) };
+	const sb = { from: () => q };
+	const btn = { id: "menu", label: "Menu", url: "https://example.com" };
+	const currentClient = { id: "c1", middle_man_enabled: true, middle_man_buttons: [btn], bio_buttons: [btn], bio_enabled: false };
+	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
+	const load = new Function("document", "sb", "currentClient", "console",
+		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
+		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {}, loadHeatmap = async () => {};
+		 ${src}; return loadMiddleManSection;`)(document, sb, currentClient, console);
+	await load();
+	await new Promise((r) => setTimeout(r, 20));
+	assert(made.includes("visible:mmSection"), "Phone tiles should still show");
+	assert(!made.includes("visible:mmBioSection"), "Socials tiles shown while the Socials page is OFF");
 });

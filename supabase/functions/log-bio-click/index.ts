@@ -94,6 +94,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		.from("clients")
 		.select("id")
 		.eq("bio_slug", slug)
+		.eq("bio_enabled", true) // Socials page switched OFF = nothing recorded
 		.eq("account_status", "active")
 		.eq("is_test_account", false)
 		.limit(1)

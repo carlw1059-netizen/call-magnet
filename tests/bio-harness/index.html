@@ -50,6 +50,7 @@
     var calls = window.__calls;
     var rest = calls.filter(function (c) { return c.url.indexOf('/rest/v1/clients') !== -1; })[0];
     check('looks up the business by its Socials name', !!rest && rest.url.indexOf('bio_slug=eq.test-socials') !== -1);
+    check('only finds the business when its Socials page is ON', !!rest && rest.url.indexOf('bio_enabled=eq.true') !== -1);
     check('reads the Socials buttons', !!rest && rest.url.indexOf('middle_man_buttons:bio_buttons') !== -1);
     var btns = document.querySelectorAll('.tap-btn');
     check('shows the 2 Socials buttons', btns.length === 2);

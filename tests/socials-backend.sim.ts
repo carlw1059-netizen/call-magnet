@@ -24,10 +24,12 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   if (u.pathname === "/rest/v1/clients" && req.method === "GET") {
     const q = decodeURIComponent(u.search);
     // ccafe is a cancelled client: the fake database only returns rows that match the account_status filter
-    const m = q.match(/(?:bio_slug|middle_man_slug)=eq\.(scafe|pcafe|ccafe)/);
+    const m = q.match(/(?:bio_slug|middle_man_slug)=eq\.(scafe|pcafe|ccafe|ocafe)/);
+    // ocafe has its Socials page switched OFF: only found when the lookup does not ask for bio_enabled=true
+    const offOk = !(m && m[1] === "ocafe" && q.includes("bio_enabled=eq.true"));
     const status = m && m[1] === "ccafe" ? "cancelled" : "active";
     const statusOk = !/account_status=eq\./.test(q) || q.includes("account_status=eq." + status);
-    const row = m && statusOk ? { id: "c1", business_name: "Test Biz", middle_man_buttons: PHONE_BUTTONS, bio_buttons: BIO_BUTTONS, account_status: status } : null;
+    const row = m && statusOk && offOk ? { id: "c1", business_name: "Test Biz", middle_man_buttons: PHONE_BUTTONS, bio_buttons: BIO_BUTTONS, account_status: status } : null;
     const single = (req.headers.get("accept") ?? "").includes("vnd.pgrst.object");
     if (single) return row ? j(row) : j({ code: "PGRST116", message: "no rows" }, 406);
     return j(row ? [row] : []);
@@ -67,6 +69,8 @@ else {
   check("06 form button tap: saved, no alert yet (same as Phone)", one(insertTo("link_clicks"))?.source === "socials" && !alert(), calls.map((c) => c.path));
   await run(tap, { slug: "ccafe", intent: "menu" });
   check("06b cancelled client's Socials link: nothing saved, no alert", !insertTo("link_clicks") && !alert(), calls.map((c) => c.path));
+  await run(tap, { slug: "ocafe", intent: "menu" });
+  check("06c Socials page OFF: tap not saved, no alert", /bio_enabled=eq\.true/.test(lookup()) && !insertTo("link_clicks") && !alert(), { lookup: lookup(), paths: calls.map((c) => c.path) });
 }
 
 // ── log-bio-click ──
@@ -81,6 +85,8 @@ else {
   check("09 unknown Socials link visit: nothing saved", !insertTo("link_clicks"), calls.map((c) => c.path));
   await run(vis, { slug: "ccafe" });
   check("09b cancelled client's Socials visit: nothing saved", !insertTo("link_clicks"), calls.map((c) => c.path));
+  await run(vis, { slug: "ocafe" });
+  check("09c Socials page OFF: visit not saved", /bio_enabled=eq\.true/.test(lookup()) && !insertTo("link_clicks"), lookup());
 }
 
 // ── submit-bio-form ──
@@ -96,6 +102,8 @@ else {
   check("13 unknown Socials link form: nothing saved", !insertTo("middle_man_form_submissions"), calls.map((c) => c.path));
   await run(form, { slug: "ccafe", form_type: "change_cancel", caller_name: "Sam", caller_phone: "0412 345 678" });
   check("13b cancelled client's Socials form: nothing saved", !insertTo("middle_man_form_submissions"), calls.map((c) => c.path));
+  await run(form, { slug: "ocafe", form_type: "change_cancel", btn_id: "change_cancel", caller_name: "Sam", caller_phone: "0400000000" });
+  check("13d Socials page OFF: form not saved", /bio_enabled=eq\.true/.test(lookup()) && !insertTo("middle_man_form_submissions"), lookup());
   failInserts = true;
   const f = await run(form, { slug: "scafe", form_type: "change_cancel", btn_id: "change_cancel", caller_name: "Sam", caller_phone: "0412 345 678" });
   failInserts = false;

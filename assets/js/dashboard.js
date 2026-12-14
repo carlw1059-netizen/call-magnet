@@ -1499,6 +1499,7 @@ async function loadMiddleManSection(source) {
   const isSocials = source === 'socials';
   const sectionEl = document.getElementById(isSocials ? 'mmBioSection' : 'mmSection');
   if (!sectionEl) return;
+  if (isSocials && !currentClient.bio_enabled) { sectionEl.classList.remove('visible'); return; } // Socials page OFF
   const field = isSocials ? 'bio_buttons' : 'middle_man_buttons';
   const keyOf = (formType) => isSocials ? 'socials:' + formType : formType;
 

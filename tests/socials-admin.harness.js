@@ -125,11 +125,6 @@ window.runSocialsTests = async function() {
     window.fetch = f0; mmaSb.auth.getSession = g0;
     return !!sent && /test-push-notification/.test(sent.url) && sent.body.title === 'S title' && sent.body.message === 'S msg';
   });
-  await t('24 Socials link save shows Saved and updates the live link', async function() {
-    $('mmaBioSlugInput').value = 'New Name!'; LOG.length = 0; $('mmaBioSlugSaveBtn').click(); await sleep(200);
-    var s = LOG.filter(function(x) { return x.op === 'update' && x.body && 'bio_slug' in x.body; }).pop();
-    return !!s && s.body.bio_slug === 'newname' && $('mmaBioSlugMsg').style.display === 'inline' && $('mmaBioLiveLink').textContent.indexOf('cm1.au/s/newname') >= 0;
-  });
   await t('25 logo change refreshes the Socials preview too', async function() {
     _editClientData.middle_man_logo_url = 'https://x.test/new-logo.png'; renderPreview(); await sleep(50);
     return ($('mmaBioPreviewScreen').innerHTML || '').indexOf('new-logo.png') >= 0;
@@ -138,16 +133,41 @@ window.runSocialsTests = async function() {
     var p = document.querySelector('#mmaNotifBuilder .mma-emoji-trigger'), b = document.querySelector('#mmaBioNotifBuilder .mma-emoji-trigger');
     return !!p && !!b && p.dataset.pickerId !== b.dataset.pickerId;
   });
-  await t('27 first Socials link save makes the live link clickable', async function() {
-    FAKE.clients.N = { id: 'N', business_name: 'No Link Yet', middle_man_slug: 'nolink', middle_man_buttons: [], bio_buttons: [] };
+  // Socials page switch (14 Dec): replaces the hand-typed Socials link box.
+  await t('24 never turned on: switch OFF, no link, no typed link box', async function() {
+    FAKE.clients.N = { id: 'N', business_name: 'No Link Yet', middle_man_slug: 'nolink', middle_man_buttons: [], bio_buttons: [], bio_enabled: false, bio_slug: null };
     showEditView('N'); await sleep(500);
-    $('mmaBioSlugInput').value = 'gigs'; $('mmaBioSlugSaveBtn').click(); await sleep(200);
-    var l = $('mmaBioLiveLink'); return l.tagName === 'A' && /cm1\.au\/s\/gigs$/.test(l.href);
+    return $('mmaBioToggleLabel').textContent === 'OFF' && $('mmaBioSlugBox').textContent.indexOf('no link yet') >= 0 && !$('mmaBioSlugInput') && !$('mmaBioSlugSaveBtn');
   });
-  await t('28 taken Socials name shows a plain message', async function() {
-    var f0 = mmaSb.from; mmaSb.from = function() { var c = { update: function() { return c; }, eq: function() { return Promise.resolve({ error: { code: '23505', message: 'duplicate key value' } }); } }; return c; };
-    $('mmaBioSlugInput').value = 'taken'; $('mmaBioSlugSaveBtn').click(); await sleep(200); mmaSb.from = f0;
-    return $('mmaBioSlugMsg').textContent.indexOf('That name is taken') >= 0;
+  await t('27 turn ON: saves ON, link = Phone name, locked, live link clickable', async function() {
+    LOG.length = 0; $('mmaBioToggleTrack').click(); await sleep(200);
+    var s = LOG.filter(function(x) { return x.op === 'update' && x.body && 'bio_enabled' in x.body; }).pop();
+    var l = $('mmaBioLiveLink');
+    return !!s && s.body.bio_enabled === true && !('bio_slug' in s.body) && $('mmaBioToggleLabel').textContent === 'ON'
+      && $('mmaBioSlugBox').textContent === 'nolink' && $('mmaBioSlugLock').textContent.indexOf('locked') >= 0
+      && l.tagName === 'A' && /cm1\.au\/s\/nolink$/.test(l.href);
+  });
+  await t('28 turn OFF: saves OFF, link kept and still locked', async function() {
+    LOG.length = 0; $('mmaBioToggleTrack').click(); await sleep(200);
+    var s = LOG.filter(function(x) { return x.op === 'update' && x.body && 'bio_enabled' in x.body; }).pop();
+    return !!s && s.body.bio_enabled === false && $('mmaBioToggleLabel').textContent === 'OFF'
+      && $('mmaBioSlugBox').textContent === 'nolink' && $('mmaBioSlugLock').textContent.indexOf('locked') >= 0;
+  });
+  await t('29 no Phone link: says set the Phone link first, saves nothing', async function() {
+    FAKE.clients.Z = { id: 'Z', business_name: 'No Phone', middle_man_slug: null, middle_man_buttons: [], bio_buttons: [], bio_enabled: false, bio_slug: null };
+    showEditView('Z'); await sleep(500);
+    LOG.length = 0; $('mmaBioToggleTrack').click(); await sleep(200);
+    return !LOG.some(function(x) { return x.op === 'update'; }) && $('mmaBioSlugMsg').textContent.indexOf('Set the Phone link first') >= 0 && $('mmaBioToggleLabel').textContent === 'OFF';
+  });
+  await t('30 database refuses: message shown, switch stays OFF', async function() {
+    FAKE.clients.N.bio_enabled = false; FAKE.clients.N.bio_slug = null; showEditView('N'); await sleep(500);
+    var f0 = mmaSb.from; mmaSb.from = function() { var c = { update: function() { return c; }, eq: function() { return Promise.resolve({ error: { code: 'P0001', message: 'Set the Phone link first' } }); } }; return c; };
+    $('mmaBioToggleTrack').click(); await sleep(200); mmaSb.from = f0;
+    return $('mmaBioSlugMsg').textContent.indexOf('Set the Phone link first') >= 0 && $('mmaBioToggleLabel').textContent === 'OFF';
+  });
+  await t('31 already-made link shows locked on open', async function() {
+    showEditView('S'); await sleep(500);
+    return $('mmaBioSlugBox').textContent === 'scafe' && $('mmaBioSlugLock').textContent.indexOf('locked') >= 0;
   });
   await t('18 locked demo: Socials buttons cannot be edited', async function() {
     showEditView('L'); await sleep(500);
