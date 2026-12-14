@@ -683,7 +683,14 @@ function renderEditBody(client) {
         '<span id="mmaBioSlugBox" style="font-family:monospace;font-size:13px;padding:6px 10px;border:1px solid #ccc;border-radius:4px;background:#f3f4f6;color:#6b7280;">' + (bioSlug ? _e(bioSlug) : '— no link yet') + '</span>' +
         '<span id="mmaBioSlugLock" style="font-size:12px;color:#888;">' + (bioSlug ? '🔒 locked' : '') + '</span>' +
         '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
-        '<span style="font-size:12px;color:#000;margin-left:6px;">(put this in your Instagram bio)</span>' +
+      '</div>' +
+      '<div style="margin-top:10px;">' +
+        '<div style="font-size:12px;color:#000;margin-bottom:4px;">(put this in your Instagram bio)</div>' +
+        '<div id="mmaBioCopyRow" style="display:' + (bioSlug ? 'flex' : 'none') + ';align-items:center;gap:8px;">' +
+          '<input id="mmaBioCopyInput" type="text" readonly value="' + (bioSlug ? 'https://cm1.au/s/' + _e(bioSlug) : '') + '" style="font-family:monospace;font-size:13px;padding:6px 10px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#000;width:260px;max-width:100%;" />' +
+          '<button id="mmaBioCopyBtn" class="mma-save-btn">Copy</button>' +
+        '</div>' +
+        '<div id="mmaBioCopyHint" style="display:' + (bioSlug ? 'none' : 'block') + ';font-size:12px;color:#888;">Turn the Socials switch ON to get your link</div>' +
       '</div>' +
     '</div>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
@@ -804,6 +811,16 @@ function renderEditBody(client) {
   var firstTab = document.querySelector('.mma-page-tab[data-tab="phone"]');
   if (firstTab) { firstTab.style.borderBottom = '3px solid #10b981'; firstTab.style.color = '#10b981'; }
   document.getElementById('mmaBioToggleTrack').addEventListener('click', toggleBio);
+  // Socials link copy box: tap selects all; Copy uses the clipboard, falls back to the old copy command.
+  var bioCopyInput = document.getElementById('mmaBioCopyInput'), bioCopyBtn = document.getElementById('mmaBioCopyBtn');
+  bioCopyInput.addEventListener('focus', function() { bioCopyInput.select(); });
+  bioCopyInput.addEventListener('click', function() { bioCopyInput.select(); });
+  bioCopyBtn.addEventListener('click', async function() {
+    try { await navigator.clipboard.writeText(bioCopyInput.value); }
+    catch (e) { bioCopyInput.select(); document.execCommand('copy'); }
+    bioCopyBtn.textContent = 'Copied ✓';
+    setTimeout(function() { bioCopyBtn.textContent = 'Copy'; }, 2000);
+  });
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
   document.getElementById('mmaLogoUploadBtn').addEventListener('click', function() { document.getElementById('mmaLogoInput').click(); });
@@ -1633,6 +1650,9 @@ async function toggleBio() {
     label.style.color = newVal ? '#10b981' : '#000';
     document.getElementById('mmaBioSlugBox').textContent = slug || '— no link yet';
     document.getElementById('mmaBioSlugLock').textContent = slug ? '🔒 locked' : '';
+    document.getElementById('mmaBioCopyInput').value = slug ? 'https://cm1.au/s/' + slug : '';
+    document.getElementById('mmaBioCopyRow').style.display = slug ? 'flex' : 'none';
+    document.getElementById('mmaBioCopyHint').style.display = slug ? 'none' : 'block';
     var live = document.getElementById('mmaBioLiveLink');
     if (live && slug && live.tagName !== 'A') { var a = document.createElement('a'); a.id = live.id; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = live.style.cssText; live.replaceWith(a); live = a; }
     if (live && slug) { live.textContent = '📸 cm1.au/s/' + slug; live.href = 'https://cm1.au/s/' + encodeURIComponent(slug); live.style.opacity = newVal ? '' : '0.4'; }
