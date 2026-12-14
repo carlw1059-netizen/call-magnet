@@ -160,7 +160,7 @@ window.runSocialsTests = async function() {
     return !LOG.some(function(x) { return x.op === 'update'; }) && $('mmaBioSlugMsg').textContent.indexOf('Set the Phone link first') >= 0 && $('mmaBioToggleLabel').textContent === 'OFF';
   });
   await t('30 database refuses: message shown, switch stays OFF', async function() {
-    showEditView('N'); FAKE.clients.N.bio_enabled = false; FAKE.clients.N.bio_slug = null; showEditView('N'); await sleep(500);
+    FAKE.clients.N.bio_enabled = false; FAKE.clients.N.bio_slug = null; showEditView('N'); await sleep(500);
     var f0 = mmaSb.from; mmaSb.from = function() { var c = { update: function() { return c; }, eq: function() { return Promise.resolve({ error: { code: 'P0001', message: 'Set the Phone link first' } }); } }; return c; };
     $('mmaBioToggleTrack').click(); await sleep(200); mmaSb.from = f0;
     return $('mmaBioSlugMsg').textContent.indexOf('Set the Phone link first') >= 0 && $('mmaBioToggleLabel').textContent === 'OFF';
