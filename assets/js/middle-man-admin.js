@@ -879,6 +879,10 @@ function renderEditBody(client) {
       var tIdx = Array.prototype.indexOf.call(row.parentNode.children, row);
       var tab  = document.getElementById(set.tabs).children[tIdx];
       if (tab) tab.textContent = btnTabLabel(row, tIdx);
+      var nTab = document.getElementById(set.notifTabs);
+      if (nTab && nTab.children[tIdx]) nTab.children[tIdx].textContent = btnTabLabel(row, tIdx);
+      var nBox = document.querySelectorAll('#' + set.notif + ' .mma-notif-row')[tIdx];
+      if (nBox) nBox.firstElementChild.textContent = (tIdx + 1) + ' — ' + ev.target.value;
     }
   });
 
@@ -915,6 +919,7 @@ function renderEditBody(client) {
     }
   });
   wireNotifBuilder();
+  rebuildNotifTabs(BTN_SETS.phone);
   wireNotifBuilder(BTN_SETS.bio);
 
   // ── Short Link & SMS section wiring ──────────────────────────────────────────
@@ -1182,8 +1187,8 @@ function buildBtnRowHtml(btn, idx, set) {
 
 // ─── Two button sets: Phone page and Socials page. Same code, different boxes and database field.
 var BTN_SETS = {
-  phone: { builder: 'mmaBtnBuilder', tabs: 'mmaBtnTabs', notif: 'mmaNotifBuilder', msg: 'mmaBtnsMsg', notifSave: 'mmaSaveNotifsBtn', notifMsg: 'mmaNotifsMsg', field: 'middle_man_buttons', phone: 'mmaPreviewPhone', screen: 'mmaPreviewScreen', title: 'Notification Messages' },
-  bio:   { builder: 'mmaBioBtnBuilder', tabs: 'mmaBioBtnTabs', notif: 'mmaBioNotifBuilder', msg: 'mmaBioBtnsMsg', notifSave: 'mmaSaveBioNotifsBtn', notifMsg: 'mmaBioNotifsMsg', field: 'bio_buttons', phone: 'mmaBioPreviewPhone', screen: 'mmaBioPreviewScreen', title: 'Socials Notification Messages' }
+  phone: { builder: 'mmaBtnBuilder', tabs: 'mmaBtnTabs', notif: 'mmaNotifBuilder', notifTabs: 'mmaNotifTabs', msg: 'mmaBtnsMsg', notifSave: 'mmaSaveNotifsBtn', notifMsg: 'mmaNotifsMsg', field: 'middle_man_buttons', phone: 'mmaPreviewPhone', screen: 'mmaPreviewScreen', title: 'Notification Messages' },
+  bio:   { builder: 'mmaBioBtnBuilder', tabs: 'mmaBioBtnTabs', notif: 'mmaBioNotifBuilder', notifTabs: 'mmaBioNotifTabs', msg: 'mmaBioBtnsMsg', notifSave: 'mmaSaveBioNotifsBtn', notifMsg: 'mmaBioNotifsMsg', field: 'bio_buttons', phone: 'mmaBioPreviewPhone', screen: 'mmaBioPreviewScreen', title: 'Socials Notification Messages' }
 };
 function btnSetOf(el) { return el && el.closest && el.closest('#mmaBioBtnBuilder, #mmaBioNotifBuilder') ? BTN_SETS.bio : BTN_SETS.phone; }
 
@@ -1215,6 +1220,7 @@ function switchBtnTab(activeIdx, set) {
   var tabs = document.getElementById(set.tabs);
   var builder = document.getElementById(set.builder);
   if (!tabs || !builder) return;
+  set.active = activeIdx; // the alert tabs open on the same button
   builder.querySelectorAll('.mma-btn-row').forEach(function(row, i) {
     row.style.display = i === activeIdx ? 'block' : 'none';
   });
@@ -1915,12 +1921,15 @@ function buildNotifSection(buttons, set) {
   set = set || BTN_SETS.phone;
   var enabledBtns = (buttons || []).filter(Boolean);
   var rows = enabledBtns.map(function(b, i) {
-    return buildNotifRowHtml(i, b.sort_order || (i + 1), b.label || '', b.push_title || '', b.push_message || '', set === BTN_SETS.bio ? 'b' : '');
+    return buildNotifRowHtml(i, i + 1, b.label || '', b.push_title || '', b.push_message || '', set === BTN_SETS.bio ? 'b' : '');
   }).join('');
 
   return '<div class="mma-section">' +
     '<div class="mma-section-label">' + set.title + '</div>' +
     '<p class="mma-btn-hint" style="margin-bottom:14px;">Customise the push notification sent to the client\'s installed app when a customer taps each button. Use <strong>Test 🔔</strong> to fire a real notification to all registered devices right now.</p>' +
+    '<div style="display:flex;align-items:center;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">' +
+      '<div id="' + set.notifTabs + '" style="display:flex;gap:0;flex:1;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;white-space:nowrap;"></div>' +
+    '</div>' +
     '<div id="' + set.notif + '">' +
       (rows || '<div style="color:#888888;font-size:14px;">No buttons yet — add buttons above first.</div>') +
     '</div>' +
@@ -1950,9 +1959,8 @@ function syncNotifRows(set) {
   } else {
     btnRows.forEach(function(row, i) {
       var label     = (row.querySelector('.mma-btn-label') || {}).value || '';
-      var sortOrder = (row.querySelector('.mma-btn-order') || {}).value || (i + 1);
       var vals      = saved[i] || {};
-      html += buildNotifRowHtml(i, sortOrder, label, vals.title || '', vals.msg || '', set === BTN_SETS.bio ? 'b' : '');
+      html += buildNotifRowHtml(i, i + 1, label, vals.title || '', vals.msg || '', set === BTN_SETS.bio ? 'b' : '');
     });
   }
 
@@ -1960,6 +1968,44 @@ function syncNotifRows(set) {
   if (builder) {
     builder.innerHTML = html;
     wireNotifBuilder(set);
+    rebuildNotifTabs(set);
+  }
+}
+
+// ─── Alert tabs: one tab per button, only the open tab's alert box shows (14 Dec) ──
+// Opens on the same button as Customer Buttons (so + opens the new one, delete opens its neighbour).
+function rebuildNotifTabs(set) {
+  set = set || BTN_SETS.phone;
+  var tabs = document.getElementById(set.notifTabs);
+  var btnRows = document.querySelectorAll('#' + set.builder + ' .mma-btn-row');
+  if (!tabs) return;
+  tabs.innerHTML = '';
+  btnRows.forEach(function(row, i) {
+    var tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = btnTabLabel(row, i);
+    tab.style.cssText = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;white-space:nowrap;'; // same look as Customer Buttons tabs
+    tab.addEventListener('click', function() { switchNotifTab(i, set); });
+    tabs.appendChild(tab);
+  });
+  switchNotifTab(Math.min(set.active || 0, btnRows.length - 1), set);
+}
+
+function switchNotifTab(activeIdx, set) {
+  set = set || BTN_SETS.phone;
+  var tabs = document.getElementById(set.notifTabs);
+  if (!tabs) return;
+  document.querySelectorAll('#' + set.notif + ' .mma-notif-row').forEach(function(row, i) {
+    row.style.display = i === activeIdx ? 'block' : 'none';
+  });
+  tabs.querySelectorAll('button').forEach(function(btn, i) {
+    btn.style.borderBottomColor = i === activeIdx ? '#10b981' : 'transparent';
+    btn.style.color             = i === activeIdx ? '#10b981' : '#6b7280';
+  });
+  var active = tabs.children[activeIdx];
+  if (active) {
+    var left = active.offsetLeft - tabs.offsetLeft;
+    if (left < tabs.scrollLeft || left + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = left;
   }
 }
 
