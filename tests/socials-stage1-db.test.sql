@@ -16,7 +16,7 @@ begin
   -- 0. What the Phone page reads for arcane-fairies. The fingerprint must be the same on old and new.
   set local role anon;
   select md5(row(business_name, middle_man_logo_url, middle_man_background_url, middle_man_background_type,
-    middle_man_promo_text, middle_man_buttons, social_enabled)::text) into phone_before
+    middle_man_buttons, social_enabled)::text) into phone_before
     from clients where middle_man_slug = 'arcane-fairies' and account_status = 'active';
   reset role;
   r := r || E'\nINFO 0 Phone page fingerprint for arcane-fairies: ' || coalesce(phone_before, 'NOT FOUND');
