@@ -24,7 +24,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const INTERNAL_SECRET = Deno.env.get("INTERNAL_SECRET");
 
 const corsHeaders = {
 	"Access-Control-Allow-Origin": "*",
@@ -119,7 +118,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	}
 
 	const clientId = clientRow.id as string;
-	const businessName = (clientRow.business_name as string) || "";
 	const now = new Date().toISOString();
 
 	// ── B10: only taps on this client's real buttons are recorded or alerted ──
@@ -169,103 +167,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			`log-bio-tap: link_clicks insert failed for client ${clientId}:`,
 			insertErr.message,
 		);
-		// Continue to notification even if insert fails
+		// Nothing else to do: Socials sends no alerts
 	}
 
-	// ── Best-effort Pushover alert ──────────────────────────────────────────────
-	if (INTERNAL_SECRET) {
-		try {
-			EdgeRuntime.waitUntil(
-				fetch(`${SUPABASE_URL}/functions/v1/send-pushover-alert`, {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-						"X-Internal-Secret": INTERNAL_SECRET,
-					},
-					body: JSON.stringify({
-						title: "★ Link Tapped",
-						message: `${businessName} — ${customerNumber ?? "unknown number"}`,
-					}),
-				}).catch(() => {}),
-			);
-		} catch {
-			// silent
-		}
-	}
-
-	// ── Fire-and-forget: send-client-notification (event: link_tapped) ──────────
-	// Match the tapped button in bio_buttons.
-	// URL buttons → notify here. Form buttons → skip (submit-bio-form fires its own).
-	let notifyTitle: string | null = null;
-	let notifyMessage: string | null = null;
-	let pushNotify = true;
-	let notifyStaffIds: unknown = [];
-	let fallbackStaffId = "";
-
-	if (match) {
-		if (match.push_notify === false) pushNotify = false;
-		notifyStaffIds = match.notify_staff_ids ?? [];
-		fallbackStaffId =
-			typeof match.fallback_staff_id === "string"
-				? match.fallback_staff_id.trim()
-				: "";
-		const hasUrl =
-			typeof match.url === "string" && (match.url as string).trim() !== "";
-		if (!hasUrl) {
-			// Form button — submit-bio-form will fire the push on submission
-			console.log(
-				`log-bio-tap: skipping notification for form button "${intentSafe}"`,
-			);
-		} else {
-			const label =
-				typeof match.label === "string"
-					? (match.label as string).trim()
-					: intentSafe;
-			notifyTitle =
-				typeof match.push_title === "string" &&
-				(match.push_title as string).trim()
-					? (match.push_title as string).trim()
-					: label;
-			notifyMessage =
-				typeof match.push_message === "string" &&
-				(match.push_message as string).trim()
-					? (match.push_message as string).trim()
-					: `Someone tapped "${label}" on your page`;
-		}
-	}
-
-	if (!INTERNAL_SECRET) {
-		console.warn(
-			"log-bio-tap: INTERNAL_SECRET not configured — skipping send-client-notification",
-		);
-	} else if (pushNotify && notifyTitle && notifyMessage) {
-		EdgeRuntime.waitUntil(
-			fetch(`${SUPABASE_URL}/functions/v1/send-client-notification`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Internal-Secret": INTERNAL_SECRET,
-					Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-				},
-				body: JSON.stringify({
-					client_id: clientId,
-					event: "link_tapped",
-					context: {
-						intent: intentSafe,
-						customer_number: customerNumber ?? "unknown",
-						push_title: notifyTitle,
-						push_message: notifyMessage,
-						notify_staff_ids: notifyStaffIds,
-						fallback_staff_id: fallbackStaffId,
-					},
-				}),
-			}).catch((err) => {
-				console.warn(
-					`log-bio-tap: send-client-notification fire-and-forget failed: ${err?.message ?? err}`,
-				);
-			}),
-		);
-	}
+	// Socials is reports only (14 Dec): the tap is recorded above, no alert to anyone.
 
 	return OK();
 });

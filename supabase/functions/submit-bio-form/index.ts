@@ -28,7 +28,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const INTERNAL_SECRET = Deno.env.get("INTERNAL_SECRET");
 
 const VALID_FORM_TYPES = new Set([
 	"change_cancel",
@@ -63,16 +62,6 @@ function err400(message: string): Response {
 function isValidAuPhone(raw: string): boolean {
 	const stripped = raw.replace(/\s+/g, "");
 	return /^(\+614\d{8}|04\d{8}|4\d{8}|614\d{8}|0[2-9]\d{8})$/.test(stripped);
-}
-
-// ── Normalise phone to E.164 ───────────────────────────────────────────────────
-function toE164(raw: string): string {
-	const s = raw.replace(/\s+/g, "");
-	if (s.startsWith("+61")) return s;
-	if (s.startsWith("614")) return "+" + s;
-	if (s.startsWith("04")) return "+61" + s.slice(1);
-	if (s.startsWith("0")) return "+61" + s.slice(1);
-	return "+61" + s;
 }
 
 // ── SHA-256 hex of a string ────────────────────────────────────────────────────
@@ -132,10 +121,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 			: "";
 	const rawNote = typeof body.note === "string" ? body.note.trim() : "";
 	const note = rawNote.slice(0, 200);
-	const companyName =
-		typeof body.company_name === "string"
-			? body.company_name.trim().slice(0, 100)
-			: "";
 	const email =
 		typeof body.email === "string" ? body.email.trim().slice(0, 200) : "";
 	const btnId =
@@ -186,78 +171,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 	const clientId = clientRow.id as string;
 	const businessName = (clientRow.business_name as string) || "The business";
 
-	// ── Look up per-button push_title / push_message ────────────────────────────
-	// Classify a button label → formType (mirrors classifyLabel() in middleman.js).
-	function classifyBtnLabel(label: string): string {
-		const l = label.toLowerCase().trim();
-		if (
-			l.includes("change") ||
-			l.includes("cancel") ||
-			l.includes("reschedule")
-		)
-			return "change_cancel";
-		if (l.includes("book")) return "booking";
-		if (l.includes("function") || l.includes("event") || l.includes("private"))
-			return "function";
-		if (
-			l.includes("late") ||
-			l.includes("running late") ||
-			l.includes("arrival")
-		)
-			return "late_arrival";
-		if (
-			l.includes("lost") ||
-			l.includes("found") ||
-			l.includes("left something")
-		)
-			return "lost_found";
-		return "something_else";
-	}
-	let notifyTitle: string = "New form submission";
-	let notifyMessage: string = "A customer submitted a form on your page";
-	let notifyStaffIds: unknown = [];
-	let fallbackStaffId = "";
-	try {
-		const btns: Array<Record<string, unknown>> = Array.isArray(
-			clientRow.bio_buttons,
-		)
-			? clientRow.bio_buttons
-			: JSON.parse(String(clientRow.bio_buttons ?? "[]"));
-		// C37: a button whose tag matches wins; guessing by name is only the fallback.
-		const match =
-			btns.find(
-				(b) => b.enabled !== false && b.id && b.id === effectiveFormType,
-			) ??
-			btns.find(
-				(b) =>
-					b.enabled !== false &&
-					classifyBtnLabel(String(b.label ?? "")) === effectiveFormType,
-			);
-		if (match) {
-			const label =
-				typeof match.label === "string" && (match.label as string).trim()
-					? (match.label as string).trim()
-					: effectiveFormType;
-			notifyTitle =
-				typeof match.push_title === "string" &&
-				(match.push_title as string).trim()
-					? (match.push_title as string).trim()
-					: label;
-			notifyMessage =
-				typeof match.push_message === "string" &&
-				(match.push_message as string).trim()
-					? (match.push_message as string).trim()
-					: `A customer submitted "${label}" on your page`;
-			notifyStaffIds = match.notify_staff_ids ?? [];
-			fallbackStaffId =
-				typeof match.fallback_staff_id === "string"
-					? match.fallback_staff_id.trim()
-					: "";
-		}
-	} catch (_) {
-		/* non-fatal — fallback wording used if button lookup fails */
-	}
-
 	// ── Hash caller IP ──────────────────────────────────────────────────────────
 	const ipRaw =
 		req.headers.get("x-forwarded-for") ??
@@ -306,42 +219,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 		});
 	}
 
-	// ── Fire-and-forget: send-client-notification ───────────────────────────────
-	if (!INTERNAL_SECRET) {
-		console.warn(
-			"submit-bio-form: INTERNAL_SECRET not configured — skipping notifications",
-		);
-	} else {
-		const finalPushMessage = companyName
-			? `${notifyMessage} — from ${companyName}`
-			: notifyMessage;
-
-		EdgeRuntime.waitUntil(
-			fetch(`${SUPABASE_URL}/functions/v1/send-client-notification`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-					"X-Internal-Secret": INTERNAL_SECRET,
-					Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-				},
-				body: JSON.stringify({
-					client_id: clientId,
-					event: "link_tapped",
-					context: {
-						push_title: notifyTitle,
-						push_message: finalPushMessage,
-						customer_number: toE164(callerPhone),
-						notify_staff_ids: notifyStaffIds,
-						fallback_staff_id: fallbackStaffId,
-					},
-				}),
-			}).catch((e) => {
-				console.warn(
-					`submit-bio-form: send-client-notification failed: ${e?.message ?? e}`,
-				);
-			}),
-		);
-	}
+	// Socials is reports only (14 Dec): the form is saved above, no alert to anyone.
 
 	return OK();
 });

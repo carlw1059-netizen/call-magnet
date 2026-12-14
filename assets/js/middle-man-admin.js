@@ -482,7 +482,7 @@ function renderEditBody(client) {
   // ── 6. Buttons
   var btnRows = buttons.filter(Boolean).map(function(b, i) { return buildBtnRowHtml(b, i); }).join('');
   var bioButtons = Array.isArray(client.bio_buttons) ? client.bio_buttons.filter(Boolean) : [];
-  var bioBtnRows = bioButtons.map(function(b, i) { return buildBtnRowHtml(b, i); }).join('');
+  var bioBtnRows = bioButtons.map(function(b, i) { return buildBtnRowHtml(b, i, BTN_SETS.bio); }).join('');
   // ── 7. Social Media
   var SOCIAL_PLATFORMS = [
     { key: 'instagram',  label: 'Instagram',  placeholder: 'https://instagram.com/yourvenue' },
@@ -746,8 +746,7 @@ function renderEditBody(client) {
       '<button id="mmaSaveBioBtnsBtn" class="mma-save-btn">Save buttons</button>' +
       '<span id="mmaBioBtnsMsg" class="mma-saved-msg">&#10003; Saved</span>' +
     '</div>' +
-    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />' +
-    buildNotifSection(bioButtons, BTN_SETS.bio);
+    '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />';
 
   var pageContentCard =
     '<div class="mma-section">' +
@@ -782,7 +781,7 @@ function renderEditBody(client) {
     : '';
   var formWrapStart = lockedDemo ? '<div inert style="opacity:0.6;pointer-events:none;">' : '';
   var formWrapEnd   = lockedDemo ? '</div>' : '';
-  content.innerHTML = heading + lockedBanner + formWrapStart + toggleCard + smsCard + clientLoginCard + pageContentCard + notifSection + scheduleSection + liveLinksSection + formWrapEnd;
+  content.innerHTML = heading + lockedBanner + formWrapStart + toggleCard + smsCard + clientLoginCard + pageContentCard + '<div id="mmaPhoneOnly">' + notifSection + scheduleSection + '</div>' + liveLinksSection + formWrapEnd;
 
   // Page Content tabs
   document.querySelectorAll('.mma-page-tab').forEach(function(tab) {
@@ -798,6 +797,8 @@ function renderEditBody(client) {
       var socialsPanel = document.getElementById('panel-socials');
       if (phonePanel) phonePanel.style.display = target === 'phone' ? 'block' : 'none';
       if (socialsPanel) socialsPanel.style.display = target === 'socials' ? 'block' : 'none';
+      // Notification Messages and Call Schedule are Phone only
+      document.getElementById('mmaPhoneOnly').style.display = target === 'socials' ? 'none' : 'block';
     });
   });
   var firstTab = document.querySelector('.mma-page-tab[data-tab="phone"]');
@@ -886,7 +887,8 @@ function renderEditBody(client) {
     setTimeout(function() { wirePreview(); renderPreview(set); syncNotifRows(set); }, 50);
   });
   document.getElementById(w[2]).addEventListener('click', function() { saveButtons(undefined, set); });
-  document.getElementById(set.notifSave).addEventListener('click', function() { saveNotifications(set); });
+  var notifSaveBtn = document.getElementById(set.notifSave); // Socials has none
+  if (notifSaveBtn) notifSaveBtn.addEventListener('click', function() { saveNotifications(set); });
   });
 
   // Social media section
@@ -1109,7 +1111,8 @@ async function callStaffFn(fn, payload) {
 }
 
 // ─── Button row HTML builder ──────────────────────────────────────────────────
-function buildBtnRowHtml(btn, idx) {
+function buildBtnRowHtml(btn, idx, set) {
+  var alerts = set !== BTN_SETS.bio; // Socials is reports only (14 Dec): no push switch, no Notify Who
   var pushOn    = btn.push_notify !== false;
   var notifyIds  = (Array.isArray(btn.notify_staff_ids) ? btn.notify_staff_ids : []).filter(function(x) { return x && x !== _editClientId; });
   var fallbackId = (typeof btn.fallback_staff_id === 'string' && notifyIds.includes(btn.fallback_staff_id)) ? btn.fallback_staff_id : '';
@@ -1145,16 +1148,18 @@ function buildBtnRowHtml(btn, idx) {
         '<option value="clear"' + (btn.bg === 'clear' ? ' selected' : '') + '>Clear</option>' +
         '<option value="solid"' + (btn.bg === 'solid' ? ' selected' : '') + '>Solid</option>' +
       '</select>' +
+      (alerts ?
       '<label style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;color:#374151;cursor:pointer;position:relative;" title="Send push notification when this button is tapped">' +
         '<span>Push notification</span>' +
         '<input type="checkbox" class="mma-btn-push-notify"' + (pushOn ? ' checked' : '') + ' style="position:absolute;opacity:0;width:1px;height:1px;" />' +
         '<span class="mma-push-switch" style="position:relative;display:inline-block;width:38px;height:22px;border-radius:11px;flex-shrink:0;transition:background 0.15s;background:' + (pushOn ? '#10b981' : '#d1d5db') + ';">' +
           '<span class="mma-push-knob" style="position:absolute;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.3);transition:left 0.15s;left:' + (pushOn ? '18px' : '2px') + ';"></span>' +
         '</span>' +
-      '</label>' +
+      '</label>' : '') +
     '</div>' +
 
     // ── Row 3: Notify Who panel (only shown while the push toggle is on)
+    (alerts ?
     '<div class="mma-notify-panel" style="display:' + (pushOn ? 'block' : 'none') + ';background:#f0fdf4;border-radius:8px;padding:10px;margin-top:8px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
         '<span style="font-size:11px;font-weight:700;letter-spacing:0.5px;color:#10b981;">🔔 NOTIFY WHO?</span>' +
@@ -1171,7 +1176,7 @@ function buildBtnRowHtml(btn, idx) {
       '</div>' +
       '<input type="hidden" class="mma-btn-notify-staff" value="' + _e(JSON.stringify(notifyIds)) + '" />' +
       '<input type="hidden" class="mma-btn-fallback-staff" value="' + _e(fallbackId) + '" />' +
-    '</div>' +
+    '</div>' : '') +
   '</div>';
 }
 
@@ -1277,7 +1282,7 @@ function addBtnRow(set) {
   if (!builder) return;
   if (builder.children.length >= 20) { alert('Maximum 20 buttons allowed.'); return; }
   var idx = builder.children.length;
-  builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx));
+  builder.insertAdjacentHTML('beforeend', buildBtnRowHtml({ label: '', sort_order: idx + 1, enabled: true, notify_staff_ids: [] }, idx, set));
   rebuildBtnTabs(idx, set);
 }
 
@@ -1708,7 +1713,7 @@ async function saveButtons(msgId, set) {
       push_message: msgEl   ? msgEl.value.trim()   : (typeof existing.push_message === 'string' ? existing.push_message : ''),
       infopack_url:         (row.querySelector('.mma-btn-infopack')     || { value: '' }).value.trim(),
       confirmation_message: confEl ? confEl.value.trim() : (typeof existing.confirmation_message === 'string' ? existing.confirmation_message : ''),
-      push_notify: row.querySelector('.mma-btn-push-notify') ? row.querySelector('.mma-btn-push-notify').checked : true,
+      push_notify: set === BTN_SETS.bio ? false : (row.querySelector('.mma-btn-push-notify') ? row.querySelector('.mma-btn-push-notify').checked : true),
       notify_staff_ids: notifyStaffIds,
       fallback_staff_id: fallbackRaw ? fallbackRaw.value : '',
     });

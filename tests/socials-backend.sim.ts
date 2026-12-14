@@ -48,6 +48,8 @@ const run = async (h: (r: Request) => Promise<Response>, b: unknown) => {
 const lookup = () => calls.find((c) => c.path === "/rest/v1/clients")?.query ?? "";
 const insertTo = (table: string) => { const c = calls.find((x) => x.path === "/rest/v1/" + table && x.method === "POST"); return c ? JSON.parse(c.body) : null; };
 const alert = () => { const c = calls.find((x) => x.path.endsWith("/send-client-notification")); return c ? JSON.parse(c.body) : null; };
+// Socials is reports only (14 Dec): no owner alert and no Pushover alert from any Socials recorder
+const anyAlert = () => calls.filter((x) => /send-client-notification|send-pushover-alert|test-push-notification/.test(x.path)).map((x) => x.path);
 let pass = 0, fail = 0; const out: Record<string, unknown> = {};
 const check = (n: string, ok: boolean, d: unknown) => { out[(ok ? "PASS " : "FAIL ") + n] = d; ok ? pass++ : fail++; };
 const one = (row: unknown) => (Array.isArray(row) ? row[0] : row) as Record<string, unknown> | null;
@@ -60,7 +62,7 @@ else {
   const ins = one(insertTo("link_clicks")); const a = alert();
   check("01 Socials tap looks up the Socials link and Socials buttons", /bio_slug=eq\.scafe/.test(lookup()) && /bio_buttons/.test(lookup()) && !/middle_man_slug/.test(lookup()), lookup());
   check("02 Socials tap saved, labelled socials", !!ins && ins.source === "socials" && ins.intent === "menu", ins);
-  check("03 owner alert uses the Socials button's words and Notify Who", !!a && a.context.push_title === "SOCIALS TITLE" && a.context.push_message === "SOCIALS MSG" && JSON.stringify(a.context.notify_staff_ids) === '["st1"]', a?.context);
+  check("03 Socials tap sends no alert to anyone (button has alert words and Notify Who set)", !a && anyAlert().length === 0, anyAlert());
   await run(tap, { slug: "scafe", intent: "book" });
   check("04 a Phone-only button tapped on Socials is ignored", !insertTo("link_clicks") && !alert(), calls.map((c) => c.path));
   await run(tap, { slug: "nobody", intent: "menu" });
@@ -79,6 +81,7 @@ if (typeof vis !== "function") check("07-08 log-bio-click exists", false, vis);
 else {
   await run(vis, { slug: "scafe" });
   const ins = one(insertTo("link_clicks"));
+  check("07b Socials visit sends no alert", anyAlert().length === 0, anyAlert());
   check("07 Socials visit looks up the Socials link", /bio_slug=eq\.scafe/.test(lookup()) && !/middle_man_slug/.test(lookup()), lookup());
   check("08 Socials visit saved, labelled socials, cm1.au/s/ link", !!ins && ins.source === "socials" && ins.rebrand_id === "cm1.au/s/scafe", ins);
   await run(vis, { slug: "nobody" });
@@ -97,7 +100,7 @@ else {
   const ins = one(insertTo("middle_man_form_submissions")); const a = alert();
   check("10 Socials form looks up the Socials link and Socials buttons", /bio_slug=eq\.scafe/.test(lookup()) && /bio_buttons/.test(lookup()) && !/middle_man_slug/.test(lookup()), lookup());
   check("11 Socials form saved, labelled socials", r.status === 200 && !!ins && ins.source === "socials" && ins.caller_name === "Sam", { status: r.status, ins });
-  check("12 form alert uses the Socials button's words", !!a && a.context?.push_title === "SOCIALS FORM", a?.context);
+  check("12 Socials form sends no alert to anyone", !a && anyAlert().length === 0, anyAlert());
   await run(form, { slug: "nobody", form_type: "change_cancel", caller_name: "Sam", caller_phone: "0412 345 678" });
   check("13 unknown Socials link form: nothing saved", !insertTo("middle_man_form_submissions"), calls.map((c) => c.path));
   await run(form, { slug: "ccafe", form_type: "change_cancel", caller_name: "Sam", caller_phone: "0412 345 678" });

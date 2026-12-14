@@ -23,13 +23,12 @@ window.runSocialsTests = async function() {
     return bioRows().length === 1 && r.querySelector('.mma-btn-label').value === 'Menu' && r.querySelector('.mma-btn-url').value === 'https://x.test/menu';
   });
   await t('02 saved Socials tab label shows', function() { return ($('mmaBioBtnTabs').textContent || '').indexOf('Menu') >= 0; });
-  await t('03 saved Socials alert words show', function() {
-    var n = document.querySelectorAll('#mmaBioNotifBuilder .mma-notif-row');
-    return n.length === 1 && n[0].querySelector('.mma-notif-title').value === 'S title';
+  await t('03 Socials has no alert words box (Socials is reports only)', function() {
+    return !$('mmaBioNotifBuilder') && !$('mmaSaveBioNotifsBtn') && (($('panel-socials') || {}).textContent || '').indexOf('Notification') < 0;
   });
   await t('04 + adds a Socials button and tab', async function() {
     $('mmaAddBioBtnBtn').click(); await sleep(150);
-    return bioRows().length === 2 && $('mmaBioBtnTabs').children.length === 2 && document.querySelectorAll('#mmaBioNotifBuilder .mma-notif-row').length === 2;
+    return bioRows().length === 2 && $('mmaBioBtnTabs').children.length === 2;
   });
   await t('05 + does not add a Phone button', function() { return document.querySelectorAll('#mmaBtnBuilder .mma-btn-row').length === 1; });
   await t('06 typing a label renames the Socials tab', async function() {
@@ -47,35 +46,35 @@ window.runSocialsTests = async function() {
     await sleep(50); var s = ($('mmaBioPreviewScreen') || {}).textContent || '';
     return s.indexOf('Menu') >= 0 && s.indexOf('Gigs') >= 0 && s.indexOf('Book') < 0;
   });
-  await t('09 push switch off hides Notify Who on Socials', async function() {
-    var cb = bioRows()[1].querySelector('.mma-btn-push-notify');
-    cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); await sleep(20);
-    return bioRows()[1].querySelector('.mma-notify-panel').style.display === 'none';
+  await t('09 Socials buttons have no push switch or Notify Who (new ones too); Phone buttons still do', function() {
+    return Array.prototype.every.call(bioRows(), function(r) { return !r.querySelector('.mma-btn-push-notify') && !r.querySelector('.mma-notify-panel'); })
+      && !!document.querySelector('#mmaBtnBuilder .mma-btn-row .mma-btn-push-notify') && !!document.querySelector('#mmaBtnBuilder .mma-btn-row .mma-notify-panel');
   });
   await t('10 Save writes Socials buttons only', async function() {
-    var aw = document.querySelectorAll('#mmaBioNotifBuilder .mma-notif-row')[1];
-    aw.querySelector('.mma-notif-title').value = 'Gig title'; aw.querySelector('.mma-notif-msg').value = 'Gig msg';
     LOG.length = 0; $('mmaSaveBioBtnsBtn').click(); await sleep(300);
     var s = lastSave('bio_buttons'); if (!s || 'middle_man_buttons' in s.body) return false;
     var b = s.body.bio_buttons;
     return b.length === 2 && b[0].id === 'menu' && b[0].sparkles === true && b[0].animate === false && b[0].push_title === 'S title' &&
-      b[1].label === 'Gigs' && b[1].push_notify === false && b[1].push_title === 'Gig title' && b[1].push_message === 'Gig msg' && b[1].sparkles === true &&
+      b[1].label === 'Gigs' && b[0].push_notify === false && b[1].push_notify === false && b[1].notify_staff_ids.length === 0 && b[1].sparkles === true &&
       ['id','label','sort_order','enabled','color','animate','sparkles','effect','bg','url','emoji','push_title','push_message','infopack_url','confirmation_message','push_notify','notify_staff_ids','fallback_staff_id'].every(function(k) { return k in b[1]; });
   });
   await t('11 Socials Save message shows on Socials', function() { var m = $('mmaBioBtnsMsg'); return m.style.display === 'inline' && m.textContent.indexOf('Saved') >= 0; });
-  await t('12 Save notifications on Socials writes Socials only', async function() {
-    LOG.length = 0; $('mmaSaveBioNotifsBtn').click(); await sleep(300);
-    var s = lastSave('bio_buttons'); return !!s && !('middle_man_buttons' in s.body);
+  await t('12 on the Socials tab, Phone Notification Messages and Call Schedule are hidden; back on Phone tab', async function() {
+    var tab = function(n) { document.querySelector('.mma-page-tab[data-tab="' + n + '"]').click(); };
+    var shown = function(id) { var e = $(id); return !!e && !!e.offsetParent; };
+    tab('socials'); await sleep(20);
+    var txt = function() { return document.body.innerText.toLowerCase(); }; // headings show in capitals
+    var hiddenOnSocials = !shown('mmaNotifBuilder') && !shown('mmaScheduleDays') && txt().indexOf('call schedule') < 0 && txt().indexOf('notification messages') < 0;
+    tab('phone'); await sleep(20);
+    return hiddenOnSocials && shown('mmaNotifBuilder') && shown('mmaScheduleDays') && txt().indexOf('call schedule') >= 0 && txt().indexOf('notification messages') >= 0;
   });
-  await t('13 Notify Who Save on a Socials button writes Socials only', async function() {
-    var cb = bioRows()[0].querySelector('.mma-btn-push-notify'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
-    var b = bioRows()[0].querySelector('.mma-notify-save'); b.style.display = '';
-    LOG.length = 0; b.click(); await sleep(300);
-    var s = lastSave('bio_buttons'); return !!s && !('middle_man_buttons' in s.body) && !lastSave('middle_man_buttons');
+  await t('13 Socials Save never turns alerts on', async function() {
+    LOG.length = 0; $('mmaSaveBioBtnsBtn').click(); await sleep(300);
+    var s = lastSave('bio_buttons'); return !!s && !('middle_man_buttons' in s.body) && s.body.bio_buttons.every(function(b) { return b.push_notify === false && b.notify_staff_ids.length === 0; });
   });
   await t('14 x deletes a Socials button and its alert box', async function() {
     bioRows()[1].querySelector('.mma-btn-remove').click(); await sleep(100);
-    return bioRows().length === 1 && document.querySelectorAll('#mmaBioNotifBuilder .mma-notif-row').length === 1 && $('mmaBioBtnTabs').children.length === 1;
+    return bioRows().length === 1 && $('mmaBioBtnTabs').children.length === 1;
   });
   await t('15 Phone Save writes Phone buttons only', async function() {
     LOG.length = 0; $('mmaSaveBtnsBtn').click(); await sleep(300);
@@ -93,13 +92,9 @@ window.runSocialsTests = async function() {
     var b = lastSave('bio_buttons').body.bio_buttons[0];
     return !!want && b.effect === 'shake' && b.bg === 'solid' && b.color === '#123456' && b.emoji === want;
   });
-  await t('20 Notify Who chip on a Socials button saves that person', async function() {
-    window._cmStaff = [{ id: 'st1', name: 'Sam', email: 'sam@x.test' }];
-    var panel = bioRows()[0].querySelector('.mma-notify-panel'); setNotifySelection(panel, []);
-    panel.querySelector('.notify-chip[data-staff-id="st1"]').click(); await sleep(50);
-    LOG.length = 0; $('mmaSaveBioBtnsBtn').click(); await sleep(300);
-    var ok = lastSave('bio_buttons').body.bio_buttons[0].notify_staff_ids.indexOf('st1') >= 0;
-    window._cmStaff = []; return ok;
+  await t('20 Phone buttons still save their alert settings', async function() {
+    LOG.length = 0; $('mmaSaveBtnsBtn').click(); await sleep(300);
+    var b = lastSave('middle_man_buttons').body.middle_man_buttons[0]; return b.push_notify === true && b.push_title === 'P title';
   });
   await t('21 Socials stops at 20 buttons', async function() {
     var a = window.alert; window.alert = function() {};
@@ -117,23 +112,16 @@ window.runSocialsTests = async function() {
     return bioRows().length === saved.length && r.querySelector('.mma-btn-label').value === saved[0].label &&
       r.querySelector('.mma-btn-effect').value === 'shake' && r.querySelector('.mma-btn-color').value === '#123456';
   });
-  await t('23 Test alert on Socials sends the Socials words', async function() {
-    var sent = null, f0 = window.fetch, g0 = mmaSb.auth.getSession;
-    mmaSb.auth.getSession = function() { return Promise.resolve({ data: { session: { access_token: 'fake' } } }); };
-    window.fetch = function(u, o) { sent = { url: u, body: JSON.parse(o.body) }; return Promise.resolve({ ok: true, json: function() { return Promise.resolve({ ok: true }); } }); };
-    document.querySelector('#mmaBioNotifBuilder .mma-test-push-btn').click(); await sleep(150);
-    window.fetch = f0; mmaSb.auth.getSession = g0;
-    return !!sent && /test-push-notification/.test(sent.url) && sent.body.title === 'S title' && sent.body.message === 'S msg';
+  await t('23 Socials has no Test alert button; Phone still has one', function() {
+    return !document.querySelector('#panel-socials .mma-test-push-btn') && !!document.querySelector('#mmaNotifBuilder .mma-test-push-btn');
   });
   await t('25 logo change refreshes the Socials preview too', async function() {
     _editClientData.middle_man_logo_url = 'https://x.test/new-logo.png'; renderPreview(); await sleep(50);
     return ($('mmaBioPreviewScreen').innerHTML || '').indexOf('new-logo.png') >= 0;
   });
-  await t('26 Socials and Phone alert emoji pickers have different ids', function() {
-    var p = document.querySelector('#mmaNotifBuilder .mma-emoji-trigger'), b = document.querySelector('#mmaBioNotifBuilder .mma-emoji-trigger');
-    return !!p && !!b && p.dataset.pickerId !== b.dataset.pickerId;
+  await t('26 Phone alert emoji picker still there', function() {
+    return !!document.querySelector('#mmaNotifBuilder .mma-emoji-trigger') && !document.querySelector('#panel-socials .mma-notif-row');
   });
-  // Socials page switch (14 Dec): replaces the hand-typed Socials link box.
   await t('24 never turned on: switch OFF, no link, no typed link box', async function() {
     FAKE.clients.N = { id: 'N', business_name: 'No Link Yet', middle_man_slug: 'nolink', middle_man_buttons: [], bio_buttons: [], bio_enabled: false, bio_slug: null };
     showEditView('N'); await sleep(500);
