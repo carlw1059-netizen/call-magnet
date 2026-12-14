@@ -64,6 +64,38 @@ window.runNotifTabTests = async function() {
       getComputedStyle(bar).overflowX === 'auto' && $('mmaNotifBuilder').offsetHeight < 600;
   });
   await t('N9 Socials tab still has no alert tabs', function() { return !document.querySelector('#panel-socials .mma-notif-row') && !$('mmaBioNotifTabs'); });
+  // ── Grey hints in empty alert boxes = the words the backend sends when a box is empty (14 Dec)
+  FAKE.clients.H = { id: 'H', business_name: 'Hint Cafe', middle_man_slug: 'hint', bio_buttons: [], middle_man_buttons: [
+    { id: 'booking', label: 'Book a table', url: 'https://x.test/book', enabled: true },
+    { id: 'function_enquiry', label: 'Function enquiry', url: '', enabled: true },
+    { id: 'late_arrival', label: 'Running late', url: '', enabled: true, push_title: 'Own title', push_message: 'Own msg' }] };
+  showEditView('H'); await sleep(600);
+  var ph = function(i) { var b = boxes()[i]; return [b.querySelector('.mma-notif-title').placeholder, b.querySelector('.mma-notif-msg').placeholder]; };
+  await t('N10 empty link box hints the button name and "Someone tapped ... on your page"', function() {
+    var p = ph(0); return p[0] === 'Book a table' && p[1] === 'Someone tapped "Book a table" on your page';
+  });
+  await t('N11 empty form box hints "A customer submitted ... on your page"', function() {
+    var p = ph(1); return p[0] === 'Function enquiry' && p[1] === 'A customer submitted "Function enquiry" on your page';
+  });
+  await t('N12 a box with its own words still shows them', function() {
+    var b = boxes()[2]; return b.querySelector('.mma-notif-title').value === 'Own title' && b.querySelector('.mma-notif-msg').value === 'Own msg';
+  });
+  await t('N13 renaming a button, or adding a link, updates its hint straight away', async function() {
+    var r = rows()[1]; var inp = r.querySelector('.mma-btn-label'); inp.value = 'Party booking'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    var u = r.querySelector('.mma-btn-url'); u.value = 'https://x.test/party'; u.dispatchEvent(new Event('input', { bubbles: true })); await sleep(30);
+    var p = ph(1); return p[0] === 'Party booking' && p[1] === 'Someone tapped "Party booking" on your page';
+  });
+  await t('N14 + adds a box with a hint too', async function() {
+    $('mmaAddBtnBtn').click(); await sleep(200);
+    var inp = rows()[3].querySelector('.mma-btn-label'); inp.value = 'Gift cards'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(30);
+    var p = ph(3); return p[0] === 'Gift cards' && p[1] === 'A customer submitted "Gift cards" on your page';
+  });
+  await t('N15 hints are never saved as words (empty boxes save empty)', async function() {
+    LOG.length = 0; $('mmaSaveNotifsBtn').click(); await sleep(300);
+    var s = LOG.filter(function(x) { return x.op === 'update' && x.body && x.body.middle_man_buttons; }).pop();
+    var b = s && s.body.middle_man_buttons;
+    return !!b && b[0].push_title === '' && b[0].push_message === '' && b[2].push_title === 'Own title';
+  });
   out.page_errors = (window.ERRS || []).length ? window.ERRS.join(' | ') : 'none';
   return JSON.stringify(out, null, 1);
 };

@@ -884,6 +884,7 @@ function renderEditBody(client) {
       var nBox = document.querySelectorAll('#' + set.notif + ' .mma-notif-row')[tIdx];
       if (nBox) nBox.firstElementChild.textContent = (tIdx + 1) + ' — ' + ev.target.value;
     }
+    if (ev.target.classList.contains('mma-btn-label') || ev.target.classList.contains('mma-btn-url')) refreshNotifHints(set);
   });
 
   document.getElementById(w[1]).addEventListener('click', function() {
@@ -1989,6 +1990,22 @@ function rebuildNotifTabs(set) {
     tabs.appendChild(tab);
   });
   switchNotifTab(Math.min(set.active || 0, btnRows.length - 1), set);
+  refreshNotifHints(set);
+}
+
+// Grey hint in each alert box = the words the backend sends when the box is left empty
+// (log-middle-man-tap / submit-middle-man-form: title = button name; message depends on link vs form). Never saved.
+function refreshNotifHints(set) {
+  set = set || BTN_SETS.phone;
+  var btnRows = document.querySelectorAll('#' + set.builder + ' .mma-btn-row');
+  document.querySelectorAll('#' + set.notif + ' .mma-notif-row').forEach(function(box, i) {
+    var row = btnRows[i]; if (!row) return;
+    var label = ((row.querySelector('.mma-btn-label') || {}).value || '').trim();
+    var isLink = !!((row.querySelector('.mma-btn-url') || {}).value || '').trim();
+    var t = box.querySelector('.mma-notif-title'), m = box.querySelector('.mma-notif-msg');
+    if (t) t.placeholder = label;
+    if (m) m.placeholder = isLink ? 'Someone tapped "' + label + '" on your page' : 'A customer submitted "' + label + '" on your page';
+  });
 }
 
 function switchNotifTab(activeIdx, set) {
