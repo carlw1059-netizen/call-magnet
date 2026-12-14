@@ -364,7 +364,7 @@ async function loadClientForEdit(clientId) {
   try {
     var result = await mmaSb
       .from('clients')
-      .select('id,business_name,email,vertical,middle_man_enabled,middle_man_slug,booking_url,middle_man_logo_url,middle_man_promo_text,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_buttons,middle_man_updated_at,is_demo_account,is_locked,customer_sms_template,twilio_number,twilio_number_2,schedule_enabled,manual_line_override,social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color,bio_slug,bio_buttons')
+      .select('id,business_name,email,vertical,middle_man_enabled,middle_man_slug,booking_url,middle_man_logo_url,middle_man_promo_text,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_buttons,middle_man_updated_at,is_demo_account,is_locked,customer_sms_template,twilio_number,twilio_number_2,schedule_enabled,manual_line_override,social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color,bio_slug,bio_buttons,bio_enabled')
       .eq('id', clientId)
       .single();
     if (result.error) throw result.error;
@@ -578,6 +578,7 @@ function renderEditBody(client) {
   // ponytail: one set of page data, so both tabs show the same sections. Socials only adds the
   // bio slug row and hides the Video column. Split the data when the bio page gets its own columns.
   var bioSlug = client.bio_slug || '';
+  var bioOn   = !!client.bio_enabled;
   // ponytail: the bio page has no background columns yet, so these stay empty. Read them from client when the columns exist.
   var bioBgUrl = '', bioBgType = '';
   var TAB = 'padding:8px 16px;border:none;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;';
@@ -680,12 +681,22 @@ function renderEditBody(client) {
     '<hr style="border:none;border-top:1px solid #eee;margin:14px 0;" />';
 
   var socialsPanelHtml =
-    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eee;">' +
-      '<span style="width:110px;flex-shrink:0;font-family:monospace;font-size:13px;font-weight:600;color:#000;">cm1.au/s/</span>' +
-      '<input id="mmaBioSlugInput" class="mma-field-input" value="' + _e(bioSlug) + '" style="font-family:monospace;max-width:140px;flex:none;" placeholder="short-slug" />' +
-      '<button id="mmaBioSlugSaveBtn" class="mma-save-btn">Save slug</button>' +
-      '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
-      '<span style="font-size:12px;color:#000;margin-left:6px;">(put this in your Instagram bio)</span>' +
+    // Socials page switch (14 Dec): first ON copies the Phone link into the Socials link and locks it (the database does this).
+    '<div style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #eee;">' +
+      '<div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;">' +
+        '<div style="font-size:11px;font-weight:700;color:#000;text-transform:uppercase;letter-spacing:.07em;margin-right:4px;">Socials page</div>' +
+        '<div id="mmaBioToggleTrack" style="width:44px;height:24px;border-radius:12px;background:' + (bioOn ? '#10b981' : '#ccc') + ';position:relative;cursor:pointer;flex-shrink:0;">' +
+          '<span id="mmaBioToggleKnob" style="position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:50%;transform:translateY(-50%);' + (bioOn ? 'right:3px;' : 'left:3px;') + 'box-shadow:0 1px 3px rgba(0,0,0,.3);"></span>' +
+        '</div>' +
+        '<span id="mmaBioToggleLabel" style="font-size:12px;font-weight:700;color:' + (bioOn ? '#10b981' : '#000') + ';">' + (bioOn ? 'ON' : 'OFF') + '</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<span style="font-family:monospace;font-size:13px;font-weight:600;color:#000;">cm1.au/s/</span>' +
+        '<span id="mmaBioSlugBox" style="font-family:monospace;font-size:13px;padding:6px 10px;border:1px solid #ccc;border-radius:4px;background:#f3f4f6;color:#6b7280;">' + (bioSlug ? _e(bioSlug) : '— no link yet') + '</span>' +
+        '<span id="mmaBioSlugLock" style="font-size:12px;color:#888;">' + (bioSlug ? '🔒 locked' : '') + '</span>' +
+        '<span id="mmaBioSlugMsg" class="mma-saved-msg"></span>' +
+        '<span style="font-size:12px;color:#000;margin-left:6px;">(put this in your Instagram bio)</span>' +
+      '</div>' +
     '</div>' +
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
       '<div class="mma-section-label" style="margin-bottom:0;">Logo</div>' +
@@ -772,7 +783,7 @@ function renderEditBody(client) {
           ? '<a id="mmaPreviewLink" href="https://cm1.au/' + encodeURIComponent(slug) + '" target="_blank" rel="noopener" style="' + LINK + '">📱 cm1.au/' + _e(slug) + '</a>'
           : '<span id="mmaPreviewLink" style="' + LINK + 'opacity:0.4;">📱 cm1.au/ — no slug yet</span>') +
         (bioSlug
-          ? '<a id="mmaBioLiveLink" href="https://cm1.au/s/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + '">📸 cm1.au/s/' + _e(bioSlug) + '</a>'
+          ? '<a id="mmaBioLiveLink" href="https://cm1.au/s/' + encodeURIComponent(bioSlug) + '" target="_blank" rel="noopener" style="' + LINK + (bioOn ? '' : 'opacity:0.4;') + '">📸 cm1.au/s/' + _e(bioSlug) + '</a>'
           : '<span id="mmaBioLiveLink" style="' + LINK + 'opacity:0.4;">📸 cm1.au/s/ — no Socials link yet</span>') +
       '</div>' +
     '</div>';
@@ -803,7 +814,7 @@ function renderEditBody(client) {
   });
   var firstTab = document.querySelector('.mma-page-tab[data-tab="phone"]');
   if (firstTab) { firstTab.style.borderBottom = '3px solid #10b981'; firstTab.style.color = '#10b981'; }
-  document.getElementById('mmaBioSlugSaveBtn').addEventListener('click', saveBioSlug);
+  document.getElementById('mmaBioToggleTrack').addEventListener('click', toggleBio);
 
   // ── Wire event listeners ─────────────────────────────────────────────────────
   document.getElementById('mmaLogoUploadBtn').addEventListener('click', function() { document.getElementById('mmaLogoInput').click(); });
@@ -1603,23 +1614,36 @@ async function saveSlug() {
   }
 }
 
-// ─── Save bio slug (Socials tab) ──────────────────────────────────────────────
-// Socials link: cm1.au/s/<bio_slug>. The database refuses a name another active client already uses.
-async function saveBioSlug() {
-  if (!_editClientId) return;
-  var input = document.getElementById('mmaBioSlugInput');
-  var slug  = (input.value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
-  input.value = slug;
+// ─── Socials page switch (Socials tab) ───────────────────────────────────────
+// ON/OFF only. The database copies the Phone link into the Socials link the first time it goes ON,
+// then refuses any change to it. OFF keeps the link; the page and recorders stop.
+async function toggleBio() {
+  if (!_editClientId || !_editClientData) return;
+  var newVal = !_editClientData.bio_enabled;
+  if (newVal && !_editClientData.bio_slug && !_editClientData.middle_man_slug) {
+    _flash('mmaBioSlugMsg', '✗ Set the Phone link first', true);
+    return;
+  }
   try {
-    var result = await mmaSb.from('clients').update({ bio_slug: slug || null }).eq('id', _editClientId);
+    var result = await mmaSb.from('clients').update({ bio_enabled: newVal }).eq('id', _editClientId);
     if (result.error) throw result.error;
-    if (_editClientData) _editClientData.bio_slug = slug;
-    _flash('mmaBioSlugMsg', '✓ Saved', false);
+    _editClientData.bio_enabled = newVal;
+    // ponytail: mirrors the database rule (first ON = Phone link) instead of reading the row back.
+    if (newVal && !_editClientData.bio_slug) _editClientData.bio_slug = _editClientData.middle_man_slug;
+    var slug = _editClientData.bio_slug || '';
+    var track = document.getElementById('mmaBioToggleTrack'), knob = document.getElementById('mmaBioToggleKnob'), label = document.getElementById('mmaBioToggleLabel');
+    track.style.background = newVal ? '#10b981' : '#ccc';
+    knob.style.left  = newVal ? 'auto' : '3px';
+    knob.style.right = newVal ? '3px' : 'auto';
+    label.textContent = newVal ? 'ON' : 'OFF';
+    label.style.color = newVal ? '#10b981' : '#000';
+    document.getElementById('mmaBioSlugBox').textContent = slug || '— no link yet';
+    document.getElementById('mmaBioSlugLock').textContent = slug ? '🔒 locked' : '';
     var live = document.getElementById('mmaBioLiveLink');
     if (live && slug && live.tagName !== 'A') { var a = document.createElement('a'); a.id = live.id; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = live.style.cssText; live.replaceWith(a); live = a; }
-    if (live) { live.textContent = '📸 cm1.au/s/' + (slug || ' — no Socials link yet'); live.style.opacity = slug ? '' : '0.4'; if (live.tagName === 'A') live.href = 'https://cm1.au/s/' + encodeURIComponent(slug); }
+    if (live && slug) { live.textContent = '📸 cm1.au/s/' + slug; live.href = 'https://cm1.au/s/' + encodeURIComponent(slug); live.style.opacity = newVal ? '' : '0.4'; }
   } catch (err) {
-    _flash('mmaBioSlugMsg', '✗ ' + (err.code === '23505' ? 'That name is taken — pick another' : err.message), true);
+    _flash('mmaBioSlugMsg', '✗ ' + (err.code === '23505' ? 'That Socials link is already used by another business' : err.message), true);
   }
 }
 
