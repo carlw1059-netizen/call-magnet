@@ -873,6 +873,7 @@ function renderEditBody(client) {
       var spOn = sparklesBtn.classList.toggle('mma-btn-sparkles-on');
       sparklesBtn.title = spOn ? 'Sparkles ON — click to turn off' : 'Sparkles OFF — click to turn on';
       sparklesBtn.style.background = spOn ? 'rgba(180,130,255,0.25)' : 'rgba(255,255,255,0.1)';
+      setTimeout(function() { renderPreview(set); }, 10);
       return;
     }
 
@@ -1034,7 +1035,7 @@ function renderEditBody(client) {
       }
       _editClientSchedules = upsertRows;
 
-      msg.textContent = '&#10003; Saved';
+      msg.textContent = '✓ Saved';
       msg.style.color = '#10b981';
     } catch (err) {
       msg.textContent = 'Error: ' + (err.message || 'Save failed');
@@ -1496,8 +1497,9 @@ async function toggleEnabled() {
 async function toggleSocial() {
   if (!_editClientId || !_editClientData) return;
   var btn    = document.getElementById('mmaSocialToggleTrack');
+  if (btn.dataset.busy) return; // a div has no disabled: ignore taps while saving
   var newVal = !_editClientData.social_enabled;
-  btn.disabled = true;
+  btn.dataset.busy = '1';
   try {
     var result = await mmaSb.from('clients').update({ social_enabled: newVal }).eq('id', _editClientId);
     if (result.error) throw result.error;
@@ -1512,7 +1514,7 @@ async function toggleSocial() {
   } catch (err) {
     alert('Toggle failed: ' + err.message);
   } finally {
-    btn.disabled = false;
+    delete btn.dataset.busy;
   }
 }
 
@@ -2321,6 +2323,7 @@ function _ensureRemoveBtn(btnId, label) {
   if (document.getElementById(btnId)) {
     // Already exists — make it visible
     document.getElementById(btnId).style.display = '';
+    document.getElementById(btnId).style.visibility = ''; // first upload: button was drawn hidden
     return;
   }
   // Create it and append to the right upload button's parent
