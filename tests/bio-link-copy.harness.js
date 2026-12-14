@@ -17,6 +17,9 @@ window.runBioCopyTests = async function() {
     var i = $('mmaBioCopyInput');
     return !!i && i.readOnly && i.value === 'https://cm1.au/s/scafe' && shown($('mmaBioCopyRow'));
   });
+  await t('C6 copy box sits on the same line as the locked link', function() {
+    return $('mmaBioCopyRow').parentElement === $('mmaBioSlugBox').parentElement && $('mmaBioCopyHint').parentElement === $('mmaBioSlugBox').parentElement;
+  });
   await t('C2 tapping the box selects the whole link', async function() {
     var i = $('mmaBioCopyInput'); i.dispatchEvent(new Event('focus')); i.click(); await sleep(20);
     return i.selectionStart === 0 && i.selectionEnd === i.value.length;
