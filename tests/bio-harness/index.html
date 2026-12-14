@@ -14,14 +14,20 @@
       { id: 'link1', label: 'Menu', url: 'https://example.com/menu' },
       { id: 'change_cancel', label: 'Change booking', url: '', infopack_url: 'https://example.com/pack.pdf' }
     ],
-    middle_man_background_url: null, middle_man_background_type: 'image'
+    // Phone-only things the Socials page must NOT show (14 Dec fix): Phone video, social icons, Stop these texts
+    middle_man_background_url: 'https://example.com/phone-video.mp4', middle_man_background_type: 'video',
+    social_enabled: true, social_instagram: 'https://instagram.com/x', middle_man_logo_url: 'https://example.com/logo.png'
   };
   if (new URLSearchParams(location.search).get('nophone')) ROW.middle_man_slug = null; // business with no Phone page name
   window.fetch = function (url, opts) {
     url = String(url);
     if (url.indexOf('%%SUPABASE_URL%%') !== 0) return realFetch(url, opts);
     window.__calls.push({ kind: 'fetch', url: url, body: opts && opts.body });
-    var body = url.indexOf('/rest/v1/clients') !== -1 ? [ROW] : { ok: true };
+    // Like the real database: only hand back the details the page asked for (a:b = b's value under the name a)
+    var sel = (url.match(/[?&]select=([^&]*)/) || [])[1];
+    var row = ROW;
+    if (sel) { row = {}; sel.split(',').forEach(function (f) { var p = f.split(':'); var src = p[1] === 'bio_buttons' ? 'middle_man_buttons' : (p[1] || p[0]); if (src in ROW) row[p[0]] = ROW[src]; }); }
+    var body = url.indexOf('/rest/v1/clients') !== -1 ? [row] : { ok: true };
     return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
   };
   navigator.sendBeacon = function (url, blob) {
@@ -83,7 +89,10 @@
     check('info pack tap goes to Socials visit recorder', calls.some(function (c) { return c.url.indexOf('log-bio-click') !== -1 && c.body && c.body.indexOf('infopack') !== -1; }));
 
     var stop = document.getElementById('stopTextsLink');
-    check('Stop these texts uses the Phone name', !!stop && stop.href === 'https://callmagnet.com.au/u/phone-name');
+    check('no Stop these texts on the Socials page', !stop);
+    check('no Phone background video', !document.querySelector('video') && rest.url.indexOf('middle_man_background') === -1);
+    check('no social media icons', !document.getElementById('social-icon-row') && rest.url.indexOf('social_') === -1);
+    check('Phone logo still shows', !!document.querySelector('#logoZone img'));
 
     var phoneHits = calls.filter(function (c) { return /submit-middle-man-form|log-middle-man-tap|\/log-click/.test(c.url) || c.url.indexOf('middle_man_slug=eq.') !== -1; });
     check('never calls a Phone recorder or Phone lookup', phoneHits.length === 0);

@@ -113,11 +113,9 @@
       + '?bio_slug=eq.' + encodeURIComponent(slug)
       + '&account_status=eq.active'
       + '&bio_enabled=eq.true' // Socials page switched OFF = 'not available'
-      + '&select=business_name,middle_man_logo_url,middle_man_background_url,middle_man_background_type,middle_man_background_poster_url,middle_man_promo_text,'
-      + 'middle_man_slug,middle_man_buttons:bio_buttons,middle_man_show_whats_on,vertical,'
-      + 'social_enabled,social_instagram,social_instagram_color,social_facebook,social_facebook_color,'
-      + 'social_tiktok,social_tiktok_color,social_youtube,social_youtube_color,social_whatsapp,social_whatsapp_color,'
-      + 'social_spotify,social_spotify_color,social_soundcloud,social_soundcloud_color'
+      // Phone-only things are NOT read: Phone background video/photo, social icons (14 Dec). Logo is shared.
+      + '&select=business_name,middle_man_logo_url,middle_man_promo_text,'
+      + 'middle_man_slug,middle_man_buttons:bio_buttons,middle_man_show_whats_on,vertical'
       + '&limit=1';
     var res = await fetch(url, {
       headers: { 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON },
@@ -1012,18 +1010,7 @@
 
     showMain();
 
-    // ── Wire "Stop these texts" to the opt-out page ──────────────────────────
-    // Token visitors (/b/<slug>?u=<token>) go to /u/<token> — one-tap opt-out.
-    // Non-token visitors (QR, direct link) go to /u/<slug> — phone entry form.
-    var storedToken = sessionStorage.getItem('cm_unsub_token') || '';
-    var stopLink = document.getElementById('stopTextsLink');
-    if (stopLink && !client.middle_man_slug) stopLink.style.display = 'none'; // no Phone page name = no opt-out page to send them to
-    if (stopLink) {
-      var unsub = storedToken
-        ? 'https://callmagnet.com.au/u/' + encodeURIComponent(storedToken)
-        : 'https://callmagnet.com.au/u/' + encodeURIComponent(client.middle_man_slug || '');
-      stopLink.href = unsub;
-    }
+    // "Stop these texts" is Phone page only — never on the Socials page (14 Dec).
 
   }
 
