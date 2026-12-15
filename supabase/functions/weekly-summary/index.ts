@@ -273,6 +273,8 @@ Deno.serve(async (req) => {
 				{ platform: "Facebook", count: 6 },
 				{ platform: "TikTok", count: 3 },
 			],
+			socialsVisits: 0,
+			socialsButtonClicks: [],
 		};
 		const mail = await buildWeeklyEmail(
 			testClient,
