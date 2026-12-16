@@ -1,6 +1,7 @@
 // twilio-sms-status: receives Twilio StatusCallback webhooks when an SMS
 // delivery status changes. Twilio calls this directly — verify_jwt = false,
-// no INTERNAL_SECRET guard (Twilio doesn't send one).
+// no INTERNAL_SECRET guard (Twilio doesn't send one). Every POST must carry a
+// valid X-Twilio-Signature, or it is refused with 403 (fix 17 Dec 2026).
 //
 // Twilio POST body (application/x-www-form-urlencoded):
 //   MessageSid     — Twilio's message ID (matches twilio_message_sid in sms_events)
@@ -18,10 +19,12 @@
 // Always returns 200 — Twilio retries on any non-2xx response.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isValidTwilioSignature } from "../_shared/twilio-signature.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const INTERNAL_SECRET = Deno.env.get("INTERNAL_SECRET");
+const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN") ?? "";
 
 Deno.serve(async (req) => {
 	if (new URL(req.url).searchParams.get("warmup") === "1") {
@@ -35,8 +38,23 @@ Deno.serve(async (req) => {
 		return new Response("Method Not Allowed", { status: 405 });
 	}
 
+	// ── Twilio signature check ───────────────────────────────────────────────
+	// Signed against the public URL Twilio was given (req.url is internal).
+	const rawBody = await req.text();
+	const form = new URLSearchParams(rawBody);
+	const sigUrl = `${SUPABASE_URL}/functions/v1/twilio-sms-status${new URL(req.url).search}`;
+	const signature = req.headers.get("X-Twilio-Signature") ?? "";
+	if (
+		!(await isValidTwilioSignature(TWILIO_AUTH_TOKEN, sigUrl, form, signature))
+	) {
+		console.warn("twilio-sms-status: invalid Twilio signature — refused");
+		return new Response(JSON.stringify({ error: "forbidden" }), {
+			status: 403,
+			headers: { "Content-Type": "application/json" },
+		});
+	}
+
 	try {
-		const form = await req.formData();
 		const messageSid = (form.get("MessageSid") ?? "").toString().trim();
 		const messageStatus = (form.get("MessageStatus") ?? "").toString().trim();
 		const to = (form.get("To") ?? "").toString().trim();
