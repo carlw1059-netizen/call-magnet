@@ -23,6 +23,9 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ADMIN_EMAIL = "car312@hotmail.com";
 
 async function getDashboardUrl(email: string): Promise<string> {
+	// hello@ is not a business login: plain login page, never an auto-login link.
+	if ((email ?? "").toLowerCase() === "hello@callmagnet.com.au")
+		return "https://app.callmagnet.com.au";
 	const supa = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 		auth: { autoRefreshToken: false, persistSession: false },
 	});
