@@ -193,7 +193,7 @@ Deno.serve(async (req) => {
 		//   the same client update the same booking URL destination — last write wins.
 		//   Negligible risk at current scale of ≤4 clients.)
 		//
-		// All wrapped in try/catch — any failure here falls through and the SMS sends.
+		// No live business for this number, or the lookup fails → no SMS.
 		try {
 			// 1. Find client row by twilio_number
 			const clientRes = await fetch(
@@ -340,11 +340,24 @@ Deno.serve(async (req) => {
 							finalMessage = finalMessage + STOP_TAIL;
 						}
 					}
+				} else {
+					console.log(
+						`send-missed-call-sms: no active client for from=${from} — SMS not sent`,
+					);
+					return json(200, {
+						ok: true,
+						suppressed: true,
+						reason: "no_active_client",
+					});
 				}
 			} else {
-				console.warn(
-					`send-missed-call-sms: client lookup failed: ${clientRes.status}`,
+				console.error(
+					`send-missed-call-sms: client lookup failed (HTTP ${clientRes.status}) — SMS not sent`,
 				);
+				return json(500, {
+					error: "client_lookup_failed",
+					status: clientRes.status,
+				});
 			}
 		} catch (preErr) {
 			console.error(
