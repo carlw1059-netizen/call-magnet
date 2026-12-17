@@ -413,7 +413,7 @@ async function sendViaResend(args: {
 			body: JSON.stringify({
 				from:
 					args.to === ALERT_TO
-						? "CallMagnet Alerts <alerts@callmagnet.com.au>"
+						? "CallMagnet <hello@callmagnet.com.au>"
 						: RESEND_FROM,
 				to: [args.to],
 				subject: args.subject,

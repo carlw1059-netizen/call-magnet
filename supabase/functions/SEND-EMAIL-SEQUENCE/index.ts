@@ -310,7 +310,7 @@ Deno.serve(async (req) => {
 				"Content-Type": "application/json",
 			},
 			body: JSON.stringify({
-				from: "CallMagnet Alerts <hello@callmagnet.com.au>",
+				from: "CallMagnet <hello@callmagnet.com.au>",
 				to: "hello@callmagnet.com.au",
 				subject: "⚠️ CallMagnet — send-email-sequence failed",
 				html: renderEmailShell(

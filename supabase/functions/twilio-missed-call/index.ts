@@ -390,7 +390,7 @@ Deno.serve(async (req) => {
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify({
-					from: "CallMagnet Alerts <alerts@callmagnet.com.au>",
+					from: "CallMagnet <hello@callmagnet.com.au>",
 					to: ALERT_TO,
 					subject: alertCopy.subject,
 					html: renderEmailShell(alertContent, alertCopy.preheader),
