@@ -9,6 +9,9 @@
     </linearGradient>
   </defs>
 
+  <!-- Full square #0E1419 so iOS never fills the corners with white -->
+  <rect width="512" height="512" fill="#0E1419"/>
+
   <!-- Charcoal-navy circle background (locked palette #0E1419) -->
   <circle cx="256" cy="256" r="256" fill="#0E1419"/>
 
