@@ -2,8 +2,8 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // CACHE_VERSION must be bumped on every significant visual or functional change.
 // Format: callmagnet-v[N]-[short-description]
-// Last bumped: 01 Nov 2026 — fix stored XSS in mmRow, bump cache to v75
-const CACHE_VERSION = 'callmagnet-v81-text-fixes';
+// Last bumped: 18 Dec 2026 — owner dashboard clean-up, bump cache to v82
+const CACHE_VERSION = 'callmagnet-v82-dashboard-cleanup';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const HTML_CACHE = `${CACHE_VERSION}-html`;
 

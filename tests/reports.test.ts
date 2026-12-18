@@ -215,13 +215,12 @@ Deno.test("dashboard: Phone tiles count Phone rows, Socials tiles count Socials 
 	filters.length = 0;
 	mmButtonQuery("*", {}, "change_cancel", false, "2026-12-01", "socials");
 	assert(filters.includes("from(middle_man_form_submissions)") && filters.includes("eq(source,socials)"), filters.join(" "));
-	// Page visits, today's taps, activity feed and the 90-day button bars stay Phone only.
+	// Page visits, today's taps and activity feed stay Phone only (90-day bars removed 18 Dec).
 	const phoneOnly = dash.match(/from\('link_clicks'\)[^\n]*/g) ?? [];
 	for (const line of phoneOnly) {
 		if (line.includes(".eq('source', source)") || line.includes("mm-dismiss") || line.trim() === "from('link_clicks')") continue; // tile rule / dismiss button / 90-day bars (checked below)
 		assert(line.includes(".eq('source', 'phone')"), `not Phone-only: ${line}`);
 	}
-	assert(dash.includes("loadHeatmap") && /\.eq\('intent', b\.id\)\s*\n\s*\.eq\('source', 'phone'\)/.test(dash), "90-day button bars not Phone-only");
 	assert(dash.includes("'bio_buttons'") && dash.includes("mmBioSection"), "no Socials tiles");
 });
 
