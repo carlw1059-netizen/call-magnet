@@ -214,6 +214,8 @@ async function handleLogout() {
   btn.disabled = false;
   btn.textContent = 'Sign in';
   try { await sb.auth.signOut(); } catch (e) { console.warn('signOut error:', e); }
+  // Fresh page so nothing from the last business (name, tiles, banners) is left behind (Carl, 19 Dec).
+  location.reload();
 }
 
 function showTermsModal() { document.getElementById('termsModal').classList.add('open'); }
