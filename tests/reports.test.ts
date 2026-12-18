@@ -218,7 +218,7 @@ Deno.test("dashboard: Phone tiles count Phone rows, Socials tiles count Socials 
 	// Page visits, today's taps and activity feed stay Phone only (90-day bars removed 18 Dec).
 	const phoneOnly = dash.match(/from\('link_clicks'\)[^\n]*/g) ?? [];
 	for (const line of phoneOnly) {
-		if (line.includes(".eq('source', source)") || line.includes("mm-dismiss") || line.trim() === "from('link_clicks')") continue; // tile rule / dismiss button / 90-day bars (checked below)
+		if (line.includes(".eq('source', source)") || line.includes("mm-dismiss")) continue; // tile rule / dismiss button
 		assert(line.includes(".eq('source', 'phone')"), `not Phone-only: ${line}`);
 	}
 	assert(dash.includes("'bio_buttons'") && dash.includes("mmBioSection"), "no Socials tiles");
@@ -261,7 +261,7 @@ Deno.test("dashboard: 3 Phone taps + 2 Socials taps on a same-named button show 
 	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
 	const run = new Function("document", "sb", "currentClient", "console",
 		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
-		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {}, loadHeatmap = async () => {};
+		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {};
 		 ${src}; return loadMiddleManSection;`);
 	const load = run(document, sb, currentClient, console);
 	await load();
@@ -287,7 +287,7 @@ Deno.test("dashboard: Socials tiles hidden when the Socials page is OFF (Socials
 	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
 	const load = new Function("document", "sb", "currentClient", "console",
 		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
-		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {}, loadHeatmap = async () => {};
+		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {};
 		 ${src}; return loadMiddleManSection;`)(document, sb, currentClient, console);
 	await load();
 	await new Promise((r) => setTimeout(r, 20));

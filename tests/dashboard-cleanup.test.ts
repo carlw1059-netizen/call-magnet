@@ -59,5 +59,5 @@ Deno.test("loadStats still fills the numbers and loads the activity feed", async
 	assertEquals(els.smsCount.textContent, 2 as unknown as string, "SMS sent");
 	assertEquals(els.clickCount.textContent, 4 as unknown as string, "link clicks");
 	assert(activityLoaded, "activity feed did not load");
-	assertEquals(tables.filter((t) => t === "sms_events").length, 1, "still counts this month's messages");
+	assertEquals(tables.filter((t) => t === "sms_events").length, 1, "expected 1 sms_events query (period count only; monthly counter removed)");
 });
