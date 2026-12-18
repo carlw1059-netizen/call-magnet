@@ -356,6 +356,7 @@ async function loadDashboard(user, opts = {}) {
     _isAdminCached = true;
     _adminUserEmail = user.email;
     refreshAdminFab();
+    renderTilesForMode(getDashboardMode()); // universal look for admin too
     if (!opts.skipScreenSwap) {
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('dash').style.display = 'block';
@@ -731,15 +732,9 @@ function refreshAdminFab() {
 }
 
 
+// Universal look (Carl, 18 Dec): every account gets the restaurant (tiles) look.
 function getDashboardMode() {
-  if (isAdminToggleUser()) {
-    try {
-      const v = localStorage.getItem('dashboardMode');
-      if (v === 'restaurant' || v === 'hairdresser') return v;
-    } catch (e) { /* localStorage unavailable */ }
-  }
-  if (currentClient && currentClient.vertical === 'restaurant') return 'restaurant';
-  return 'hairdresser';
+  return 'restaurant';
 }
 
 function setDashboardMode(mode) {
@@ -795,19 +790,15 @@ function renderTilesForMode(mode) {
     if (vtH) vtH.classList.add('active');
   }
 
-  // ── Restaurant + Middle Man: hide dashboard chrome not relevant to this vertical ──
-  const isRestaurantMM = currentClient &&
-    currentClient.middle_man_enabled === true;
-  document.getElementById('refreshBtn')?.classList.toggle('hidden', !!isRestaurantMM);
-  document.getElementById('periodNav')?.classList.toggle('hidden', !!isRestaurantMM);
-  document.getElementById('toggleRow')?.classList.toggle('hidden', !!isRestaurantMM);
+  // ── Universal look: Refresh, period arrows and Week/Month are hidden for every account ──
+  document.getElementById('refreshBtn')?.classList.add('hidden');
+  document.getElementById('periodNav')?.classList.add('hidden');
+  document.getElementById('toggleRow')?.classList.add('hidden');
 }
 
+// Universal look: the restaurant/hairdresser switch is never shown.
 function refreshVerticalToggleVisibility() {
-  const t = document.getElementById('verticalToggle');
-  if (!t) return;
-  if (isAdminToggleUser()) t.classList.add('visible');
-  else t.classList.remove('visible');
+  document.getElementById('verticalToggle')?.classList.remove('visible');
 }
 
 // Mel-local start-of-today as UTC ISO. Offset is recomputed each call so AEST/AEDT
