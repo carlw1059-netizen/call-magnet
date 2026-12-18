@@ -119,7 +119,7 @@ html.pk .mm-card{display:block;min-height:0;padding:20px 18px;margin-bottom:12px
 html.pk .mm-card:hover,html.pk .mm-card:active{transform:none!important;filter:none!important}
 html.pk .mm-card :is(.mm-tile-label,.mm-card-title){min-height:0;margin:0;font-size:16px}
 html.pk .mm-card .mm-card-toggle{color:var(--card-ink,#fff)}
-html.pk body,html.pk .mm-panel,html.pk .pk-list{position:relative;height:100%;overflow:hidden;color:rgba(255,255,255,.92);font-family:Aptos,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse 60% 50% at 85% 10%,rgba(6,214,160,.07) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 10% 80%,rgba(204,85,0,.05) 0%,transparent 60%),#0E1419}
+html.pk body,html.pk .mm-panel,html.pk .pk-list{color:rgba(255,255,255,.92);font-family:Aptos,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse 60% 50% at 85% 10%,rgba(6,214,160,.07) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 10% 80%,rgba(204,85,0,.05) 0%,transparent 60%),#0E1419}
 
 /* ===== winter (pack 1) ===== */
 html.pk-winter .pk-fx,html.pk-winter .pk-fx::before,html.pk-winter .pk-fx::after{position:absolute;inset:0;pointer-events:none}
@@ -407,4 +407,14 @@ html.pk .biz-header-left{padding-right:56px}
 html.pk .bear{position:fixed}
 /* tiles rise in once when the app opens, not again on every auto-refresh */
 html.pk.pk-loaded .mm-tile:not(.spin){animation:none}
+/* tile words and numbers take the repeating pack colour (Classic keeps tiles 7+ purple) */
+html.pk .mm-tile>*{--mm-neon:var(--pk-neon);--mm-neon-rgb:var(--pk-neon-rgb)}
+/* the mock-up phone frame used absolute layers; the live app's slide-out and its shade cover the whole screen */
+html.pk .mm-panel{position:fixed;z-index:1000}
+html.pk .mm-panel-overlay{position:fixed;z-index:999}
+/* dashboard.css forces its dark page and bar with !important; packs show their own background instead */
+html.pk .dash{background:transparent!important}
+html.pk .dash .topbar{background:transparent!important;border-bottom:0}
+/* Winter is white: the tagline and staff welcome go dark so they can be read */
+html.pk-winter .dash .biz-tagline{color:#123a52!important}
 
