@@ -1,0 +1,29 @@
+# Read-only check of the Cloudflare Pages setup (18 Dec investigation, Carl said yes). Runs only on branch diag/cloudflare-check.
+name: Cloudflare read-only check
+on:
+  push:
+    branches: [diag/cloudflare-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read Pages projects, domains and deployments (GET only)
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api() { curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4$1"; }
+          echo "== projects"; api "/accounts/$A/pages/projects" | jq -c '.success, .errors, [.result[]? | {name, subdomain, domains, production_branch, latest: .latest_deployment.created_on, latest_branch: .latest_deployment.deployment_trigger.metadata.branch, canonical: .canonical_deployment.created_on}]'
+          echo "== app domains"; api "/accounts/$A/pages/projects/callmagnet-app/domains" | jq -c '.success, .errors, [.result[]? | {name, status, created_on}]'
+          echo "== app deployments"; api "/accounts/$A/pages/projects/callmagnet-app/deployments?per_page=25" | jq -c '.success, .errors, (.result[]? | {created_on, environment, branch: .deployment_trigger.metadata.branch, commit: .deployment_trigger.metadata.commit_hash[0:7], aliases})'
+          echo "== zones"; api "/zones?name=callmagnet.com.au" | jq -c '.success, .errors, [.result[]? | {id, name, plan: .plan.name}]'
+          Z=$(api "/zones?name=callmagnet.com.au" | jq -r '.result[0].id // empty')
+          if [ -n "$Z" ]; then
+            echo "== dns app"; api "/zones/$Z/dns_records?name=app.callmagnet.com.au" | jq -c '.success, .errors, [.result[]? | {type, content, proxied}]'
+            echo "== page rules"; api "/zones/$Z/pagerules" | jq -c '.success, .errors, [.result[]? | {targets, actions, status}]'
+            echo "== cache rules"; api "/zones/$Z/rulesets/phases/http_request_cache_settings/entrypoint" | jq -c '.success, .errors, [.result.rules[]? | {expression, action, action_parameters, enabled}]'
+            echo "== worker routes"; api "/zones/$Z/workers/routes" | jq -c '.success, .errors, .result'
+            echo "== always online"; api "/zones/$Z/settings/always_online" | jq -c '.success, .errors, .result.value'
+          fi
