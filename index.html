@@ -78,7 +78,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261218a">
+<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261218b">
+<link rel="stylesheet" href="/assets/css/packs.css?v=20261218b">
+<script src="/assets/js/packs.js?v=20261218b"></script>
 
 
 
@@ -104,7 +106,7 @@
 
 <script>
 (function(){
-  var BUILD='20261218a';
+  var BUILD='20261218b';
   var STORED_KEY='cm_build';
   if(localStorage.getItem(STORED_KEY)===BUILD)return;
   if(sessionStorage.getItem('cm_reloaded')==='1')return;
@@ -133,6 +135,7 @@
 
 </head>
 <body>
+<div class="pk-fx" aria-hidden="true"></div>
 <!-- SPLASH SCREEN -->
 <div id="splashScreen" aria-hidden="true">
   <div class="splash-star">★</div>
@@ -258,6 +261,8 @@
   </aside>
 
   <div class="main">
+    <div class="pk-menu" id="pkMenu"><button class="pk-hb" type="button" aria-label="Choose style" aria-expanded="false"><i></i><i></i><i></i></button>
+      <div class="pk-list" role="menu"><button type="button" data-pack="aurora">Aurora</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button></div></div>
     <div class="biz-header">
       <div class="biz-header-left">
         <div class="biz-name-large" id="bizNameLarge"></div>
@@ -408,7 +413,7 @@
   </div>
 </div>
 
-<script src="/assets/js/dashboard.js?v=20261218a" defer></script>
+<script src="/assets/js/dashboard.js?v=20261218b" defer></script>
 </body>
 </html>
 <!-- cf migration test -->

@@ -480,6 +480,8 @@ async function loadDashboard(user, opts = {}) {
       days = Math.ceil((renewal - today) / 86400000);
     }
     document.getElementById('renewalValue').textContent = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : days + ' days';
+    document.querySelector('.renewal-strip').dataset.days = days; // style packs show it only in the last 3 days
+    if (window.CMPacks) CMPacks.applyRenewal();
   }
 
   setTimeout(maybeShowInstallBanner, 1500);
@@ -1451,7 +1453,9 @@ async function loadMiddleManSection(source) {
     tile.className = 'mm-tile';
     tile.style.setProperty('--mm-neon', neonColor);
     tile.style.setProperty('--mm-neon-rgb', neonRgb);
-    tile.style.borderColor = neonColor;
+    // style packs (18 Dec): the 6 colours repeat from tile 7 on; Classic keeps --mm-neon (tiles 7+ purple)
+    tile.style.setProperty('--pk-neon', MM_NEON[idx % MM_NEON.length]);
+    tile.style.setProperty('--pk-neon-rgb', MM_NEON_RGB[idx % MM_NEON_RGB.length]);
 
     const countEl = document.createElement('div');
     countEl.className = 'mm-tile-count';
@@ -1526,8 +1530,8 @@ async function openMmPanel(rawLabel, displayLabel, formType, neonColor, btnId, i
   if (!overlay || !panel || !currentClient) return;
 
   // Apply neon theme to panel border + shadow
-  panel.style.borderLeftColor = neonColor;
-  panel.style.boxShadow = '-4px 0 24px ' + mmHexRgba(neonColor, 0.25);
+  panel.style.setProperty('--mm-neon', neonColor);
+  panel.style.setProperty('--mm-neon-rgb', mmHexRgba(neonColor, 1).slice(5, -3));
 
   titleEl.textContent = displayLabel;
   subEl.textContent   = 'Loading…';
@@ -1634,7 +1638,7 @@ async function openMmPanel(rawLabel, displayLabel, formType, neonColor, btnId, i
 function buildMmCard(record, formType, neonColor, isUrlButton, displayLabel) {
   const bdr = mmHexRgba(neonColor, 0.3);
   const shd = mmHexRgba(neonColor, 0.1);
-  const cs  = `border-color:${bdr};box-shadow:0 0 8px ${shd}`;
+  const cs  = `--mm-card-bdr:${bdr};--mm-card-shd:0 0 8px ${shd}`; // CSS variables, so style packs can restyle cards
 
   // Link/URL taps — flat card (only 2 fields, no expand needed)
   if (isUrlButton) {
