@@ -595,16 +595,18 @@ async function loadStats() {
     if (rd > start) effectiveStart = rd.toISOString();
   }
 
+  const monthStartIso = melbourneStartOfMonthUtcIso();
   const todayStartIso = melbourneStartOfTodayUtcIso();
   // For link-taps-today: respect reset_date if it occurred today (take whichever is later)
   const tapsTodayStart = effectiveStart > todayStartIso ? effectiveStart : todayStartIso;
 
-  let smsRes, clickRes, bookRes, tapsTodayRes;
+  let smsRes, clickRes, bookRes, monthSmsRes, tapsTodayRes;
   try {
-    [smsRes, clickRes, bookRes, tapsTodayRes] = await Promise.all([
+    [smsRes, clickRes, bookRes, monthSmsRes, tapsTodayRes] = await Promise.all([
       sb.from('sms_events').select('id', { count: 'exact' }).eq('client_id', clientId).gte('received_at', effectiveStart).lte('received_at', endIso),
       sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', effectiveStart).lte('clicked_at', endIso).is('intent', null).eq('dismissed', false).eq('source', 'phone'),
       sb.from('bookings').select('id', { count: 'exact' }).eq('client_id', clientId).gte('booked_at', effectiveStart).lte('booked_at', endIso),
+      sb.from('sms_events').select('id', { count: 'exact' }).eq('client_id', clientId).gte('received_at', monthStartIso),
       sb.from('link_clicks').select('id', { count: 'exact' }).eq('client_id', clientId).gte('clicked_at', tapsTodayStart).is('intent', null).eq('dismissed', false).eq('source', 'phone')
     ]);
   } catch (e) {
@@ -617,6 +619,7 @@ async function loadStats() {
   const smsCount = smsRes.count || 0;
   const clickCount = clickRes.count || 0;
   const bookCount = bookRes.count || 0;
+  const monthSms = monthSmsRes.count || 0;
   const tapsTodayCount = tapsTodayRes.count || 0;
 
   document.getElementById('smsCount').textContent = smsCount;
@@ -655,6 +658,17 @@ async function loadStats() {
     document.getElementById('heroSub').textContent = heroSub;
   }
   document.getElementById('demoBanner').style.display = isFullyEmpty ? 'block' : 'none';
+
+  updateSmsCounter(monthSms);
+
+  const smsIncluded = currentClient.sms_included || 50;
+  const overage = Math.max(0, monthSms - smsIncluded);
+  if (overage > 0) {
+    document.getElementById('overageRow').style.display = 'flex';
+    renderOverageDisplay((overage * 0.10).toFixed(2));
+  } else {
+    document.getElementById('overageRow').style.display = 'none';
+  }
 
   if (currentClient.middle_man_enabled) {
     loadMiddleManSection().catch(e => console.warn('MM section load failed', e));
@@ -856,6 +870,71 @@ function melbourneMostRecentMonday5pmUtcIso() {
   return new Date(Date.parse(tYmd + 'T17:00:00Z') - offsetHours * 3600000).toISOString();
 }
 
+function updateSmsCounter(count) {
+  const row = document.getElementById('smsOdomRow');
+  if (count > 999) {
+    row.innerHTML = '<div class="sms-overflow">' + count.toLocaleString() + '</div>';
+    return;
+  }
+  if (!document.getElementById('odom-2')) {
+    row.innerHTML =
+      '<div class="odometer">' +
+      '<div class="odometer-cell" id="odom-2"><span class="old">0</span><span class="new">0</span></div>' +
+      '<div class="odometer-sep"></div>' +
+      '<div class="odometer-cell" id="odom-1"><span class="old">0</span><span class="new">0</span></div>' +
+      '<div class="odometer-sep"></div>' +
+      '<div class="odometer-cell" id="odom-0"><span class="old">0</span><span class="new">0</span></div>' +
+      '</div>';
+  }
+  const str = String(count).padStart(3, '0');
+  ['odom-2','odom-1','odom-0'].forEach((id, i) => {
+    const cell = document.getElementById(id);
+    if (!cell) return;
+    const newDigit = str[i];
+    const oldSpan = cell.querySelector('.old');
+    const newSpan = cell.querySelector('.new');
+    if (oldSpan && oldSpan.textContent !== newDigit) {
+      newSpan.textContent = newDigit;
+      cell.classList.add('rolling');
+      setTimeout(() => { oldSpan.textContent = newDigit; cell.classList.remove('rolling'); }, 350);
+    }
+  });
+}
+
+function renderOverageDisplay(dollarStr) {
+  const overageOdom = document.getElementById('overageOdom');
+  const numericValue = parseFloat(dollarStr);
+  if (numericValue > 99.99) {
+    overageOdom.innerHTML = '<div class="overage-overflow">$' + dollarStr + '</div>';
+    return;
+  }
+  if (!document.getElementById('ov-3')) {
+    overageOdom.innerHTML =
+      '<div class="odometer-prefix">$</div>' +
+      '<div class="odometer-cell" id="ov-3"><span class="old">0</span><span class="new">0</span></div>' +
+      '<div class="odometer-sep"></div>' +
+      '<div class="odometer-cell" id="ov-2"><span class="old">0</span><span class="new">0</span></div>' +
+      '<div class="odometer-sep"></div>' +
+      '<div class="odometer-cell" id="ov-1"><span class="old">0</span><span class="new">0</span></div>' +
+      '<div class="odometer-sep"></div>' +
+      '<div class="odometer-cell" id="ov-0"><span class="old">0</span><span class="new">0</span></div>';
+    overageOdom.className = 'odometer';
+  }
+  const cleaned = dollarStr.replace('.', '').padStart(4, '0');
+  ['ov-3','ov-2','ov-1','ov-0'].forEach((id, i) => {
+    const cell = document.getElementById(id);
+    if (!cell) return;
+    const newDigit = cleaned[i] || '0';
+    const oldSpan = cell.querySelector('.old');
+    const newSpan = cell.querySelector('.new');
+    if (oldSpan && newSpan && oldSpan.textContent !== newDigit) {
+      newSpan.textContent = newDigit;
+      cell.classList.add('rolling');
+      setTimeout(() => { oldSpan.textContent = newDigit; cell.classList.remove('rolling'); }, 350);
+    }
+  });
+}
+
 async function loadActivity(clientId, startIso, endIso, parentRequestId) {
   const card = document.getElementById('activityCard');
   if (!card) return;
@@ -970,6 +1049,21 @@ function showLogBookingError(text) {
   el.textContent = '✗ ' + text;
   el.style.display = 'flex';
   setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function showResetModal() { document.getElementById('resetModal').classList.add('open'); }
+function closeResetModal() { document.getElementById('resetModal').classList.remove('open'); document.body.classList.remove('panel-open'); }
+
+async function confirmReset() {
+  if (!currentClient) return;
+  if (isAccountReadOnly()) { closeResetModal(); return; }
+  try {
+    const { error } = await sb.rpc('reset_client_counter', { p_client_id: currentClient.id });
+    if (error) { console.error('reset failed', error); closeResetModal(); return; }
+    currentClient.reset_date = new Date().toISOString();
+  } catch (e) { console.error('reset failed', e); }
+  closeResetModal();
+  await loadStats();
 }
 
 window._isPasswordRecoveryFlow = window.location.hash.includes('type=recovery');
@@ -1499,6 +1593,8 @@ async function loadMiddleManSection(source) {
     countEl.textContent = count;
   });
   mmDataLoaded = true;
+  if (isSocials) return; // missed-call patterns and 90-day bars are Phone only
+  loadHeatmap(enabledBtns).catch(e => console.warn('loadHeatmap failed silently:', e));
 }
 
 // Start of this month in Melbourne, or the reset date if that is later (C9).
@@ -1727,6 +1823,106 @@ function mmRow(key, val, rawHtml) {
 }
 
 function _esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+async function loadHeatmap(btns) {
+  if (!currentClient) return;
+  const gridEl  = document.getElementById('heatmapGrid');
+  const barsEl  = document.getElementById('intentBars');
+  if (!gridEl || !barsEl) return;
+
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+
+  // C11: real buttons only, by ID, shown with their label. C6: exact counts, no 1,000-row cap.
+  const realBtns = (btns || []).filter(b => b.id);
+  let heatmapRows = [], btnCounts = [];
+  try {
+    const [heatmapRes, ...btnRes] = await Promise.all([
+      sb.rpc('get_heatmap_data', { p_client_id: currentClient.id, p_date_from: ninetyDaysAgo, p_date_to: new Date().toISOString() }),
+      ...realBtns.map(b => sb.from('link_clicks')
+        .select('id', { count: 'exact', head: true })
+        .eq('client_id', currentClient.id)
+        .eq('intent', b.id)
+        .eq('source', 'phone')
+        .gte('clicked_at', ninetyDaysAgo)),
+    ]);
+    heatmapRows = heatmapRes.data || [];
+    btnCounts   = realBtns.map((b, i) => [(b.label || b.id).trim(), btnRes[i].count || 0]).filter(r => r[1] > 0);
+  } catch (e) {
+    console.warn('loadHeatmap fetch failed:', e);
+    return;
+  }
+
+  // ── Heatmap grid ──────────────────────────────────────────────────────────
+  const DAY_LABELS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const HOUR_LABELS = ['12am','1am','2am','3am','4am','5am','6am','7am','8am','9am','10am','11am',
+                       '12pm','1pm','2pm','3pm','4pm','5pm','6pm','7pm','8pm','9pm','10pm','11pm'];
+  const SHOW_HOURS  = [8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+
+  if (heatmapRows.length > 0) {
+    const lookup = {};
+    let maxCount = 0;
+    heatmapRows.forEach(r => {
+      lookup[r.day_of_week + '-' + r.hour_of_day] = r.call_count;
+      if (r.call_count > maxCount) maxCount = r.call_count;
+    });
+
+    function cellStyle(count) {
+      if (!count || maxCount === 0) return 'background:#1a1a2e;color:#444;';
+      const t = count / maxCount;
+      const bg = t < 0.25 ? '#064e3b' : t < 0.5 ? '#065f46' : t < 0.75 ? '#10b981' : '#34d399';
+      const fg = t >= 0.5 ? '#000' : '#10b981';
+      return 'background:' + bg + ';color:' + fg + ';font-weight:700;';
+    }
+
+    const headerCells = '<th style="width:32px;"></th>' +
+      SHOW_HOURS.map(h => '<th style="font-size:9px;color:#666;font-weight:400;text-align:center;padding:2px 1px;">' + HOUR_LABELS[h] + '</th>').join('');
+    const bodyRows = [0,1,2,3,4,5,6].map(d => {
+      const cells = SHOW_HOURS.map(h => {
+        const c = lookup[d + '-' + h] || 0;
+        return '<td style="text-align:center;font-size:9px;border-radius:2px;padding:3px 1px;' + cellStyle(c) + '">' + (c || '') + '</td>';
+      }).join('');
+      return '<tr><td style="font-size:10px;color:#888;padding-right:4px;white-space:nowrap;">' + DAY_LABELS[d] + '</td>' + cells + '</tr>';
+    }).join('');
+
+    let peakRow = heatmapRows[0];
+    heatmapRows.forEach(r => { if (r.call_count > peakRow.call_count) peakRow = r; });
+    const peakLabel = 'Peak: ' + DAY_LABELS[peakRow.day_of_week] + ' ' + HOUR_LABELS[peakRow.hour_of_day] +
+      ' (' + peakRow.call_count + ' missed call' + (peakRow.call_count === 1 ? '' : 's') + ')';
+
+    gridEl.innerHTML =
+      '<p style="margin:0 0 8px;font-size:11px;color:#666;">Last 90 days · 8am–10pm</p>' +
+      '<div style="overflow-x:auto;"><table cellpadding="0" cellspacing="2" style="border-collapse:separate;border-spacing:2px;">' +
+      '<thead><tr>' + headerCells + '</tr></thead><tbody>' + bodyRows + '</tbody></table></div>' +
+      '<p style="margin:8px 0 0;font-size:11px;color:#666;">' + peakLabel + '</p>';
+  } else {
+    gridEl.innerHTML = '<p style="margin:0;font-size:12px;color:#555;">No missed call data yet.</p>';
+  }
+
+  // ── Intent bars ───────────────────────────────────────────────────────────
+  if (btnCounts.length > 0) {
+    const sorted = btnCounts.sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxVal = sorted[0][1];
+    const bars = sorted.map(([intent, count]) => {
+      const pct = Math.round(count / maxVal * 100);
+      return '<div style="margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;font-size:11px;color:#ccc;margin-bottom:3px;">' +
+        '<span>' + _esc(intent) + '</span><span style="color:#10b981;font-weight:700;">' + count + '</span></div>' +
+        '<div style="height:4px;background:#1a1a2e;border-radius:2px;">' +
+        '<div style="width:' + pct + '%;height:100%;background:#10b981;border-radius:2px;"></div></div></div>';
+    }).join('');
+    barsEl.innerHTML =
+      '<p style="margin:16px 0 8px;font-size:11px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:0.04em;">Button clicks (90 days)</p>' + bars;
+  }
+}
+
+function toggleHeatmap() {
+  const body = document.getElementById('heatmapBody');
+  const arrow = document.getElementById('heatmapArrow');
+  if (!body) return;
+  const isOpen = body.style.display === 'none';
+  body.style.display = isOpen ? 'block' : 'none';
+  if (arrow) arrow.textContent = isOpen ? '▴' : '▾';
+}
 
 function closeMmPanel() {
   const overlay = document.getElementById('mmPanelOverlay');

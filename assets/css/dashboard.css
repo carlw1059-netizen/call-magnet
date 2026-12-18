@@ -230,11 +230,39 @@ body.panel-open .main { pointer-events: none; }
 .log-booking-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 .log-booking-confirm { font-family: var(--mono); font-size: 11px; font-weight: 700; color: #4caf50; display: none; align-items: center; }
 .log-booking-error { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--red); display: none; align-items: center; }
+.reset-row { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.reset-btn { background: none; border: 2px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 6px 14px; font-size: 12px; font-family: var(--mono); letter-spacing: 0.05em; cursor: pointer; transition: all 0.2s; font-weight: 700; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.reset-btn:hover { background: var(--accent); color: var(--accent-contrast); }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 9000; align-items: center; justify-content: center; padding: 2rem; }
+.modal-overlay.open { display: flex; }
+.modal { background: #0E1419; border: 1px solid rgba(6,214,160,0.25); border-radius: 16px; padding: 28px 24px 20px; max-width: 320px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,0.5); position: relative; z-index: 9001; }
+.modal-title { font-size: 18px; font-weight: 600; color: rgba(255,255,255,0.92); margin-bottom: 10px; }
+.modal-body { font-size: 14px; font-weight: 400; color: rgba(255,255,255,0.55); margin-bottom: 24px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.btn-cancel { background: transparent; border: 1px solid rgba(6,214,160,0.35); color: var(--accent); border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: var(--sans); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-confirm { background: var(--red); border: none; color: #fff; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: var(--sans); -webkit-tap-highlight-color: transparent; touch-action: manipulation; box-shadow: 0 0 10px var(--red-glow); }
 .renewal-strip { display: flex; align-items: center; margin-bottom: 0.75rem; padding: 10px 14px; background: var(--surface); border: 1px solid var(--accent); border-radius: 8px; }
 .renewal-label { font-family: var(--sans); font-size: 10px; letter-spacing: 0.02em; color: var(--accent); font-weight: 700; opacity: 0.7; }
 .renewal-value { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
 .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.75rem; }
 .section-title { font-family: var(--font-body); font-size: 13px; letter-spacing: 0.02em; color: var(--accent); font-weight: 700; padding-top: 4px; }
+.sms-counter-block { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.odometer { display: flex; align-items: stretch; border: 1px solid var(--accent); border-radius: 4px; overflow: hidden; background: var(--surface); }
+.odometer-cell { width: 22px; height: 26px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); position: relative; overflow: hidden; }
+.odometer-cell .old { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+.odometer-cell .new { position: absolute; top: 100%; left: 0; right: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+.odometer-cell.rolling .old { animation: rollOut 0.35s ease forwards; }
+.odometer-cell.rolling .new { animation: rollIn 0.35s ease forwards; }
+@keyframes rollOut { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes rollIn { to { transform: translateY(-100%); } }
+.odometer-sep { width: 1px; background: var(--accent); opacity: 0.3; }
+.odometer-prefix { width: 20px; height: 26px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); background: var(--surface); border-right: 1px solid var(--accent); opacity: 0.6; }
+.sms-odom-row { display: flex; align-items: center; gap: 6px; }
+.sms-overflow { font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--accent); padding: 2px 4px; border: 1px solid var(--accent); border-radius: 4px; background: var(--surface); }
+.overage-overflow { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--red); padding: 4px 10px; border: 1px solid var(--red); border-radius: 4px; background: var(--surface); }
+.sms-month-label { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; opacity: 0.8; }
+.overage-row { display: flex; align-items: center; gap: 6px; }
+.overage-label { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--red); letter-spacing: 0.05em; }
 .activity-summary { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; cursor: pointer; transition: background 0.15s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .activity-summary:hover { background: var(--surface2); }
 .activity-summary-left { display: flex; align-items: center; gap: 10px; }
@@ -575,8 +603,15 @@ body.panel-open .main { pointer-events: none; }
 .dash .renewal-value { color: var(--accent) !important; font-size: 13px !important; }
 
 
-/* ── Section header ── */
+/* ── Section header / SMS odometer ── */
 .dash .section-title { color: var(--accent) !important; letter-spacing: 0.14em !important; font-size: 14px !important; }
+.dash .odometer { background: var(--surface-glass) !important; border-color: var(--accent-border) !important; }
+.dash .odometer-cell, .dash .odometer-prefix { color: var(--accent) !important; background: transparent !important; border-right-color: var(--accent-border) !important; }
+.dash .odometer-sep { background: var(--accent-border) !important; }
+.dash .sms-month-label { color: var(--accent) !important; font-size: 10px !important; letter-spacing: 0.08em !important; }
+.dash .sms-overflow { background: var(--surface-glass) !important; border-color: var(--accent-border) !important; color: var(--accent) !important; }
+.dash .overage-label { color: var(--red) !important; }
+.dash .overage-overflow { background: var(--surface-glass) !important; }
 
 .dash .activity-dropdown.open { border-top-color: var(--surface-07) !important; }
 .dash .activity-row { border-bottom-color: var(--surface-07) !important; }
@@ -588,6 +623,15 @@ body.panel-open .main { pointer-events: none; }
 /* ── Status pills ── */
 .dash .status-pill { background: var(--accent-10) !important; border-color: var(--accent-border) !important; color: var(--accent) !important; }
 
+/* ── Reset / terms modals ── */
+.dash .modal-overlay { background: rgba(0,0,0,0.65) !important; backdrop-filter: blur(4px) !important; -webkit-backdrop-filter: blur(4px) !important; z-index: 9000 !important; }
+.dash .modal { background: #0E1419 !important; border: 1px solid rgba(6,214,160,0.25) !important; border-radius: 16px !important; padding: 28px 24px 20px !important; max-width: 320px !important; width: 90% !important; box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important; position: relative !important; z-index: 9001 !important; }
+.dash .modal-title { color: rgba(255,255,255,0.92) !important; font-size: 18px !important; font-weight: 600 !important; margin-bottom: 10px !important; }
+.dash .modal-body  { color: rgba(255,255,255,0.55) !important; font-size: 14px !important; margin-bottom: 24px !important; }
+.dash .modal-actions { justify-content: flex-end !important; gap: 12px !important; }
+.dash .btn-cancel  { background: transparent !important; border: 1px solid rgba(6,214,160,0.35) !important; color: var(--accent) !important; padding: 10px 20px !important; border-radius: 8px !important; font-size: 14px !important; }
+.dash .btn-cancel:hover { background: var(--accent-08) !important; color: var(--accent) !important; }
+.dash .btn-confirm { background: var(--red) !important; border: none !important; color: #fff !important; padding: 10px 20px !important; border-radius: 8px !important; font-size: 14px !important; box-shadow: 0 0 10px var(--red-glow) !important; }
 
 /* ── Footer ── */
 .dash .dash-footer { border-top-color: var(--surface-07) !important; }
@@ -779,12 +823,18 @@ body.panel-open .main { pointer-events: none; }
 .mm-section { display: none; margin-top: 0.75rem; }
 .mm-section.visible { display: block; }
 
-/* ── Tile grid: 2 columns at every width (Carl, 18 Dec) ── */
+/* ── Tile grid: 3 columns (up to 9 tiles); 2 columns on narrow screens ── */
 .mm-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 12px;
   margin-bottom: 0;
+}
+
+@media (max-width: 400px) {
+  .mm-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* ── Tile — neon colour via --mm-neon (hex) and --mm-neon-rgb (r,g,b) set per-tile by JS ── */
@@ -1115,6 +1165,57 @@ body.panel-open .main { pointer-events: none; }
 }
 
 
+/* ── Heatmap collapsible section ── */
+.mm-heatmap-section {
+  margin: 32px 0 16px 0;
+}
+.mm-heatmap-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  padding: 12px 0 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  user-select: none;
+}
+.mm-heatmap-header .section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #10b981;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mm-heatmap-arrow {
+  font-size: 36px;
+  line-height: 1;
+  color: #10b981;
+  transition: transform 0.2s ease;
+  -webkit-text-stroke: 0.5px #FF0000;
+  display: flex;
+  align-items: center;
+  margin-top: -4px;
+}
+.mm-heatmap-body {
+  padding: 16px 0 8px 0;
+}
+
+.reset-btn {
+  margin-top: 10px;
+  background: transparent;
+  border: 1px solid #CC5500;
+  color: #CC5500;
+  padding: 6px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.reset-btn:hover {
+  background: #CC5500;
+  color: #fff;
+}
+
+
 /* ── Staff view: only Customer requests + Sign out. Class set by loadDashboard. ── */
 #staffWelcome { display: none; }
 .dash.staff-view #staffWelcome { display: block; }
@@ -1122,6 +1223,7 @@ body.panel-open .main { pointer-events: none; }
 .dash.staff-view #hairdresserMetrics,
 .dash.staff-view #demoBanner,
 .dash.staff-view .log-booking-row,
+.dash.staff-view #heatmapSection,
 .dash.staff-view #refreshBtn,
 .dash.staff-view #periodNav,
 .dash.staff-view #toggleRow,

@@ -2,20 +2,20 @@ importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // CACHE_VERSION must be bumped on every significant visual or functional change.
 // Format: callmagnet-v[N]-[short-description]
-// Last bumped: 18 Dec 2026 — app icon near-black + owner dashboard clean-up, bump cache to v83
-const CACHE_VERSION = 'callmagnet-v83-icon-and-dashboard';
+// Last bumped: 01 Nov 2026 — fix stored XSS in mmRow, bump cache to v75
+const CACHE_VERSION = 'callmagnet-v81-text-fixes';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const HTML_CACHE = `${CACHE_VERSION}-html`;
 
 const STATIC_ASSETS = [
   '/manifest.json?v=2026-05-17',
-  '/favicon.ico?v=2026-12-18',
-  '/favicon-16x16.png?v=2026-12-18',
-  '/favicon-32x32.png?v=2026-12-18',
-  '/apple-touch-icon.png?v=2026-12-18',
-  '/android-chrome-192x192.png?v=2026-12-18',
-  '/android-chrome-512x512.png?v=2026-12-18',
-  '/icon.svg?v=2026-12-18'
+  '/favicon.ico?v=2026-05-14',
+  '/favicon-16x16.png?v=2026-05-14',
+  '/favicon-32x32.png?v=2026-05-14',
+  '/apple-touch-icon.png?v=2026-05-14',
+  '/android-chrome-192x192.png?v=2026-05-14',
+  '/android-chrome-512x512.png?v=2026-05-14',
+  '/icon.svg?v=2026-05-14'
 ];
 
 self.addEventListener('install', (event) => {

@@ -48,11 +48,11 @@
 <meta name="apple-mobile-web-app-title" content="CallMagnet">
 <meta name="theme-color" content="#0E1419">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icon.svg?v=2026-12-18" type="image/svg+xml">
-<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2026-12-18">
-<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2026-12-18">
-<link rel="shortcut icon" href="/favicon.ico?v=2026-12-18">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-12-18">
+<link rel="icon" href="/icon.svg?v=2026-05-14" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2026-05-14">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2026-05-14">
+<link rel="shortcut icon" href="/favicon.ico?v=2026-05-14">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2026-05-14">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash_screens/iPhone_17_Pro_Max__iPhone_16_Pro_Max_portrait.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash_screens/iPhone_17_Pro__iPhone_17__iPhone_16_Pro_portrait.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash_screens/iPhone_16_Plus__iPhone_15_Pro_Max__iPhone_15_Plus__iPhone_14_Pro_Max_portrait.png">
@@ -78,7 +78,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261218a">
+<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261201a">
 
 
 
@@ -93,7 +93,6 @@
       appId: "1ca48908-7d62-4a43-b749-30324e351202",
       safari_web_id: "web.onesignal.auto.61cc1b76-79db-483e-a0b9-263210abb193",
       notifyButton: { enable: false },
-      welcomeNotification: { disable: true },
       allowLocalhostAsSecureOrigin: true,
       serviceWorkerPath: "service-worker.js",
       serviceWorkerParam: { scope: "/" },
@@ -105,7 +104,7 @@
 
 <script>
 (function(){
-  var BUILD='20261218a';
+  var BUILD='20261128a';
   var STORED_KEY='cm_build';
   if(localStorage.getItem(STORED_KEY)===BUILD)return;
   if(sessionStorage.getItem('cm_reloaded')==='1')return;
@@ -293,6 +292,16 @@
         <div class="section-title">Customer requests</div>
       </div>
       <div class="mm-grid" id="mmGrid"></div>
+      <div class="mm-heatmap-section" id="heatmapSection">
+        <div class="mm-heatmap-header" onclick="toggleHeatmap()">
+          <div class="section-title">Missed call patterns</div>
+          <div class="mm-heatmap-arrow" id="heatmapArrow">▾</div>
+        </div>
+        <div class="mm-heatmap-body" id="heatmapBody" style="display:none;">
+          <div id="heatmapGrid"></div>
+          <div id="intentBars"></div>
+        </div>
+      </div>
     </div>
 
     <!-- ── Socials page (cm1.au/s/<name>) requests: same tiles, Socials rows only (13 Dec) ── -->
@@ -343,6 +352,32 @@
           <div id="renewalContent">
             <div class="renewal-label">Renewal in</div>
             <div class="renewal-value" id="renewalValue">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="sms-counter-block">
+        <div class="sms-odom-row" id="smsOdomRow">
+          <div class="odometer">
+            <div class="odometer-cell" id="odom-2"><span class="old">0</span><span class="new">0</span></div>
+            <div class="odometer-sep"></div>
+            <div class="odometer-cell" id="odom-1"><span class="old">0</span><span class="new">0</span></div>
+            <div class="odometer-sep"></div>
+            <div class="odometer-cell" id="odom-0"><span class="old">0</span><span class="new">0</span></div>
+          </div>
+        </div>
+        <div class="sms-month-label">Messages sent this month</div>
+        <button class="reset-btn" onclick="showResetModal()">Reset counter</button>
+        <div class="overage-row" id="overageRow" style="display:none">
+          <div class="overage-label">SMS Overage</div>
+          <div class="odometer" id="overageOdom">
+            <div class="odometer-prefix">$</div>
+            <div class="odometer-cell" id="ov-3"><span class="old">0</span><span class="new">0</span></div>
+            <div class="odometer-sep"></div>
+            <div class="odometer-cell" id="ov-2"><span class="old">0</span><span class="new">0</span></div>
+            <div class="odometer-sep"></div>
+            <div class="odometer-cell" id="ov-1"><span class="old">0</span><span class="new">0</span></div>
+            <div class="odometer-sep"></div>
+            <div class="odometer-cell" id="ov-0"><span class="old">0</span><span class="new">0</span></div>
           </div>
         </div>
       </div>
@@ -409,7 +444,19 @@
   </div>
 </div>
 
-<script src="/assets/js/dashboard.js?v=20261218a" defer></script>
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <div class="modal-title">Reset counter to zero?</div>
+    <div class="modal-body">This will reset all stats to zero. You can't undo this.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeResetModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmReset()">Reset</button>
+    </div>
+  </div>
+</div>
+<script src="/assets/js/dashboard.js?v=20261214a" defer></script>
+<div id="buildStamp" style="position:fixed;bottom:4px;right:6px;font:11px/1 monospace;color:#fff;background:rgba(0,0,0,0.55);padding:2px 5px;border-radius:3px;z-index:99999;pointer-events:none">build 20261201a</div>
 </body>
 </html>
 <!-- cf migration test -->

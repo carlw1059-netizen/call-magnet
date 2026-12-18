@@ -215,12 +215,13 @@ Deno.test("dashboard: Phone tiles count Phone rows, Socials tiles count Socials 
 	filters.length = 0;
 	mmButtonQuery("*", {}, "change_cancel", false, "2026-12-01", "socials");
 	assert(filters.includes("from(middle_man_form_submissions)") && filters.includes("eq(source,socials)"), filters.join(" "));
-	// Page visits, today's taps and activity feed stay Phone only (90-day bars removed 18 Dec).
+	// Page visits, today's taps, activity feed and the 90-day button bars stay Phone only.
 	const phoneOnly = dash.match(/from\('link_clicks'\)[^\n]*/g) ?? [];
 	for (const line of phoneOnly) {
-		if (line.includes(".eq('source', source)") || line.includes("mm-dismiss")) continue; // tile rule / dismiss button
+		if (line.includes(".eq('source', source)") || line.includes("mm-dismiss") || line.trim() === "from('link_clicks')") continue; // tile rule / dismiss button / 90-day bars (checked below)
 		assert(line.includes(".eq('source', 'phone')"), `not Phone-only: ${line}`);
 	}
+	assert(dash.includes("loadHeatmap") && /\.eq\('intent', b\.id\)\s*\n\s*\.eq\('source', 'phone'\)/.test(dash), "90-day button bars not Phone-only");
 	assert(dash.includes("'bio_buttons'") && dash.includes("mmBioSection"), "no Socials tiles");
 });
 
@@ -261,7 +262,7 @@ Deno.test("dashboard: 3 Phone taps + 2 Socials taps on a same-named button show 
 	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
 	const run = new Function("document", "sb", "currentClient", "console",
 		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
-		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {};
+		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {}, loadHeatmap = async () => {};
 		 ${src}; return loadMiddleManSection;`);
 	const load = run(document, sb, currentClient, console);
 	await load();
@@ -287,7 +288,7 @@ Deno.test("dashboard: Socials tiles hidden when the Socials page is OFF (Socials
 	const src = ["melbourneStartOfMonthUtcIso", "mmMonthStart", "mmButtonQuery"].map(fnSrc).join("\n") + "\nasync " + fnSrc("loadMiddleManSection");
 	const load = new Function("document", "sb", "currentClient", "console",
 		`let mmLastCounts = {}, mmDataLoaded = false; const MM_NEON = ['#0ff'], MM_NEON_RGB = ['0,255,255'];
-		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {};
+		 const mmClassifyLabel = () => 'x', mmLabelEmoji = () => '', _esc = (s) => s, openMmPanel = () => {}, loadHeatmap = async () => {};
 		 ${src}; return loadMiddleManSection;`)(document, sb, currentClient, console);
 	await load();
 	await new Promise((r) => setTimeout(r, 20));
