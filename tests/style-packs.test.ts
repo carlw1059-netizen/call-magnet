@@ -45,6 +45,11 @@ Deno.test("renewal: packs only in the last 3 days, Classic always", () => {
 	const { showRenewal } = load();
 	assertEquals([5, 4, 3, 2, 1, 0].map((d) => showRenewal(d, "space")), [false, false, true, true, true, true]);
 	assertEquals([30, 4, 1].map((d) => showRenewal(d, "classic")), [true, true, true]);
+	assertEquals(showRenewal(Infinity, "space"), false); // no renewal date: packs hide it
+	const css = read("../assets/css/packs.css");
+	assert(css.includes(".renewal-strip[hidden]{display:none!important}"), "hidden renewal box can still show");
+	assert(!css.includes("renewal-strip-label"), "red renewal writing aims at a class that does not exist");
+	assert(!/:is\(\.error-msg/.test(css), "login errors must stay red");
 });
 
 Deno.test("page loads the pack files, Classic keeps dashboard.css", () => {

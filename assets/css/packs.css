@@ -37,9 +37,9 @@ html.pk .mm-done-btn.on{background:#E5484D;color:#fff}
 html.pk .mm-dismiss-btn{border:1px solid #FF0000;background:#fff;color:#FF0000;font-weight:800;border-radius:8px;width:28px;height:28px;cursor:pointer}
 html.pk .mm-card-toggle{font-size:12px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(127,127,127,.25);cursor:pointer;user-select:none}
 html.pk .renewal-strip{display:flex;flex-direction:column;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid var(--em);border-radius:8px}
-html.pk .renewal-strip-label{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--em);opacity:.7}
-html.pk .renewal-strip-value{font:700 13px "DM Mono",ui-monospace,monospace;color:var(--em)}
-html.pk .renewal-strip-label,html.pk .renewal-strip-value{color:#FF2020;opacity:1}
+html.pk .renewal-label{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--em);opacity:.7}
+html.pk .renewal-value{font:700 13px "DM Mono",ui-monospace,monospace;color:var(--em)}
+html.pk .renewal-label,html.pk .renewal-value{color:#FF2020;opacity:1}
 html.pk .renewal-strip{border:1.5px solid #FF2020;box-shadow:0 0 0 0 rgba(255,32,32,.55);animation:pk_renewPulse 1.8s ease-out infinite}
 @keyframes pk_renewPulse{0%{box-shadow:0 0 0 0 rgba(255,32,32,.55),0 0 10px rgba(255,32,32,.35)}70%{box-shadow:0 0 0 9px rgba(255,32,32,0),0 0 16px rgba(255,32,32,.15)}100%{box-shadow:0 0 0 0 rgba(255,32,32,0),0 0 10px rgba(255,32,32,.35)}}
 @media (prefers-reduced-motion:reduce){html.pk .renewal-strip{animation:none;box-shadow:0 0 10px rgba(255,32,32,.35)}}
@@ -64,8 +64,8 @@ html.pk .btn-primary{position:relative;overflow:hidden;display:block;width:100%;
 html.pk .btn-primary::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .7s}
 html.pk .btn-primary:hover::after{left:120%}
 html.pk .btn-primary:active{transform:scale(.94);border-radius:30px}
-html.pk :is(.error-msg,.success-msg){margin-top:14px;padding:10px 14px;border-radius:14px;font-size:13px;color:var(--em);box-shadow:inset 0 0 0 1.5px var(--em);display:none}
-html.pk :is(.error-msg,.success-msg).show{display:block}
+html.pk .success-msg{margin-top:14px;padding:10px 14px;border-radius:14px;font-size:13px;color:var(--em);box-shadow:inset 0 0 0 1.5px var(--em);display:none}
+html.pk .success-msg.show{display:block}
 @media (prefers-reduced-motion:reduce){}
 html.pk .pen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 html.pk .pen path{fill:none;stroke:#fff;stroke-opacity:.42;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
@@ -168,7 +168,7 @@ html.pk-winter .field input:focus{box-shadow:inset 4px 4px 8px rgba(0,20,40,.45)
 html.pk-winter .btn-primary{text-shadow:none;box-shadow:inset 4px 4px 8px rgba(255,255,255,.45),inset -4px -4px 10px rgba(0,60,40,.3),6px 10px 18px rgba(0,20,40,.45)}
 html.pk-winter .btn-primary:hover{transform:scale(1.03)}
 html.pk-winter .btn-primary:active{transform:scale(.94);border-radius:30px}
-html.pk-winter :is(.error-msg,.success-msg){background:rgba(6,214,160,.18)}
+html.pk-winter .success-msg{background:rgba(6,214,160,.18)}
 html.pk-winter body,html.pk-winter .mm-panel,html.pk-winter .pk-list{background:linear-gradient(170deg,#ffffff,#eef3f7 55%,#e3eaf0)}
 
 /* ===== space (pack 3) ===== */
@@ -203,7 +203,7 @@ html.pk-space .field input{background:#0b0b0b;box-shadow:inset 0 0 0 1px rgba(6,
 html.pk-space .field input:focus{box-shadow:inset 0 0 0 1px rgba(6,214,160,.35),0 0 0 2px var(--em),0 0 14px rgba(6,214,160,.3)}
 html.pk-space .btn-primary{border-radius:999px;box-shadow:0 0 16px rgba(6,214,160,.45)}
 html.pk-space .btn-primary:active{transform:scale(.94);border-radius:16px}
-html.pk-space :is(.error-msg,.success-msg){background:rgba(6,214,160,.08)}
+html.pk-space .success-msg{background:rgba(6,214,160,.08)}
 html.pk-space body,html.pk-space .mm-panel,html.pk-space .pk-list{background:#000}
 
 /* ===== nightsky (pack 10) ===== */
@@ -275,7 +275,7 @@ html.pk-doodles .field input{border-radius:10px;background:#07090b;box-shadow:in
 html.pk-doodles .field input:focus{border-radius:10px;box-shadow:inset 0 0 0 1px var(--em),0 0 0 3px rgba(6,214,160,.2)}
 html.pk-doodles .btn-primary{border-radius:12px;box-shadow:0 0 0 1px rgba(6,214,160,.4),0 8px 24px rgba(6,214,160,.18)}
 html.pk-doodles .btn-primary:active{transform:scale(.94);border-radius:18px}
-html.pk-doodles :is(.error-msg,.success-msg){border-radius:10px}
+html.pk-doodles .success-msg{border-radius:10px}
 html.pk-doodles .dash-footer a,html.pk-doodles .dash-footer span{color:rgba(255,255,255,.75)}
 html.pk-doodles body,html.pk-doodles .mm-panel,html.pk-doodles .pk-list{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2233%22 height=%2233%22 viewBox=%220 0 33 33%22%3E%3Cg stroke=%22%23fff%22 stroke-opacity=%22.1%22 stroke-width=%221%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 .5 Q8 0 16.5 .9 T33 .5%22/%3E%3Cpath d=%22M.5 0 Q0 8 .9 16.5 T.5 33%22/%3E%3C/g%3E%3C/svg%3E") 0 0/33px 33px,#07090b}
 
@@ -322,7 +322,7 @@ html.pk-miami .login-box{border-radius:24px;box-shadow:inset 0 0 0 1.5px var(--e
 html.pk-miami .field input{border-radius:16px;background:rgba(10,4,8,.45)}
 html.pk-miami .btn-primary{border-radius:999px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.15),0 10px 24px rgba(0,0,0,.45)}
 html.pk-miami .btn-primary:active{transform:scale(.95);border-radius:999px}
-html.pk-miami :is(.error-msg,.success-msg){border-radius:16px;background:rgba(10,4,8,.4)}
+html.pk-miami .success-msg{border-radius:16px;background:rgba(10,4,8,.4)}
 html.pk-miami .mm-panel{transform-origin:50% 0;transform:perspective(1200px) rotateX(92deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;
   transition:transform .55s cubic-bezier(.4,0,.6,1);will-change:transform}
 html.pk-miami .mm-panel.open{transform:none;animation:pk_miami_pageFall 1.35s both}
@@ -370,7 +370,7 @@ html:not(.pk) .pk-fx,html:not(.pk) .pk-menu{display:none}
 html.pk .login-screen,html.pk .forgot-screen,html.pk .dash{background:transparent}
 /* top bar: no banner (Carl, 18 Dec); what scrolls under the logo is blurred and fades out softly (iOS 26 scroll edge) */
 html.pk .topbar{background:transparent;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-  -webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+  -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 /* no Socials tiles on the dashboard in the packs (Carl, 18 Dec); Classic keeps them */
 html.pk #mmBioSection{display:none!important}
 /* request tiles: the glint/tilt move, never a flat JS border */
@@ -417,4 +417,9 @@ html.pk .dash{background:transparent!important}
 html.pk .dash .topbar{background:transparent!important;border-bottom:0}
 /* Winter is white: the tagline and staff welcome go dark so they can be read */
 html.pk-winter .dash .biz-tagline{color:#123a52!important}
+/* renewal box hidden by packs.js (last 3 days rule) must really hide */
+html.pk .renewal-strip[hidden]{display:none!important}
+/* renewal writing bright red (Carl, 18 Dec); dashboard.css forces its colour with !important */
+html.pk .dash :is(.renewal-label,.renewal-value){color:#FF2020!important;opacity:1}
+html.pk .dash .renewal-strip{border:1.5px solid #FF2020!important}
 

@@ -31,7 +31,8 @@
 
   P.applyRenewal = function () {
     var r = document.querySelector('.renewal-strip');
-    if (r && r.dataset.days !== undefined) r.hidden = !showRenewal(+r.dataset.days, P.current);
+    // no renewal date known: packs hide the box, Classic shows it as today
+    if (r) r.hidden = !showRenewal(r.dataset.days === undefined ? Infinity : +r.dataset.days, P.current);
   };
 
   var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
