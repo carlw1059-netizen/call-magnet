@@ -5,7 +5,7 @@ import { assert, assertEquals } from "jsr:@std/assert";
 
 const preview = () => Deno.readTextFile(".github/workflows/deploy-preview.yml");
 const live = () => Deno.readTextFile(".github/workflows/deploy-app.yml");
-const credFiles = (yml: string) => yml.match(/s\|%%SUPABASE_ANON_KEY%%\|\$SUPABASE_ANON_KEY\|g" ([^\n]+)/)![1].trim();
+const credFiles = (yml: string) => yml.match(/ {10}sed -i [^\n]+/g)!.map((l) => l.trim());
 
 Deno.test("preview runs on every branch push except main", async () => {
 	const y = await preview();
