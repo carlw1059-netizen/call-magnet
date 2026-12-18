@@ -440,9 +440,6 @@ function buildStatsRows(stats: ClientStats): string {
 }
 
 async function getDashboardUrl(email: string): Promise<string> {
-	// hello@ is not a business login: plain login page, never an auto-login link.
-	if ((email ?? "").toLowerCase() === "hello@callmagnet.com.au")
-		return "https://app.callmagnet.com.au";
 	try {
 		const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 		const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

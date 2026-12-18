@@ -248,7 +248,9 @@ async function sendEmail(
 		},
 		body: JSON.stringify({
 			from:
-				to === ALERT_TO ? "CallMagnet <hello@callmagnet.com.au>" : RESEND_FROM,
+				to === ALERT_TO
+					? "CallMagnet Alerts <alerts@callmagnet.com.au>"
+					: RESEND_FROM,
 			to,
 			subject,
 			html,

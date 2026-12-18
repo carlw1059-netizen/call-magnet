@@ -255,7 +255,7 @@ Deno.serve(async (req) => {
 							"Content-Type": "application/json",
 						},
 						body: JSON.stringify({
-							from: "CallMagnet <hello@callmagnet.com.au>",
+							from: "CallMagnet Alerts <alerts@callmagnet.com.au>",
 							to: "hello@callmagnet.com.au",
 							subject: carlCopy.subject,
 							html: carlHtml,
@@ -501,7 +501,7 @@ Deno.serve(async (req) => {
 				"Content-Type": "application/json",
 			},
 			body: JSON.stringify({
-				from: "CallMagnet <hello@callmagnet.com.au>",
+				from: "CallMagnet Alerts <alerts@callmagnet.com.au>",
 				to: "hello@callmagnet.com.au",
 				subject: alertCopy.subject,
 				html: alertHtml,

@@ -413,7 +413,7 @@ async function sendViaResend(args: {
 			body: JSON.stringify({
 				from:
 					args.to === ALERT_TO
-						? "CallMagnet <hello@callmagnet.com.au>"
+						? "CallMagnet Alerts <alerts@callmagnet.com.au>"
 						: RESEND_FROM,
 				to: [args.to],
 				subject: args.subject,
@@ -445,9 +445,6 @@ async function sendViaResend(args: {
 
 // ─── magic link helper ────────────────────────────────────────────────────
 async function getDashboardUrl(email: string): Promise<string> {
-	// hello@ is not a business login: plain login page, never an auto-login link.
-	if ((email ?? "").toLowerCase() === "hello@callmagnet.com.au")
-		return "https://app.callmagnet.com.au";
 	try {
 		const supa = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 			auth: { autoRefreshToken: false, persistSession: false },
