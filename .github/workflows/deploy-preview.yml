@@ -38,6 +38,14 @@ jobs:
           sed -i "s|%%SUPABASE_URL%%|$SUPABASE_URL|g" assets/js/clients-admin.js assets/js/dashboard.js assets/js/middle-man-admin.js assets/js/onboard.js reset-password.html
           sed -i "s|%%SUPABASE_ANON_KEY%%|$SUPABASE_ANON_KEY|g" assets/js/clients-admin.js assets/js/dashboard.js assets/js/middle-man-admin.js assets/js/onboard.js reset-password.html service-worker.js
 
+      - name: Set the update number to this save's id (Carl, 19 Dec)
+        run: |
+          B="${GITHUB_SHA::7}"
+          sed -i "s/var BUILD='[^']*'/var BUILD='$B'/" index.html
+          sed -i "s|>build [^<]*</div>|>build $B</div>|" index.html
+          printf '{"build":"%s"}\n' "$B" > version.json
+          grep -q "var BUILD='$B'" index.html
+
       - name: Add red TEST COPY strip to every page (shows which copy and who is signed in)
         run: |
           cat > preview-strip.js <<'JS'
