@@ -1,6 +1,6 @@
 // Updates reach phones (Carl, 19 Dec): the update number is set by the deploy from the
 // save's id, and the app shows "New version ready - tap to update" whenever the live
-// version differs, checked on open and every time the app comes back on screen.
+// version differs, checked on open and every time the app comes back on screen. Proven on a test copy with a second save.
 import { assert, assertEquals } from "jsr:@std/assert";
 
 const read = (p: string) => Deno.readTextFile(p);
