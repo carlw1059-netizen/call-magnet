@@ -78,3 +78,10 @@ Deno.test("no more 'check once and give up' skip", async () => {
 	const html = await read("index.html");
 	assert(!html.includes("localStorage.getItem(STORED_KEY)===BUILD"), "old skip removed");
 });
+
+Deno.test("build number sits in the bottom middle, above the iPhone home bar (Carl, 19 Dec)", async () => {
+	const tag = (await read("index.html")).match(/<div id="buildStamp" style="([^"]*)"/)![1];
+	assert(tag.includes("left:50%") && tag.includes("translateX(-50%)"), "centred");
+	assert(tag.includes("safe-area-inset-bottom"), "clear of the home bar");
+	assert(!tag.includes("right:"), "no longer pinned to the corner");
+});
