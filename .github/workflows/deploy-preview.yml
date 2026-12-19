@@ -1,0 +1,63 @@
+name: Deploy branch preview to Cloudflare Pages
+
+# Every branch except main gets its own preview copy of the app at
+# https://<branch-name>.callmagnet-app.pages.dev. main (the live app) is deployed
+# only by deploy-app.yml. Previews use the LIVE database: clicks there are real.
+# Every preview page shows a red TEST COPY strip with the signed-in account (Carl, 19 Dec).
+on:
+  push:
+    branches-ignore:
+      - main
+    paths-ignore:
+      - 'cm1site/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Never deploy main from here
+        run: if [ "$BRANCH" = "main" ]; then echo "main is deployed by deploy-app.yml only"; exit 1; fi
+
+      - uses: actions/checkout@v4
+
+      - name: Inject credentials
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          sed -i 's/\r//' assets/js/clients-admin.js assets/js/dashboard.js assets/js/middle-man-admin.js assets/js/onboard.js reset-password.html service-worker.js
+          sed -i "s|%%SUPABASE_URL%%|$SUPABASE_URL|g" assets/js/clients-admin.js assets/js/dashboard.js assets/js/middle-man-admin.js assets/js/onboard.js reset-password.html
+          sed -i "s|%%SUPABASE_ANON_KEY%%|$SUPABASE_ANON_KEY|g" assets/js/clients-admin.js assets/js/dashboard.js assets/js/middle-man-admin.js assets/js/onboard.js reset-password.html service-worker.js
+
+      - name: Add red TEST COPY strip to every page (shows which copy and who is signed in)
+        run: |
+          cat > preview-strip.js <<'JS'
+          (function () {
+            var d = document.createElement('div');
+            d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#d00;color:#fff;font:bold 12px sans-serif;text-align:center;padding:2px;pointer-events:none';
+            document.body.appendChild(d);
+            function who() {
+              var e = '';
+              try { e = JSON.parse(localStorage.getItem('callmagnet-auth-token') || '{}').user.email || ''; } catch (x) {}
+              d.textContent = 'TEST COPY - ' + location.hostname.split('.')[0] + ' - real data - signed in as ' + (e || 'nobody');
+            }
+            who();
+            setInterval(who, 1000);
+          })();
+          JS
+          sed -i 's|</body>|<script src="/preview-strip.js"></script></body>|' *.html admin/*.html
+
+      - name: Deploy preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy . --project-name=callmagnet-app --branch="$BRANCH"
