@@ -249,13 +249,13 @@
   <div class="topbar">
     <div class="topbar-logo"><span class="star-pulse">★</span>CallMagnet</div>
     <div class="topbar-right">
+      <button class="logout-btn" onclick="handleLogout()">Sign out</button>
       <div id="cmMenu" hidden style="position:relative">
         <button id="cmMenuBtn" type="button" aria-label="Menu" aria-expanded="false" style="background:none;border:1px solid var(--accent);border-radius:4px;padding:7px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation"><span style="display:block;width:18px;height:2px;background:var(--accent)"></span><span style="display:block;width:18px;height:2px;background:var(--accent);margin:4px 0"></span><span style="display:block;width:18px;height:2px;background:var(--accent)"></span></button>
         <div id="cmMenuList" hidden style="position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:#0E1419;border:1px solid var(--accent);border-radius:6px;padding:4px;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.45)">
           <div style="padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap">&#10003; Classic (today's look)</div>
         </div>
       </div>
-      <button class="logout-btn" onclick="handleLogout()">Sign out</button>
     </div>
   </div>
   <script>
