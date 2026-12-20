@@ -1,0 +1,141 @@
+/* Doodles (Carl, 20 Dec) = pack 14 Spotlight Grid, brought in from docs/packs/14-spotlight-grid.html as its own screen (#pkd).
+   Classic stays underneath and keeps loading the data; Doodles shows that data its own way.
+   Every rule starts with html.pk-doodles (one rule hides its doodle layers while another look is picked);
+   this file is only loaded once Doodles is picked from the hidden menu. */
+html.pk-doodles{--spring:linear(0,.28 6%,.75 15%,1.06 26%,1.12 32%,1.06 42%,.99 55%,1.01 70%,1);--em:#06D6A0}
+html.pk-doodles body{background:#07090b}
+
+/* the old dashboard is hidden while Doodles shows (its slide-out stays: Doodles dresses it below) */
+html.pk-doodles #dash>:not(.mm-panel):not(.mm-panel-overlay){display:none!important}
+html.pk-doodles #dash{background:transparent!important;min-height:0}
+
+/* SCREEN: near-black hand-drawn graph paper (33px squares, biro style); white biro doodles run along the grid lines (JS); own scroller with a soft fade under the top bar */
+html.pk-doodles #pkd{position:fixed;top:0;bottom:0;left:0;right:0;max-width:500px;margin:0 auto;z-index:500;overflow:hidden;color:rgba(255,255,255,.92);
+  font-family:Aptos,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2233%22 height=%2233%22 viewBox=%220 0 33 33%22%3E%3Cg stroke=%22%23fff%22 stroke-opacity=%22.1%22 stroke-width=%221%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 .5 Q8 0 16.5 .9 T33 .5%22/%3E%3Cpath d=%22M.5 0 Q0 8 .9 16.5 T.5 33%22/%3E%3C/g%3E%3C/svg%3E") 0 0/33px 33px,#07090b}
+html.pk-doodles #pkd[hidden]{display:none}
+html.pk-doodles .d-fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+html:not(.pk-doodles) .d-fx{display:none}
+/* DOODLES (from the mock-up): tug boat, 1950s car, old biplane, rocket, T-rex - each fits one grid square and bobs like an old cartoon */
+html.pk-doodles .d-fx .doodle{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+html.pk-doodles .d-fx .doodle svg{display:block;width:100%;height:100%;overflow:visible}
+html.pk-doodles .d-fx .doodle .bob{display:block;width:100%;height:100%;animation:pkdBob .3s ease-in-out infinite alternate}
+html.pk-doodles .d-fx .doodle.plane .bob,html.pk-doodles .d-fx .doodle.rocket .bob{animation-duration:.55s}
+html.pk-doodles .d-fx .doodle.rex .bob{animation:pkdStomp .4s ease-in-out infinite}
+html.pk-doodles .d-fx .doodle .flame{animation:pkdFlame .1s linear infinite alternate;transform-box:fill-box;transform-origin:right center}
+html.pk-doodles .d-fx .doodle .puff{animation:pkdPuff .9s ease-out infinite;transform-box:fill-box;transform-origin:center}
+html.pk-doodles .d-fx .doodle .p2{animation-delay:.45s}
+html.pk-doodles .d-fx .doodle .prop{animation:pkdProp .12s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pkdBob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
+@keyframes pkdStomp{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3.5px) rotate(4deg)}}
+@keyframes pkdFlame{to{transform:scaleX(.55)}}
+@keyframes pkdPuff{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.6) translate(-3px,-3px)}}
+@keyframes pkdProp{50%{transform:scaleY(.15)}}
+html.pk-doodles #pkd .d-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px));mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px))}
+
+/* TOP BAR: solid dark bar with a hairline; green line sweeps under it */
+html.pk-doodles #pkd .d-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px;background:rgba(7,9,11,.92);box-shadow:0 1px 0 #262d34}
+html.pk-doodles #pkd .d-top::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,transparent 0%,var(--em) 50%,transparent 100%);background-size:200% 100%;animation:pkdSweep 3s ease-in-out infinite}
+@keyframes pkdSweep{0%{background-position:100% 0}100%{background-position:-100% 0}}
+html.pk-doodles #pkd .d-logo{display:flex;align-items:center;gap:12px;font:700 20px/1 Candara,"Trebuchet MS",sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--em)}
+html.pk-doodles #pkd .d-right{display:flex;align-items:center;gap:8px}
+html.pk-doodles #pkd .d-out{background:none;border:1px solid var(--em);color:var(--em);border-radius:8px;padding:5px 12px;font:700 14px "DM Mono",ui-monospace,monospace;letter-spacing:.05em;cursor:pointer}
+
+/* 3-LINE MENU (right of Sign out, Carl 19 Dec): turns into an X when open; dark list with the doodles running behind */
+html.pk-doodles #pkd .d-menu{position:relative}
+html.pk-doodles #pkd .d-hb{width:40px;height:40px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:rgba(10,12,14,.3);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+html.pk-doodles #pkd .d-hb i{display:block;width:18px;height:2px;border-radius:2px;background:var(--em);transition:transform .3s,opacity .3s}
+html.pk-doodles #pkd .d-menu.open .d-hb i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+html.pk-doodles #pkd .d-menu.open .d-hb i:nth-child(2){opacity:0}
+html.pk-doodles #pkd .d-menu.open .d-hb i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+html.pk-doodles #pkd .d-list{position:absolute;right:0;top:48px;width:210px;padding:8px;border-radius:12px;overflow:hidden;background:#0b0e11;border:1px solid #262d34;box-shadow:0 14px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .25s}
+html.pk-doodles #pkd .d-menu.open .d-list{opacity:1;transform:none;pointer-events:auto}
+html.pk-doodles #pkd .d-list button{position:relative;z-index:1;display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 15px/1.2 system-ui,sans-serif;cursor:pointer}
+html.pk-doodles #pkd .d-list button:hover{background:rgba(255,255,255,.14)}
+html.pk-doodles #pkd .d-list button.on{background:rgba(6,214,160,.25)}
+html.pk-doodles #pkd .d-list button.on::after{content:" \2713";color:var(--em)}
+
+/* CONTENT: name, heading (gap 40% smaller, as Winter - Carl 20 Dec), tiles 2 across, renewal, footer */
+html.pk-doodles #pkd .d-main{position:relative;padding:12px 24px 24px}
+html.pk-doodles #pkd .d-name{font-size:30px;font-weight:700;color:var(--em);letter-spacing:-.02em;line-height:1.1}
+html.pk-doodles #pkd .d-sec{font-size:13px;font-weight:700;color:var(--em);letter-spacing:.02em;padding-top:4px;margin:5.3px 0 12px}
+html.pk-doodles #pkd .d-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html.pk-doodles #pkd .d-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:20px 0 12px}
+html.pk-doodles #pkd .d-bottom[hidden]{display:none}
+html.pk-doodles #pkd .d-renew{display:flex;flex-direction:column;padding:10px 14px;border:1.5px solid #FF2020;border-radius:10px;background:radial-gradient(120px circle at 50% -60%,rgba(6,214,160,.16),transparent 70%),#101418;animation:pkdRenew 1.8s ease-out infinite}
+html.pk-doodles #pkd .d-renew-l{font-size:10px;font-weight:700;letter-spacing:.02em;color:#FF2020}
+html.pk-doodles #pkd .d-renew-v{font:700 13px "DM Mono",ui-monospace,monospace;color:#FF2020}
+@keyframes pkdRenew{0%{box-shadow:0 0 0 0 rgba(255,32,32,.55),0 0 10px rgba(255,32,32,.35)}70%{box-shadow:0 0 0 9px rgba(255,32,32,0),0 0 16px rgba(255,32,32,.15)}100%{box-shadow:0 0 0 0 rgba(255,32,32,0),0 0 10px rgba(255,32,32,.35)}}
+html.pk-doodles #pkd .d-foot{text-align:center;padding:20px 24px calc(34px + env(safe-area-inset-bottom,0px));border-top:1px solid #262d34;margin-top:20px}
+html.pk-doodles #pkd .d-foot a{font:12px "DM Mono",ui-monospace,monospace;color:rgba(255,255,255,.75);text-decoration:none;letter-spacing:.08em}
+html.pk-doodles #pkd .d-foot a.mail{font-size:16px}
+html.pk-doodles #pkd .d-foot span{color:rgba(255,255,255,.75);font-size:12px;margin:0 8px}
+
+/* TILES: plain dark, thin colour rim top-left and a hairline frame; the tile's own colour lights up where the finger is; rise, count up, tilt, squish */
+html.pk-doodles #pkd .d-tile{position:relative;border-radius:14px;padding:20px 16px 36px;min-height:110px;color:var(--n);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(120px circle at var(--mx,50%) var(--my,-80%),rgba(var(--nr),.22),transparent 70%),#101418;
+  box-shadow:inset 2px 2px 0 var(--n),inset 0 0 0 1px #262d34,0 8px 20px rgba(0,0,0,.4);
+  transform:perspective(600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));
+  transition:transform .55s var(--spring),border-radius .55s var(--spring)}
+html.pk-doodles #pkd .d-tile.rise{animation:pkdRise .8s var(--spring) both}
+@keyframes pkdRise{from{opacity:0;transform:translateY(24px) scale(.9)}}
+html.pk-doodles #pkd .d-tile:active{--s:.92;border-radius:20px;transition-duration:.12s}
+/* TAP = a full spin in a random direction (JS picks --ax), then the slide-out opens 0.7s later (rise kept first so it doesn't replay) */
+html.pk-doodles #pkd .d-tile.spin{animation:pkdSpin .7s cubic-bezier(.45,0,.2,1)}
+html.pk-doodles #pkd .d-tile.rise.spin{animation:pkdRise .8s var(--spring) both,pkdSpin .7s cubic-bezier(.45,0,.2,1)}
+@keyframes pkdSpin{from{transform:perspective(600px) rotate3d(var(--ax,0,1,0),0deg)}to{transform:perspective(600px) rotate3d(var(--ax,0,1,0),360deg)}}
+html.pk-doodles #pkd .d-tl{font:italic 14px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;min-height:2.8em;margin-bottom:10px}
+html.pk-doodles #pkd .d-tc{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1;text-shadow:0 0 14px rgba(var(--nr),.45)}
+html.pk-doodles #pkd .d-ts{position:absolute;bottom:12px;left:8px;right:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:#c3cad2}
+
+/* SLIDE-OUT (the real one, so Done, remove and notes keep working): dark, thin colour edge, doodles behind; waits 0.7s for the spin (JS), then
+   springs in over 1s, goes ~5.5% too far and settles (30px wider off the right edge so no gap shows); closes straight out in 0.4s */
+html.pk-doodles .mm-panel-overlay{background:rgba(0,0,0,.5)}
+html.pk-doodles .mm-panel{border-radius:0;background:#0b0e11;color:#e9edf1;border-left:1px solid var(--mm-neon,#06D6A0)!important;
+  box-shadow:-10px 0 40px rgba(0,0,0,.6)!important;width:calc(82% + 30px);right:-30px;padding-right:30px;
+  transform:translateX(105%);transition:transform .4s cubic-bezier(.4,0,1,1),visibility 0s linear .4s}
+html.pk-doodles .mm-panel.open{transform:none;transition:transform 1s linear(0,0.0871,0.1736,0.259,0.3426,0.4238,0.5021,0.577,0.648,0.7145,0.7762,0.8325,0.8832,0.9278,0.9661,0.9978,1.0227,1.0406,1.0514,1.055,1.0513,1.0415,1.0281,1.0134,0.9997,0.9886,0.981,0.9773,0.9773,0.9803,0.9853,0.9913,0.9973,1.0026,1.0066,1.0089,1.0097,1.009,1.0073,1.0049,1.0024,1,0.998,0.9967,0.996,0.996,0.9965,0.9974,0.9985,0.9995,1.0005,1.0012,1.0016,1.0017,1.0016,1.0013,1.0009,1.0004,1,0.9996,1),visibility 0s linear 0s}
+html.pk-doodles .mm-panel-header{background:transparent;padding:calc(env(safe-area-inset-top,0px) + 22px) 64px 14px 20px;border-bottom:1px solid #262d34}
+html.pk-doodles .mm-panel>:not(.d-fx){position:relative;z-index:1}
+html.pk-doodles .mm-panel-title{font-size:18px;font-weight:700;color:#fff}
+html.pk-doodles .mm-panel-sub{font-size:13px;color:#fff;opacity:.85}
+html.pk-doodles .mm-panel-close{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:42px;height:42px;border-radius:10px;background:#fff;color:#07090b;font-size:18px;font-weight:800;
+  box-shadow:0 0 0 1px #262d34,0 0 18px rgba(var(--mm-neon-rgb,6,214,160),.35);transition:transform .4s var(--spring)}
+html.pk-doodles .mm-panel-close:active{transform:scale(.85)}
+html.pk-doodles .mm-panel-body .mm-empty{color:#fff}
+/* cards wear the tile itself and never move */
+html.pk-doodles .mm-card{border:0!important;border-radius:14px;padding:20px 18px;color:#fff;background:#101418;
+  box-shadow:inset 2px 2px 0 var(--mm-neon),inset 0 0 0 1px #262d34,0 8px 20px rgba(0,0,0,.4)!important}
+html.pk-doodles .mm-card.mm-card-done{border-color:#CC0000!important;box-shadow:inset 0 0 0 2px #CC0000,0 0 8px rgba(204,0,0,.35)!important}
+html.pk-doodles .mm-card-header{align-items:center;margin-bottom:10px}
+html.pk-doodles .mm-card-title{flex:1;font:italic 16px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;color:var(--mm-neon)}
+html.pk-doodles .mm-card-key,html.pk-doodles .mm-card-val{font-size:14px;color:#fff}
+html.pk-doodles .mm-card-toggle{font-size:12px;color:#fff;border-top-color:#262d34}
+html.pk-doodles .mm-done-btn{border:0;border-radius:8px;padding:6px 14px;font-weight:700;font-size:12px;background:#06D6A0;color:#06231a;transition:transform .4s var(--spring),border-radius .4s var(--spring)}
+html.pk-doodles .mm-done-btn:active{transform:scale(.88);border-radius:14px}
+html.pk-doodles .mm-card-done .mm-done-btn{background:#E5484D;color:#fff}
+html.pk-doodles .mm-dismiss-btn{background:#fff!important;border:1px solid #FF0000!important;color:#FF0000!important;font-weight:800;border-radius:8px!important;width:28px!important;height:28px!important}
+html.pk-doodles .mm-notes-input{background:#07090b;color:#fff;border-color:#262d34}
+
+/* SIGN-IN: graph paper with doodles behind, dark box with an emerald frame; a soft green light follows the finger (JS sets --mx/--my) */
+html.pk-doodles :is(.login-screen,.forgot-screen){position:relative;overflow:hidden;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2233%22 height=%2233%22 viewBox=%220 0 33 33%22%3E%3Cg stroke=%22%23fff%22 stroke-opacity=%22.1%22 stroke-width=%221%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 .5 Q8 0 16.5 .9 T33 .5%22/%3E%3Cpath d=%22M.5 0 Q0 8 .9 16.5 T.5 33%22/%3E%3C/g%3E%3C/svg%3E") 0 0/33px 33px,#07090b}
+html.pk-doodles :is(.login-screen,.forgot-screen)>:not(.d-fx){position:relative;z-index:1}
+html.pk-doodles .login-box{border-radius:16px;padding:32px 28px 28px;color:var(--em);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;
+  background:radial-gradient(200px circle at var(--mx,50%) var(--my,-60%),rgba(6,214,160,.16),transparent 70%),#101418;
+  box-shadow:inset 0 0 0 1.5px var(--em),0 16px 36px rgba(0,0,0,.6)}
+html.pk-doodles :is(.login-logo,.login-heading,.login-sub,.field label,.forgot-link,.back-link,.eye-btn){color:var(--em)}
+html.pk-doodles .field input{border:0;border-radius:10px;padding:13px 16px;color:var(--em);background:#07090b;box-shadow:inset 0 0 0 1px #262d34}
+html.pk-doodles .field input::placeholder{color:rgba(6,214,160,.6);opacity:1}
+html.pk-doodles .field input:focus{border-width:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--em),0 0 0 3px rgba(6,214,160,.2)}
+html.pk-doodles .btn-primary{border-radius:12px;padding:15px;font-weight:800;color:#06231a;box-shadow:0 0 0 1px rgba(6,214,160,.4),0 8px 24px rgba(6,214,160,.18);transition:transform .45s var(--spring),border-radius .45s var(--spring)}
+html.pk-doodles .btn-primary:active{transform:scale(.94);border-radius:18px}
+/* sign-in words exactly as the mock-up: plain logo, normal-case labels, plain link (not the old app's spaced capitals) */
+html.pk-doodles .login-logo{font-size:18px;font-weight:800;line-height:1.2;font-family:Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;margin-bottom:18px}
+html.pk-doodles .field label{font:600 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none}
+html.pk-doodles :is(.forgot-link,.back-link){font:400 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif}
+
+@media (prefers-reduced-motion:reduce){
+  html.pk-doodles #pkd .d-top::after,html.pk-doodles #pkd .d-renew,html.pk-doodles #pkd .d-tile.rise,html.pk-doodles #pkd .d-tile.spin{animation:none}
+  html.pk-doodles #pkd .d-tile,html.pk-doodles .mm-panel,html.pk-doodles .mm-panel.open{transition:none}
+}

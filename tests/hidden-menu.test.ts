@@ -9,7 +9,7 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
 	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
 	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
-	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky")];
+	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -162,4 +162,32 @@ Deno.test("every Night Sky rule is locked to Night Sky, so Classic cannot change
 	assert(selectors.length > 20, "rules found");
 	// the one other rule only hides Night Sky's own sky layers while another look is picked
 	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-nightsky") || part.trim() === "html:not(.pk-nightsky) .n-sky", "not locked to Night Sky: " + part.trim());
+});
+
+Deno.test("picking Doodles loads only its own files once and switches Night Sky off (Carl, 20 Dec)", async () => {
+	const r = await run(OWNER, "?menu=on");
+	r.items[3].onclick!();
+	r.items[4].onclick!();
+	assertEquals(r.classes.has("pk-doodles"), true);
+	assertEquals(r.classes.has("pk-nightsky"), false, "only one pack at a time");
+	assertEquals(r.store.cm_pack, "doodles");
+	assertEquals(r.links.length, 2, "Night Sky + Doodles style files");
+	assert(r.links[1].href.startsWith("/assets/css/pack-doodles.css?v="));
+	assert(r.scripts[1].src.startsWith("/assets/js/pack-doodles.js?v="));
+	r.items[3].onclick!(); r.items[4].onclick!();
+	assertEquals(r.links.length, 2, "nothing loaded twice");
+	r.items[0].onclick!();
+	assertEquals(r.classes.has("pk-doodles"), false, "Classic goes straight back");
+	const owner = await run(OWNER, "", { cm_pack: "doodles" });
+	assertEquals(owner.classes.has("pk-doodles"), false, "owners never get Doodles");
+	assertEquals(owner.scripts.length, 0);
+});
+
+Deno.test("every Doodles rule is locked to Doodles, so Classic cannot change", async () => {
+	const css = (await Deno.readTextFile("assets/css/pack-doodles.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
+	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
+	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
+	assert(selectors.length > 20, "rules found");
+	// the one other rule only hides Doodles' own doodle layers while another look is picked
+	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-doodles") || part.trim() === "html:not(.pk-doodles) .d-fx", "not locked to Doodles: " + part.trim());
 });
