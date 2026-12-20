@@ -84,7 +84,7 @@ html.pk-space .mm-panel.open{transform:none;transition:transform 1s linear(0,0.0
 html.pk-space .mm-panel-header{background:transparent;padding:calc(env(safe-area-inset-top,0px) + 22px) 64px 14px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
 html.pk-space .mm-panel-title{font-size:18px;font-weight:700;color:#fff}
 html.pk-space .mm-panel-sub{font-size:13px;color:#fff;opacity:.85}
-html.pk-space .mm-panel-close{top:calc(env(safe-area-inset-top,0px) + 16px);right:46px;width:40px;height:40px;background:#fff;color:#000;font-size:18px;font-weight:800;
+html.pk-space .mm-panel-close{top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:40px;height:40px;background:#fff;color:#000;font-size:18px;font-weight:800;
   box-shadow:0 0 0 2px rgba(var(--mm-neon-rgb,6,214,160),.6);transition:transform .4s var(--spring)}
 html.pk-space .mm-panel-close:active{transform:scale(.85)}
 html.pk-space .mm-panel-body .mm-empty{color:#fff}
