@@ -284,7 +284,7 @@
       if(el&&!el.querySelector(':scope>.pk-fx')){var f=document.createElement('div');f.className='pk-fx';f.innerHTML='<i></i>';el.insertBefore(f,el.firstChild);}});}
     function apply(p){
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
-      if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220a';document.head.appendChild(css);
+      if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220b';document.head.appendChild(css);
         if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',snow);else snow();}
       document.documentElement.classList.toggle('pk-winter',p==='winter');
       l.querySelectorAll('[data-pack]').forEach(function(x){x.textContent=(x.dataset.pack===p?'\u2713 ':'\u2003')+x.dataset.name;});

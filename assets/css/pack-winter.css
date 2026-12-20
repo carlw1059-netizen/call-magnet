@@ -47,6 +47,7 @@ html.pk-winter .mm-card-done{box-shadow:inset 0 0 0 2px #CC0000,0 0 8px rgba(204
 html.pk-winter .mm-card-title{font-family:var(--font-serif);font-style:italic;color:var(--mm-neon)}
 html.pk-winter .mm-done-btn{border:0;border-radius:14px;padding:6px 14px;background:#06D6A0;color:#06231a;font-weight:700}
 html.pk-winter .mm-card-done .mm-done-btn{background:#E5484D;color:#fff}
+html.pk-winter .mm-dismiss-btn{background:#fff!important;border-color:#FF0000!important;color:#FF0000!important}
 
 /* TOP BAR: frosted icy navy */
 html.pk-winter .dash .topbar{background:rgba(13,34,51,.85)!important;-webkit-backdrop-filter:blur(16px) saturate(60%);backdrop-filter:blur(16px) saturate(60%)}
