@@ -9,7 +9,7 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
 	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
 	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
-	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter")];
+	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -102,4 +102,36 @@ Deno.test("every Winter rule is locked to Winter, so Classic cannot change", asy
 	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
 	assert(selectors.length > 20, "rules found");
 	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-winter"), "not locked to Winter: " + part.trim());
+});
+
+Deno.test("picking Space loads only its own files once and switches Winter off (Carl, 20 Dec)", async () => {
+	const r = await run(OWNER, "?menu=on");
+	r.items[1].onclick!();
+	r.items[2].onclick!();
+	assertEquals(r.classes.has("pk-space"), true);
+	assertEquals(r.classes.has("pk-winter"), false, "only one pack at a time");
+	assertEquals(r.store.cm_pack, "space");
+	assertEquals(r.links.length, 2, "Winter + Space style files");
+	assert(r.links[1].href.startsWith("/assets/css/pack-space.css?v="));
+	assert(r.scripts[1].src.startsWith("/assets/js/pack-space.js?v="));
+	r.items[1].onclick!(); r.items[2].onclick!();
+	assertEquals(r.links.length, 2, "nothing loaded twice");
+	assertEquals(r.scripts.length, 2);
+	r.items[0].onclick!();
+	assertEquals(r.classes.has("pk-space") || r.classes.has("pk-winter"), false, "Classic goes straight back");
+	const again = await run(OWNER, "", { ...r.store, cm_pack: "space" });
+	assertEquals(again.classes.has("pk-space"), true, "remembered next visit");
+	const owner = await run(OWNER, "", { cm_pack: "space" });
+	assertEquals(owner.classes.has("pk-space"), false, "owners never get Space");
+	assertEquals(owner.scripts.length, 0);
+	const junk = await run(OWNER, "", { cm_menu: "on", cm_pack: "nonsense" });
+	assertEquals(junk.links.length, 0, "an unknown stored pack falls back to Classic");
+});
+
+Deno.test("every Space rule is locked to Space, so Classic cannot change", async () => {
+	const css = (await Deno.readTextFile("assets/css/pack-space.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
+	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
+	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
+	assert(selectors.length > 20, "rules found");
+	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-space"), "not locked to Space: " + part.trim());
 });

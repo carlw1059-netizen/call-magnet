@@ -255,6 +255,7 @@
         <div id="cmMenuList" hidden style="position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:#0E1419;border:1px solid var(--accent);border-radius:6px;padding:4px;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.45)">
           <button type="button" data-pack="classic" data-name="Classic (today's look)" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#10003; Classic (today's look)</button>
           <button type="button" data-pack="winter" data-name="Winter" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Winter</button>
+          <button type="button" data-pack="space" data-name="Space" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Space</button>
         </div>
       </div>
     </div>
@@ -278,14 +279,18 @@
     document.addEventListener('click',function(){if(!l.hidden)set(false);});
     // Styles (Carl, 20 Dec): the menu picks the look; this phone remembers it. Only while the menu is on,
     // so owners never get a style. The style file is only loaded once a style is picked.
-    var pack='classic',css=null;
-    try{if(localStorage.getItem('cm_pack')==='winter')pack='winter';}catch(e){}
+    // each pack = its two files (loaded once, the first time it is picked); Space added 20 Dec
+    var PACKS={winter:['/assets/css/pack-winter.css?v=20261220f','/assets/js/pack-winter.js?v=20261220e'],
+               space:['/assets/css/pack-space.css?v=20261220a','/assets/js/pack-space.js?v=20261220a']},loaded={};
+    var pack='classic';
+    try{var saved=localStorage.getItem('cm_pack');if(PACKS[saved])pack=saved;}catch(e){}
     function apply(p){
+      if(!PACKS[p])p='classic';
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
-      if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220f';document.head.appendChild(css);
-        var js=document.createElement('script');js.src='/assets/js/pack-winter.js?v=20261220d';js.defer=true;
+      if(PACKS[p]&&!loaded[p]){loaded[p]=1;var css=document.createElement('link');css.rel='stylesheet';css.href=PACKS[p][0];document.head.appendChild(css);
+        var js=document.createElement('script');js.src=PACKS[p][1];js.defer=true;
         if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(js);});else document.body.appendChild(js);}
-      document.documentElement.classList.toggle('pk-winter',p==='winter');
+      for(var k in PACKS)document.documentElement.classList.toggle('pk-'+k,p===k);
       l.querySelectorAll('[data-pack]').forEach(function(x){x.textContent=(x.dataset.pack===p?'\u2713 ':'\u2003')+x.dataset.name;});
     }
     l.querySelectorAll('[data-pack]').forEach(function(x){x.onclick=function(){apply(x.dataset.pack);};});
