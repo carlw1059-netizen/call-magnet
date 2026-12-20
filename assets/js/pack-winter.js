@@ -68,11 +68,16 @@ window.cmWinterBear=bear;
   // DEBUG (Carl, 20 Dec): tap tracker, test copy only (branch debug/winter-tap). Never merge.
   var dbg = document.createElement('div');
   dbg.style.cssText = 'position:fixed;left:0;right:0;bottom:40px;z-index:99999;background:#ffe600;color:#000;font:12px/1.35 monospace;padding:6px 8px;pointer-events:none;word-break:break-all';
-  dbg.textContent = 'tracker on';
+  var dbgText = document.createElement('span'); dbgText.textContent = 'tracker on v2'; dbg.appendChild(dbgText);
   document.body.appendChild(dbg);
-  window.dbgLog = function (s) { dbg.textContent = (s + ' | ' + dbg.textContent).slice(0, 400); };
+  window.dbgLog = function (s) { dbgText.textContent = (s + ' | ' + dbgText.textContent).slice(0, 400); };
   addEventListener('error', function (e) { dbgLog('ERROR ' + e.message); });
   addEventListener('unhandledrejection', function (e) { dbgLog('ERROR ' + (e.reason && e.reason.message || e.reason)); });
+  // a clock that ticks every second proves the page is alive; touch events are watched on window too
+  var t0 = Date.now(), clock = document.createElement('b'); clock.style.cssText = 'display:block;font-weight:700'; dbg.parentNode && dbg.insertBefore(clock, dbg.firstChild);
+  setInterval(function () { var c = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    clock.textContent = 'alive ' + Math.round((Date.now() - t0) / 1000) + 's, middle=' + (c ? (c.id || String(c.className).slice(0, 20) || c.tagName) : 'none') + ', frames=' + document.querySelectorAll('iframe').length; }, 1000);
+  ['touchstart', 'touchend'].forEach(function (ev) { addEventListener(ev, function (e) { var c = e.target.closest ? e.target.closest('.w-tile,.mm-tile,#mmPanel') : null; dbgLog(ev + ':' + (c ? (c.id || c.className) : String(e.target.className || e.target.tagName))); }, { capture: true, passive: true }); });
   ['pointerdown', 'click'].forEach(function (ev) { document.addEventListener(ev, function (e) { var c = e.target.closest ? e.target.closest('.w-tile,.mm-tile,#mmPanel') : null; dbgLog(ev + ':' + (c ? (c.id || c.className) : String(e.target.className || e.target.tagName))); }, true); });
 
   var $ = function (s) { return w.querySelector(s); };
