@@ -280,16 +280,16 @@
     // so owners never get a style. The style file is only loaded once a style is picked.
     var pack='classic',css=null;
     try{if(localStorage.getItem('cm_pack')==='winter')pack='winter';}catch(e){}
-    function snow(){['dash','mmPanel'].forEach(function(id){var el=document.getElementById(id);
-      if(el&&!el.querySelector(':scope>.pk-fx')){var f=document.createElement('div');f.className='pk-fx';f.innerHTML='<i></i>';el.insertBefore(f,el.firstChild);}});}
     function apply(p){
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
-      if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220b';document.head.appendChild(css);
-        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',snow);else snow();}
+      if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220c';document.head.appendChild(css);
+        var js=document.createElement('script');js.src='/assets/js/pack-winter.js?v=20261220c';js.defer=true;
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(js);});else document.body.appendChild(js);}
       document.documentElement.classList.toggle('pk-winter',p==='winter');
       l.querySelectorAll('[data-pack]').forEach(function(x){x.textContent=(x.dataset.pack===p?'\u2713 ':'\u2003')+x.dataset.name;});
     }
     l.querySelectorAll('[data-pack]').forEach(function(x){x.onclick=function(){apply(x.dataset.pack);};});
+    window.cmPack=apply;
     apply(pack);
     // the slide-out takes the colour of the tile that opened it, so its cards can wear the same rim
     document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.mm-tile'),pn=document.getElementById('mmPanel');

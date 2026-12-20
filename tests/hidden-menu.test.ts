@@ -20,16 +20,18 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	const docClicks: (() => void)[] = [];
 	const classes = new Set<string>();
 	const links: { href: string }[] = [];
+	const scripts: { src: string }[] = [];
 	const document = {
 		getElementById: (id: string) => els[id],
 		addEventListener: (type: string, f: () => void, capture?: boolean) => { if (type === "click" && !capture) docClicks.push(f); },
 		documentElement: { classList: { toggle: (c: string, on: boolean) => on ? classes.add(c) : classes.delete(c) } },
-		createElement: () => ({ rel: "", href: "", className: "", innerHTML: "" }),
+		createElement: () => ({ rel: "", href: "", src: "", defer: false, className: "", innerHTML: "" }),
 		head: { appendChild: (l: { href: string }) => links.push(l) },
+		body: { appendChild: (x: { src: string }) => scripts.push(x) },
 		readyState: "complete",
 	};
-	new Function("location", "localStorage", "document", m[1])({ hostname: host, search }, localStorage, document);
-	return { shown: !els.cmMenu.hidden, els, store, docClicks, items, classes, links };
+	new Function("location", "localStorage", "document", "window", m[1])({ hostname: host, search }, localStorage, document, {});
+	return { shown: !els.cmMenu.hidden, els, store, docClicks, items, classes, links, scripts };
 }
 
 Deno.test("owners on the live app never see the menu", async () => {
@@ -73,10 +75,13 @@ Deno.test("picking Winter switches the look, loads the style once and is remembe
 	assertEquals(r.store.cm_pack, "winter");
 	assertEquals(r.links.length, 1);
 	assert(r.links[0].href.startsWith("/assets/css/pack-winter.css?v="));
+	assertEquals(r.scripts.length, 1, "Winter screen code loaded once");
+	assert(r.scripts[0].src.startsWith("/assets/js/pack-winter.js?v="));
 	assert(r.items[1].textContent.startsWith("\u2713"), "Winter has the tick");
 	r.items[0].onclick!();
 	assertEquals(r.classes.has("pk-winter"), false, "Classic goes straight back");
 	assertEquals(r.links.length, 1, "style file not loaded twice");
+	assertEquals(r.scripts.length, 1, "Winter screen code not loaded twice");
 	const again = await run(OWNER, "", { ...r.store, cm_pack: "winter" });
 	assertEquals(again.classes.has("pk-winter"), true, "remembered next visit");
 });
@@ -85,6 +90,7 @@ Deno.test("owners never get Winter, even if the phone remembers it", async () =>
 	const r = await run(OWNER, "", { cm_pack: "winter" });
 	assertEquals(r.classes.has("pk-winter"), false);
 	assertEquals(r.links.length, 0);
+	assertEquals(r.scripts.length, 0, "owners never load the Winter screen");
 	const off = await run(OWNER, "?menu=off", { cm_menu: "on", cm_pack: "winter" });
 	assertEquals(off.classes.has("pk-winter"), false, "menu off puts this phone back to Classic");
 	assertEquals(off.links.length, 0);
