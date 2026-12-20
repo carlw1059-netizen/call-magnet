@@ -64,6 +64,15 @@ jobs:
           JS
           sed -i 's|</body>|<script src="/preview-strip.js"></script></body>|' *.html admin/*.html
 
+      - name: Leave out everything the app doesn't need (Carl, 20 Dec - docs, notes, code and tests were public)
+        run: |
+          while IFS= read -r p || [ -n "$p" ]; do
+            p="${p%/}"; [ -z "$p" ] && continue
+            case "$p" in *'*'*) rm -rf -- ./$p ;; *) rm -rf -- "./$p" ;; esac
+          done < .cfpagesignore
+          rm -f .cfpagesignore
+          test ! -e CLAUDE.md && test ! -e docs && test -f index.html
+
       - name: Deploy preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
