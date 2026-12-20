@@ -64,7 +64,7 @@ A theme is a complete new look for the owner app (app.callmagnet.com.au) that si
   - `THEME-GUIDE.md`: Carl's look rules for every pack, such as tile colours, rims, the Done button and the close ✕
   - `packs.json`: pack numbers and names
 
-  **Warning:** as of 20 Dec 2026 `docs/packs/` is only on Carl's computer, not in git.
+  Saved in git since 20 Dec 2026. Open a mock-up straight in a browser to see it.
 
 ### Decisions every theme must follow (Carl, 18 Dec 2026)
 

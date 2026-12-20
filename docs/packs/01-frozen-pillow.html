@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallMagnet pack 1 — Frozen Pillow</title>
+<style>
+/* ===== BASE (= pack 0, cutting-edge: Liquid Glass + Material 3 Expressive). Each pack's theme CSS comes after and overrides. ===== */
+:root{--em:#06D6A0;--spring:linear(0,.28 6%,.75 15%,1.06 26%,1.12 32%,1.06 42%,.99 55%,1.01 70%,1)}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0d10;color:#e9edf1;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.pk-h{max-width:1240px;margin:auto;padding:26px 20px 0}
+.pk-h h1{margin:0 0 6px;font-size:26px}
+.pk-h p{margin:4px 0;color:#aab3bd}
+.pk-h a{color:#06D6A0}
+.nav{display:flex;gap:14px;font-size:14px;margin-top:10px}
+.frames{display:flex;flex-wrap:wrap;gap:34px;justify-content:center;align-items:flex-start;padding:24px 16px 48px}
+.cap{text-align:center;color:#aab3bd;font-size:13px;margin-top:14px}
+.phone{position:relative;flex:none;width:402px;height:874px;border-radius:55px;/* iPhone 17 screen: 402 x 874 points inside, shrunk on screen to real phone size (2.62 x 5.70 in, Apple spec). ponytail: --k is the size knob, raise it if it looks small */ --k:.75;transform:scale(var(--k));transform-origin:0 0;margin:0 calc(402px*(var(--k) - 1)) calc(874px*(var(--k) - 1)) 0;overflow:hidden;box-shadow:0 0 0 10px #15181c,0 30px 60px rgba(0,0,0,.6)}
+.laptop{width:min(860px,100%);border-radius:14px;overflow:hidden;box-shadow:0 0 0 10px #15181c,0 30px 60px rgba(0,0,0,.6)}
+.bar{height:28px;background:#1e2226;display:flex;gap:6px;align-items:center;padding:0 12px}
+.bar i{width:10px;height:10px;border-radius:50%;background:#3a3f45}
+
+/* APP SCREEN (PWA, dark) */
+.app{position:relative;height:100%;overflow:hidden;color:rgba(255,255,255,.92);font-family:Aptos,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse 60% 50% at 85% 10%,rgba(6,214,160,.07) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 10% 80%,rgba(204,85,0,.05) 0%,transparent 60%),#0E1419}
+.fx{position:absolute;inset:-20%;pointer-events:none;background:radial-gradient(circle at 20% 20%,rgba(0,212,255,.28),transparent 35%),radial-gradient(circle at 80% 30%,rgba(191,0,255,.22),transparent 35%),radial-gradient(circle at 30% 80%,rgba(255,107,0,.2),transparent 35%),radial-gradient(circle at 85% 85%,rgba(6,214,160,.22),transparent 35%);filter:blur(30px);animation:aur 18s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translate(6%,-4%) rotate(8deg) scale(1.1)}}
+.scr{position:relative;height:100%;padding:58px 18px 24px;overflow:auto}
+#dash .scr{padding:44px 0 0}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.9)}}
+
+/* glass surface shared by tiles, request cards and the login box; glint follows the finger */
+.tile,.rc,.box{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.tile::after,.rc::after,.box::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(170px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.2),transparent 60%);mix-blend-mode:screen}
+
+/* TILES */
+.dh{font-size:13px;font-weight:700;opacity:.85;margin:0 4px 12px}
+.g6{display:grid;grid-template-columns:1fr 1fr;gap:12px} /* live app: 2 per row on phones under 400px */
+.tile{border-radius:20px;padding:20px 16px 36px;min-height:110px;color:var(--n);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:inset 2px 2px 0 var(--n),inset 8px 8px 16px rgba(var(--nr),.28),inset 0 -1px 0 rgba(0,0,0,.35),0 12px 28px rgba(0,0,0,.5);
+  transform:perspective(600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));
+  transition:transform .55s var(--spring),border-radius .55s var(--spring);animation:rise .8s var(--spring) both}
+.tile:nth-child(2){animation-delay:.06s}.tile:nth-child(3){animation-delay:.12s}.tile:nth-child(4){animation-delay:.18s}.tile:nth-child(5){animation-delay:.24s}.tile:nth-child(6){animation-delay:.3s}
+.tile:hover{--s:1.04}
+.tile:active{--s:.9;border-radius:36px;transition-duration:.12s}
+.tl{font:italic 14px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;min-height:2.8em;margin-bottom:10px}
+.tc{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1;text-shadow:0 0 16px rgba(var(--nr),.5)}
+.ts{position:absolute;bottom:12px;left:8px;right:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:#fff}
+
+/* SLIDE-OUT */
+.ov{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+.pnl{position:absolute;top:0;right:0;bottom:0;z-index:6;width:82%;display:flex;flex-direction:column;border-radius:34px 0 0 34px;background:rgba(14,18,24,.72);color:#e9edf1;-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);box-shadow:inset 2px 0 0 var(--n),-14px 0 40px rgba(0,0,0,.55);transform:translateX(105%);transition:transform .65s var(--spring)}
+.open .ov{opacity:1;pointer-events:auto}
+.open .pnl{transform:none}
+.ph{position:relative;padding:58px 64px 14px 20px;border-bottom:1px solid rgba(127,127,127,.2)}
+.pt{font-size:18px;font-weight:700;line-height:1.3;margin-bottom:4px}
+.ps{font-size:13px;opacity:.85}
+.px{position:absolute;top:52px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#0b1a24;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);transition:transform .4s var(--spring)}
+.px:active{transform:scale(.85)}
+.pb{padding:16px;overflow-y:auto;flex:1}
+/* request cards: same surface as the tiles, rim in the tile colour, never move */
+.rh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rt{flex:1}
+.done{border:0;border-radius:14px;padding:6px 14px;font-weight:700;font-size:12px;background:#06D6A0;color:#06231a;cursor:pointer;transition:transform .4s var(--spring),border-radius .4s var(--spring)}
+.done:active{transform:scale(.88);border-radius:20px}
+.done.on{background:#E5484D;color:#fff}
+.dis{border:1px solid #FF0000;background:#fff;color:#FF0000;font-weight:800;border-radius:8px;width:28px;height:28px;cursor:pointer} /* card X: brightest red on white (Carl, 18 Dec) */
+.rr{display:flex;gap:10px;font-size:14px;margin-bottom:7px;line-height:1.4}
+.rr span:first-child{min-width:100px;flex-shrink:0}
+.rr span:last-child{font-weight:500}
+.more{font-size:12px;margin-top:8px;padding-top:6px;border-top:1px solid rgba(127,127,127,.25);cursor:pointer;user-select:none}
+.ex{max-height:0;overflow:hidden;transition:max-height .35s}
+.rc.openx .ex{max-height:120px}
+/* LIVE DASHBOARD PARTS — same order and sizes as the live app (index.html + dashboard.css, phone widths) */
+.topbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px;background:rgba(14,20,25,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* TOP BAR, no banner (Carl, 18 Dec): like iOS 26's soft scroll edge, the logo sits straight on the page background with
+   nothing behind it, for every pack. The bar is outside the scroller, and the scroller's content fades out softly just
+   below the logo as you scroll, so nothing ever slides under the words. The fade is a mask on the content, so it
+   melts into whatever background the pack has (black, white snow, sunset). */
+#dash .topbar{position:absolute;top:44px;left:0;right:0;z-index:3;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dash .scr{padding-top:var(--tb,98px);-webkit-mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px));mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px))}
+/* BACKGROUND MENU (packs that show .bgm, Carl 18 Dec): a three-line button under Sign out, level with the business name.
+   Its dropdown wears the background that is set (the .fx inside it, and the build copies each background onto .bgl). */
+.main{position:relative}
+.bgm{display:block;position:absolute;top:10px;right:24px;z-index:4}
+.hb{width:40px;height:40px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:rgba(10,12,14,.3);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;padding:0}
+.hb i{display:block;width:18px;height:2px;border-radius:2px;background:var(--em);transition:transform .3s,opacity .3s}
+.bgm.open .hb i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.bgm.open .hb i:nth-child(2){opacity:0}
+.bgm.open .hb i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.bgl{position:absolute;right:0;top:48px;width:170px;padding:8px;border-radius:16px;overflow:hidden;isolation:isolate;border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .25s}
+.bgm.open .bgl{opacity:1;transform:none;pointer-events:auto}
+.bgl>.fx{z-index:-1}
+.bgl button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 15px/1.2 system-ui,sans-serif;cursor:pointer}
+.bgl button:hover{background:rgba(255,255,255,.14)}
+.bgl button.on{background:rgba(6,214,160,.25)}
+.bgl button.on::after{content:" ✓";color:var(--em)}
+.topbar::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,transparent 0%,var(--em) 50%,transparent 100%);background-size:200% 100%;animation:sweep 3s ease-in-out infinite}
+@keyframes sweep{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.topbar-logo{display:flex;align-items:center;gap:12px;font:700 20px/1 Candara,"Trebuchet MS",sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--em)}
+.logout-btn{background:none;border:1px solid var(--em);color:var(--em);border-radius:4px;padding:5px 12px;font:700 14px "DM Mono",ui-monospace,monospace;letter-spacing:.05em;cursor:pointer}
+.main{padding:12px 24px 24px}
+.biz-name{font-size:30px;font-weight:700;color:var(--em);letter-spacing:-.02em;line-height:1.1}
+.sec-title{font-size:13px;font-weight:700;color:var(--em);letter-spacing:.02em;padding-top:4px;margin:12px 0 12px}
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:20px 0 12px}
+.renewal{display:flex;flex-direction:column;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid var(--em);border-radius:8px}
+.renewal-l{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--em);opacity:.7}
+.renewal-v{font:700 13px "DM Mono",ui-monospace,monospace;color:var(--em)}
+/* renewal writing is always bright red (Carl, 18 Dec) */
+#dash .renewal-l,#dash .renewal-v{color:#FF2020;opacity:1}
+/* renewal border red too, with a slow red pulse glowing out from it (Carl, 18 Dec); replaces each pack's own rim */
+#dash .renewal{border:1.5px solid #FF2020;box-shadow:0 0 0 0 rgba(255,32,32,.55);animation:renewPulse 1.8s ease-out infinite}
+@keyframes renewPulse{0%{box-shadow:0 0 0 0 rgba(255,32,32,.55),0 0 10px rgba(255,32,32,.35)}70%{box-shadow:0 0 0 9px rgba(255,32,32,0),0 0 16px rgba(255,32,32,.15)}100%{box-shadow:0 0 0 0 rgba(255,32,32,0),0 0 10px rgba(255,32,32,.35)}}
+@media (prefers-reduced-motion:reduce){#dash .renewal{animation:none;box-shadow:0 0 10px rgba(255,32,32,.35)}}
+.smsblock{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.odo{display:flex;border:1px solid var(--em);border-radius:4px;overflow:hidden;background:rgba(255,255,255,.04)}
+.odo span{width:22px;height:26px;display:flex;align-items:center;justify-content:center;font:700 14px "DM Mono",ui-monospace,monospace;color:var(--em)}
+.odo i{width:1px;background:var(--em);opacity:.3}
+.sms-l{font:700 13px "DM Mono",ui-monospace,monospace;color:var(--em);letter-spacing:.05em;opacity:.8;text-align:right}
+.reset-btn{margin-top:10px;background:transparent;border:1px solid #CC5500;color:#CC5500;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px}
+.foot{text-align:center;padding:20px 24px;border-top:1px solid rgba(255,255,255,.1);margin-top:20px}
+.foot a{font:12px "DM Mono",ui-monospace,monospace;color:rgba(255,255,255,.3);text-decoration:none;letter-spacing:.08em}
+.foot a.mail{font-size:16px}
+.foot span{color:rgba(255,255,255,.3);font-size:12px;margin:0 8px}
+
+/* LOGIN: all writing CallMagnet emerald, emerald rim */
+.lg{display:flex;flex-direction:column;justify-content:center;min-height:100%;color:var(--em)}
+.box{border-radius:32px;padding:30px 24px 26px;color:var(--em);box-shadow:inset 2px 2px 0 var(--em),inset 8px 8px 16px rgba(6,214,160,.22),inset 0 -1px 0 rgba(0,0,0,.35),0 16px 36px rgba(0,0,0,.55);animation:rise .8s var(--spring) both}
+.logo{font-weight:800;font-size:18px;margin-bottom:18px;color:var(--em)}
+.box h2{margin:0 0 6px;font-size:28px;font-weight:800;color:var(--em)}
+.sub{margin:0 0 22px;color:var(--em)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--em)}
+.field input{width:100%;padding:13px 16px;border:0;border-radius:18px;font-size:15px;color:var(--em);outline:none;background:rgba(0,0,0,.3);box-shadow:inset 0 2px 6px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.12);transition:box-shadow .2s,border-radius .4s var(--spring)}
+.field input::placeholder{color:rgba(6,214,160,.6)}
+.field input:focus{border-radius:12px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5),0 0 0 2px var(--em)}
+.pw{position:relative}
+.pw input{padding-right:48px}
+.eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--em);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.forgot,.back{display:inline-block;font-size:13px;text-decoration:underline;cursor:pointer;margin:2px 0 20px;color:var(--em)}
+.btn{position:relative;overflow:hidden;display:block;width:100%;padding:15px;border:0;border-radius:22px;font-size:16px;font-weight:800;color:#06231a;background:var(--em);cursor:pointer;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 10px 24px rgba(0,0,0,.45);transition:transform .45s var(--spring),border-radius .45s var(--spring)}
+.btn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .7s}
+.btn:hover::after{left:120%}
+.btn:active{transform:scale(.94);border-radius:30px}
+.msg{margin-top:14px;padding:10px 14px;border-radius:14px;font-size:13px;color:var(--em);box-shadow:inset 0 0 0 1.5px var(--em);display:none}
+.msg.show{display:block}
+.hide{display:none!important}
+
+/* ADMIN (light work page, easy on the eyes). Button colours are fixed rules: Activate emerald, other actions black, Suspend red, Edit Client blue */
+.admin{position:relative;min-height:600px;overflow:hidden;color:#1a1d21;font-size:14px;background:radial-gradient(circle at 15% 10%,rgba(0,212,255,.12),transparent 40%),radial-gradient(circle at 90% 20%,rgba(191,0,255,.08),transparent 40%),radial-gradient(circle at 60% 100%,rgba(6,214,160,.12),transparent 45%),#f3f5f8}
+.ah .ab{white-space:nowrap}
+.ah{position:relative;display:flex;align-items:center;gap:8px;padding:14px 18px;background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(20,30,40,.06)}
+.ah-t{flex:1;font-weight:700;font-size:16px}
+.abody{position:relative;padding:18px}
+.tools{display:flex;gap:10px;margin-bottom:16px}
+.search{flex:1;padding:10px 14px;border:1px solid #d9dde2;border-radius:10px;background:#fff;color:inherit;font:inherit;outline:none}
+.search:focus{border-color:#06D6A0;box-shadow:0 0 0 3px rgba(6,214,160,.2)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cc{position:relative;border-radius:20px;padding:16px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1.5px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.6),0 8px 24px rgba(30,40,60,.08)}
+.cc-name{font-weight:700;font-size:16px}
+.cc-owner{color:#5b6470;font-size:13px}
+.cc-lab{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a8390;margin:12px 0 4px}
+.cc-det{font-size:13px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px}
+.badge.active{background:#D4F7EE;color:#007A5E;border:1px solid #06D6A0}
+.badge.suspended{background:#FFF3CD;color:#856404;border:1px solid #FFC107}
+.badge.pending{background:#FFF0E0;color:#7A4400;border:1px solid #FFA040}
+.badge.plan{background:#EEF9F6;color:#06704f;border:1px solid rgba(6,214,160,.4)}
+.ab{border:0;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:#111;transition:transform .4s var(--spring)}
+.ab:active{transform:scale(.93)}
+.ab.activate{background:#06D6A0;color:#06231a}
+.ab.suspend,.ab.dash{background:#CC0000}
+.ab.edit,.ab.backb{background:#1D4ED8}
+.ab.ghost{background:#fff;color:#333;border:1px solid #ccc}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts .edit{grid-column:1/-1}
+.swrow{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px}
+.sw{position:relative;display:inline-block;width:46px;height:26px;cursor:pointer}
+.sw input{display:none}
+.sw i{position:absolute;inset:0;border-radius:26px;background:#cfd5dc;transition:background .3s}
+.sw b{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .45s var(--spring)}
+.sw input:checked~i{background:#06D6A0}
+.sw input:checked~b{left:23px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== PACK THEME ===== */
+/* Background: white snowstorm (Carl, 18 Dec) — flakes of three sizes blow sideways at three speeds over white, with gusts of white haze. */
+/* Pack 1 — Frozen Pillow. Source: docs/custom-frozen-pillow.html (.m-custom.ic) + docs/custom-frozen-pillow-login.html (Carl, 17 Dec). */
+body{--tilt:.5;--bear:1} /* --bear: tiny polar bear walking round the screen edge (Carl, 18 Dec) */
+
+/* APP: white snowstorm. Flakes are white with a faint blue-grey edge so they show on white.
+   Three flake layers (small/far = slow, big/near = fast) blow down and sideways; ::before = big blurry flakes up close;
+   ::after = white gusts sweeping across. Background-position only moves, so it is smooth. */
+.app{background:linear-gradient(170deg,#ffffff,#eef3f7 55%,#e3eaf0)}
+.fx,.fx::before,.fx::after{position:absolute;inset:0;pointer-events:none}
+.fx{filter:none;opacity:1;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='120'><defs><radialGradient id='g0'><stop offset='0.478' stop-color='#fff'/><stop offset='0.739' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g1'><stop offset='0.480' stop-color='#fff'/><stop offset='0.720' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g2'><stop offset='0.478' stop-color='#fff'/><stop offset='0.739' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g3'><stop offset='0.474' stop-color='#fff'/><stop offset='0.737' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g4'><stop offset='0.474' stop-color='#fff'/><stop offset='0.737' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g5'><stop offset='0.478' stop-color='#fff'/><stop offset='0.739' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient></defs><circle cx='41' cy='19' r='2.3' fill='url(%23g0)'/><circle cx='6' cy='9' r='2.5' fill='url(%23g1)'/><circle cx='12' cy='46' r='2.3' fill='url(%23g2)'/><circle cx='64' cy='27' r='1.9' fill='url(%23g3)'/><circle cx='55' cy='53' r='1.9' fill='url(%23g4)'/><circle cx='11' cy='70' r='2.3' fill='url(%23g5)'/></svg>"),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='160'><defs><radialGradient id='g0'><stop offset='0.478' stop-color='#fff'/><stop offset='0.717' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g1'><stop offset='0.475' stop-color='#fff'/><stop offset='0.700' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g2'><stop offset='0.476' stop-color='#fff'/><stop offset='0.714' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g3'><stop offset='0.471' stop-color='#fff'/><stop offset='0.706' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g4'><stop offset='0.475' stop-color='#fff'/><stop offset='0.700' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient></defs><circle cx='144' cy='31' r='4.6' fill='url(%23g0)'/><circle cx='161' cy='160' r='4.0' fill='url(%23g1)'/><circle cx='15' cy='147' r='4.2' fill='url(%23g2)'/><circle cx='12' cy='56' r='3.4' fill='url(%23g3)'/><circle cx='34' cy='74' r='4.0' fill='url(%23g4)'/></svg>"),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='250' height='230'><defs><radialGradient id='g0'><stop offset='0.477' stop-color='#fff'/><stop offset='0.723' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g1'><stop offset='0.477' stop-color='#fff'/><stop offset='0.723' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g2'><stop offset='0.477' stop-color='#fff'/><stop offset='0.723' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g3'><stop offset='0.474' stop-color='#fff'/><stop offset='0.719' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient></defs><circle cx='138' cy='30' r='6.5' fill='url(%23g0)'/><circle cx='143' cy='208' r='6.5' fill='url(%23g1)'/><circle cx='26' cy='148' r='6.5' fill='url(%23g2)'/><circle cx='48' cy='95' r='5.7' fill='url(%23g3)'/></svg>");
+  background-size:110px 120px,170px 160px,250px 230px;animation:snow 4s linear infinite} /* 3 ready-made snow pictures (one per flake size) instead of 15 drawings: same look, far less work per frame, so 20 tiles scroll smoothly (Carl, 18 Dec) */
+@keyframes snow{to{background-position:-110px 240px,-170px 480px,-250px 920px}}
+.fx::before{content:"";filter:blur(2.5px);background:radial-gradient(circle at 32px 288px,#fff 0 4.1px,rgba(110,135,160,0.3) 6.1px,transparent 8.6px),radial-gradient(circle at 105px 254px,#fff 0 5.4px,rgba(110,135,160,0.3) 8.1px,transparent 11.3px),radial-gradient(circle at 218px 397px,#fff 0 4.6px,rgba(110,135,160,0.3) 6.9px,transparent 9.7px),radial-gradient(circle at 299px 232px,#fff 0 4.7px,rgba(110,135,160,0.3) 7.1px,transparent 9.9px);
+  background-size:330px 410px;animation:snowNear 2.2s linear infinite}
+@keyframes snowNear{to{background-position:-330px 820px}}
+.fx::after{content:"";background:radial-gradient(ellipse 60% 18% at 30% 40%,rgba(255,255,255,.8),transparent 70%),radial-gradient(ellipse 50% 14% at 70% 75%,rgba(255,255,255,.7),transparent 70%);
+  background-size:200% 100%;animation:gust 7s ease-in-out infinite}
+@keyframes gust{0%{background-position:100% 0;opacity:.2}50%{opacity:.9}100%{background-position:-100% 0;opacity:.2}}
+.dh{color:#123a52;opacity:1}
+/* live emerald writing kept; a soft dark shadow so it can be read on white snow */
+.biz-name,.biz-tag,.sub,.heat-h .sec-title,.heat-arrow{text-shadow:0 1px 2px rgba(0,40,60,.55)}
+
+/* TILES (and slide-out cards, which are tiles): grey #42505a frozen pillows, colour rim top-left, colour glow inside; puffy swell + squish */
+/* ARCTIC ROCK (Carl, 18 Dec): cool blue-slate granite, a little lighter and less grey than before. Layers, top first:
+   frost settled on the top edge; fine pale granite speckle; dark lichen blotches (no diagonal bands, Carl 18 Dec). Based on
+   photos of glacier-polished Arctic granite and gneiss: pale grey-blue, speckled, banded, dark lichen, frost-outlined. */
+.tile{background:
+  linear-gradient(180deg,rgba(255,255,255,.22),rgba(235,245,255,.06) 18%,transparent 34%),
+  url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -1.02'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+  url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.035' numOctaves='4' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .05 0 0 0 0 .08 0 0 0 0 .1 0 0 0 3 -1.45'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"),
+  linear-gradient(160deg,#5a6e7c,#4b5d6b 60%,#43535f);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.tile{border-radius:26px;
+  box-shadow:inset 2px 2px 0 var(--n),inset 6px 6px 10px rgba(var(--nr),.45),inset -6px -6px 12px rgba(0,20,40,.35),8px 10px 18px rgba(0,20,40,.45)}
+.tile:hover{--s:1.05}
+.tile:active{--s:.93;border-radius:32px}
+.tile::after{display:none}
+.tc{text-shadow:0 1px 3px rgba(0,20,40,.8)}
+.ts{color:#e6f4ff}
+/* tile words (Carl, 18 Dec): brighter, bolder, thin white outline round every letter so any wording set in admin can be read */
+.tl{font-weight:700;filter:brightness(1.25) saturate(1.3);text-shadow:.45px 0 #fff,-.45px 0 #fff,0 .45px #fff,0 -.45px #fff,0 0 10px rgba(var(--nr),.7)}
+
+/* SLIDE-OUT: the same white snowstorm (the .fx inside it), colour edge; dark writing */
+.pnl{background:linear-gradient(170deg,#ffffff,#eef3f7 55%,#e3eaf0);color:#123a52;-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 2px 0 0 var(--n),-10px 0 40px rgba(0,20,40,.35)}
+.ph{border-bottom-color:rgba(18,58,82,.15)}
+.px{box-shadow:0 0 0 1px rgba(18,58,82,.25),0 2px 8px rgba(0,20,40,.3)}
+.px{width:40px;height:40px;background:#fff;color:#0b1a24}
+.px:hover{background:#e6f4ff}
+
+/* LIVE PARTS: frosted icy topbar, grey pillow strips with emerald rims */
+.topbar{background:rgba(13,34,51,.85);-webkit-backdrop-filter:blur(16px) saturate(60%);backdrop-filter:blur(16px) saturate(60%)}
+.heat-h{border-bottom-color:rgba(18,58,82,.15)}
+.hm{color:#3d5566}
+.hm-peak{color:#3d5566}
+.renewal,.odo{background:#42505a;box-shadow:inset 3px 3px 6px rgba(6,214,160,.25),inset -3px -3px 6px rgba(0,20,40,.35),4px 6px 12px rgba(0,20,40,.4)}
+.renewal{border-radius:14px}
+.odo{border-radius:10px}
+.reset-btn{border-radius:14px;background:rgba(204,85,0,.08);transition:transform .4s var(--spring)}
+.reset-btn:active{transform:scale(.94)}
+.foot{border-top-color:rgba(18,58,82,.15)}
+.foot a,.foot span{color:#3d5566}
+
+/* LOGIN: #42505a pillow box, emerald rim, emerald writing, no dots */
+.box{border-radius:30px;padding:32px 28px 28px;background:#42505a;-webkit-backdrop-filter:blur(22px) saturate(40%);backdrop-filter:blur(22px) saturate(40%);
+  box-shadow:inset 2px 2px 0 var(--em),inset 8px 8px 14px rgba(6,214,160,.4),inset -8px -8px 16px rgba(0,20,40,.35),12px 16px 30px rgba(0,20,40,.5);
+  text-shadow:0 1px 3px rgba(0,20,40,.8)}
+.box::after{display:none}
+.field input{background:rgba(8,28,42,.45);box-shadow:inset 4px 4px 8px rgba(0,20,40,.45),inset -3px -3px 6px rgba(255,255,255,.25)}
+.field input:focus{box-shadow:inset 4px 4px 8px rgba(0,20,40,.45),inset -3px -3px 6px rgba(255,255,255,.25),0 0 0 2px var(--em)}
+.btn{text-shadow:none;box-shadow:inset 4px 4px 8px rgba(255,255,255,.45),inset -4px -4px 10px rgba(0,60,40,.3),6px 10px 18px rgba(0,20,40,.45)}
+.btn:hover{transform:scale(1.03)}
+.btn:active{transform:scale(.94);border-radius:30px}
+.msg{background:rgba(6,214,160,.18)}
+
+/* ADMIN: pale frost-white page, soft white pillow cards, thin emerald inner rim, icy-blue shadows */
+.admin{background:radial-gradient(circle at 15% 10%,rgba(160,220,255,.25),transparent 40%),radial-gradient(circle at 85% 90%,rgba(120,200,255,.18),transparent 45%),#eef4f8}
+.ah{background:rgba(255,255,255,.8);border-bottom-color:rgba(18,58,82,.08)}
+.cc{border-radius:24px;background:#fbfdfe;
+  box-shadow:inset 1.5px 1.5px 0 rgba(6,214,160,.7),inset 6px 6px 10px rgba(255,255,255,.9),inset -6px -6px 12px rgba(18,58,82,.05),6px 10px 22px rgba(18,58,82,.12)}
+.search{border-color:#d3e0ea;border-radius:14px}
+.ab{border-radius:12px}
+
+#dash.bg-aurora .fx{display:block;inset:0;animation:none;filter:none;opacity:1;background:none}#dash.bg-aurora .fx::before,#dash.bg-aurora .fx::after{content:none;animation:none;background:none;filter:none}
+#dash.bg-aurora,#dash.bg-aurora .bgl,#dash.bg-aurora .pnl{background:#040b18}
+#dash.bg-aurora .fx{inset:0;filter:none;background:radial-gradient(at 20% 30%,#174aa8 0,transparent 55%),radial-gradient(at 80% 70%,#20308a 0,transparent 55%),radial-gradient(at 60% 10%,#2e6cc8 0,transparent 50%),#040b18;background-size:180% 180%;animation:mesh_aurora 14s ease-in-out infinite alternate}
+@keyframes mesh_aurora{to{background-position:100% 100%}}
+#dash.bg-winter .fx{display:block;inset:0;animation:none;filter:none;opacity:1;background:none}#dash.bg-winter .fx::before,#dash.bg-winter .fx::after{content:none;animation:none;background:none;filter:none}
+#dash.bg-winter,#dash.bg-winter .bgl,#dash.bg-winter .pnl{background:linear-gradient(170deg,#ffffff,#eef3f7 55%,#e3eaf0)}
+#dash.bg-winter .fx,#dash.bg-winter .fx::before,#dash.bg-winter .fx::after{position:absolute;inset:0;pointer-events:none}
+#dash.bg-winter .fx{filter:none;opacity:1;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='120'><defs><radialGradient id='g0'><stop offset='0.478' stop-color='#fff'/><stop offset='0.739' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g1'><stop offset='0.480' stop-color='#fff'/><stop offset='0.720' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g2'><stop offset='0.478' stop-color='#fff'/><stop offset='0.739' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g3'><stop offset='0.474' stop-color='#fff'/><stop offset='0.737' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g4'><stop offset='0.474' stop-color='#fff'/><stop offset='0.737' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g5'><stop offset='0.478' stop-color='#fff'/><stop offset='0.739' stop-color='rgb(110,135,160)' stop-opacity='0.55'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient></defs><circle cx='41' cy='19' r='2.3' fill='url(%23g0)'/><circle cx='6' cy='9' r='2.5' fill='url(%23g1)'/><circle cx='12' cy='46' r='2.3' fill='url(%23g2)'/><circle cx='64' cy='27' r='1.9' fill='url(%23g3)'/><circle cx='55' cy='53' r='1.9' fill='url(%23g4)'/><circle cx='11' cy='70' r='2.3' fill='url(%23g5)'/></svg>"),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='160'><defs><radialGradient id='g0'><stop offset='0.478' stop-color='#fff'/><stop offset='0.717' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g1'><stop offset='0.475' stop-color='#fff'/><stop offset='0.700' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g2'><stop offset='0.476' stop-color='#fff'/><stop offset='0.714' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g3'><stop offset='0.471' stop-color='#fff'/><stop offset='0.706' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g4'><stop offset='0.475' stop-color='#fff'/><stop offset='0.700' stop-color='rgb(110,135,160)' stop-opacity='0.5'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient></defs><circle cx='144' cy='31' r='4.6' fill='url(%23g0)'/><circle cx='161' cy='160' r='4.0' fill='url(%23g1)'/><circle cx='15' cy='147' r='4.2' fill='url(%23g2)'/><circle cx='12' cy='56' r='3.4' fill='url(%23g3)'/><circle cx='34' cy='74' r='4.0' fill='url(%23g4)'/></svg>"),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='250' height='230'><defs><radialGradient id='g0'><stop offset='0.477' stop-color='#fff'/><stop offset='0.723' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g1'><stop offset='0.477' stop-color='#fff'/><stop offset='0.723' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g2'><stop offset='0.477' stop-color='#fff'/><stop offset='0.723' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient><radialGradient id='g3'><stop offset='0.474' stop-color='#fff'/><stop offset='0.719' stop-color='rgb(110,135,160)' stop-opacity='0.45'/><stop offset='1' stop-color='rgb(110,135,160)' stop-opacity='0'/></radialGradient></defs><circle cx='138' cy='30' r='6.5' fill='url(%23g0)'/><circle cx='143' cy='208' r='6.5' fill='url(%23g1)'/><circle cx='26' cy='148' r='6.5' fill='url(%23g2)'/><circle cx='48' cy='95' r='5.7' fill='url(%23g3)'/></svg>");
+  background-size:110px 120px,170px 160px,250px 230px;animation:snow_winter 4s linear infinite}
+#dash.bg-winter .fx::before{content:"";filter:blur(2.5px);background:radial-gradient(circle at 32px 288px,#fff 0 4.1px,rgba(110,135,160,0.3) 6.1px,transparent 8.6px),radial-gradient(circle at 105px 254px,#fff 0 5.4px,rgba(110,135,160,0.3) 8.1px,transparent 11.3px),radial-gradient(circle at 218px 397px,#fff 0 4.6px,rgba(110,135,160,0.3) 6.9px,transparent 9.7px),radial-gradient(circle at 299px 232px,#fff 0 4.7px,rgba(110,135,160,0.3) 7.1px,transparent 9.9px);
+  background-size:330px 410px;animation:snowNear_winter 2.2s linear infinite}
+#dash.bg-winter .fx::after{content:"";background:radial-gradient(ellipse 60% 18% at 30% 40%,rgba(255,255,255,.8),transparent 70%),radial-gradient(ellipse 50% 14% at 70% 75%,rgba(255,255,255,.7),transparent 70%);
+  background-size:200% 100%;animation:gust_winter 7s ease-in-out infinite}
+@keyframes snow_winter{to{background-position:-110px 240px,-170px 480px,-250px 920px}}
+@keyframes snowNear_winter{to{background-position:-330px 820px}}
+@keyframes gust_winter{0%{background-position:100% 0;opacity:.2}50%{opacity:.9}100%{background-position:-100% 0;opacity:.2}}
+#dash.bg-space .fx{display:block;inset:0;animation:none;filter:none;opacity:1;background:none}#dash.bg-space .fx::before,#dash.bg-space .fx::after{content:none;animation:none;background:none;filter:none}
+#dash.bg-space,#dash.bg-space .bgl,#dash.bg-space .pnl{background:#000}
+#dash.bg-space .fx{display:none}
+#dash.bg-nightsky .fx{display:block;inset:0;animation:none;filter:none;opacity:1;background:none}#dash.bg-nightsky .fx::before,#dash.bg-nightsky .fx::after{content:none;animation:none;background:none;filter:none}
+#dash.bg-nightsky,#dash.bg-nightsky .bgl,#dash.bg-nightsky .pnl{background:#05040a}
+#dash.bg-nightsky .fx{inset:0;filter:none;opacity:1;background:linear-gradient(180deg,#5c1038,#3d1460 30%,#121a4a 62%,#020206);background-size:100% 400%;animation:sky_nightsky 30s ease-in-out infinite alternate}
+@keyframes sky_nightsky{to{background-position:0 100%}}
+#dash.bg-doodles .fx{display:block;inset:0;animation:none;filter:none;opacity:1;background:none}#dash.bg-doodles .fx::before,#dash.bg-doodles .fx::after{content:none;animation:none;background:none;filter:none}
+#dash.bg-doodles,#dash.bg-doodles .bgl,#dash.bg-doodles .pnl{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2233%22 height=%2233%22 viewBox=%220 0 33 33%22%3E%3Cg stroke=%22%23fff%22 stroke-opacity=%22.1%22 stroke-width=%221%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 .5 Q8 0 16.5 .9 T33 .5%22/%3E%3Cpath d=%22M.5 0 Q0 8 .9 16.5 T.5 33%22/%3E%3C/g%3E%3C/svg%3E") 0 0/33px 33px,#07090b}
+#dash.bg-doodles .fx{inset:0;filter:none;animation:none;background:none}
+#dash.bg-miami .fx{display:block;inset:0;animation:none;filter:none;opacity:1;background:none}#dash.bg-miami .fx::before,#dash.bg-miami .fx::after{content:none;animation:none;background:none;filter:none}
+#dash.bg-miami,#dash.bg-miami .bgl,#dash.bg-miami .pnl{background:#22466e}
+#dash.bg-miami .fx{inset:0;filter:none;opacity:.9;animation:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 860%22 preserveAspectRatio=%22xMidYMax slice%22%3E %3Cdefs%3E%3ClinearGradient id=%22k%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23a8613f%22/%3E%3Cstop offset=%22.3%22 stop-color=%22%2394475f%22/%3E%3Cstop offset=%22.58%22 stop-color=%22%2353306a%22/%3E%3Cstop offset=%22.82%22 stop-color=%22%2322466e%22/%3E%3C/linearGradient%3E %3ClinearGradient id=%22s%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%231d4a73%22/%3E%3Cstop offset=%221%22 stop-color=%22%230f2c48%22/%3E%3C/linearGradient%3E %3Cmask id=%22m%22%3E%3Crect width=%22400%22 height=%22860%22 fill=%22%23fff%22/%3E%3Cg fill=%22%23000%22%3E%3Crect y=%22652%22 width=%22400%22 height=%223%22/%3E%3Crect y=%22664%22 width=%22400%22 height=%224%22/%3E%3Crect y=%22677%22 width=%22400%22 height=%225%22/%3E%3Crect y=%22691%22 width=%22400%22 height=%227%22/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E %3Crect width=%22400%22 height=%22860%22 fill=%22url(%23k)%22/%3E %3Cg mask=%22url(%23m)%22%3E%3Ccircle cx=%22150%22 cy=%22705%22 r=%22105%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.4%22 opacity=%22.6%22/%3E%3C/g%3E %3Crect y=%22705%22 width=%22400%22 height=%22155%22 fill=%22url(%23s)%22/%3E %3Cg stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.3%22 opacity=%22.55%22%3E%3Cpath d=%22M0 705 H400%22/%3E%3Cpath d=%22M30 730 q10 -4 20 0 t20 0 t20 0 M160 745 q10 -4 20 0 t20 0 M60 770 q10 -4 20 0 t20 0 t20 0 t20 0 M250 790 q10 -4 20 0 t20 0 t20 0 M120 815 q10 -4 20 0 t20 0%22/%3E%3C/g%3E %3Cg opacity=%22.8%22 transform=%22translate(275 712) scale(1.6) translate(-297 -712)%22%3E%3Cpath d=%22M222 712 Q295 676 372 712 Z%22 fill=%22%231a3552%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22 stroke-width=%221.2%22/%3E %3Cpath d=%22M282 702 Q276 645 292 592 M310 704 Q322 660 340 622%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.4%22/%3E %3Cpath d=%22M281 690 h5 M279 672 h5 M281 654 h5 M284 636 h5 M287 618 h5 M313 690 h5 M317 674 h5 M322 658 h5 M328 642 h5%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%22.8%22 opacity=%22.7%22/%3E %3Cg transform=%22translate(292 592) scale(1)%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.6%22%3E%3Cpath d=%22M0 0 q-22 -6 -40 12 M0 0 q-18 -20 -40 -16 M0 0 q2 -24 -12 -40 M0 0 q20 -18 40 -10 M0 0 q26 2 38 24 M0 0 q-6 -3 -26 2%22/%3E%3C/g%3E%3Cg transform=%22translate(340 622) scale(0.8)%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.6%22%3E%3Cpath d=%22M0 0 q-22 -6 -40 12 M0 0 q-18 -20 -40 -16 M0 0 q2 -24 -12 -40 M0 0 q20 -18 40 -10 M0 0 q26 2 38 24 M0 0 q-6 -3 -26 2%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center bottom/cover no-repeat}
+#dash.bg-miami .fx::before,#dash.bg-miami .fx::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:21.6px 13.5px,17.5px 10.9px;
+  animation:flyA_miami 46s linear infinite,flap_miami 3.2s infinite}
+#dash.bg-miami .fx::after{animation:flyB_miami 62s linear infinite,flap_miami 4.1s -1.3s infinite}
+@keyframes flap_miami{0%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}5%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}10%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}15%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}
+  20%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}25%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}30%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}35%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}40%,100%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}}
+@keyframes flyA_miami{0%{background-position:-30px 210px,460px 330px}25%{background-position:90px 170px,460px 330px}
+  45%{background-position:200px 220px,340px 290px}70%{background-position:300px 160px,220px 330px}100%{background-position:460px 120px,-40px 280px}}
+@keyframes flyB_miami{0%{background-position:150px -30px,-40px 430px}20%{background-position:110px 90px,-40px 430px}
+  40%{background-position:170px 200px,-40px 430px}60%{background-position:260px 250px,90px 390px}80%{background-position:330px 330px,220px 440px}100%{background-position:460px 380px,460px 360px}}
+/* Winter is white: dark writing on every pack so it can be read (same as pack 1) */
+#dash.bg-winter .dh,#dash.bg-winter .pnl{color:#123a52}
+#dash.bg-winter .foot a,#dash.bg-winter .foot span{color:#3d5566}
+#dash.bg-winter .foot{border-color:rgba(18,58,82,.15)}
+#dash.bg-winter .biz-name,#dash.bg-winter .biz-tag{text-shadow:0 1px 2px rgba(0,40,60,.55)}
+#dash.bg-winter .bgl button{color:#123a52}
+#dash.bg-winter .bgl{border-color:rgba(18,58,82,.2)}
+
+
+/* ICE BREAKS INTO CUBES (only when a pack sets body{--shatter:1}).
+   Research: split the element into a grid of pieces, give each its own random 3D direction and spin,
+   stagger the start outward from the tap point, ice look = see-through faces, bright edge, soft inner shadow. */
+.tile.silking{visibility:hidden;z-index:5}
+.strip{position:absolute;left:0;overflow:hidden;visibility:visible;pointer-events:none;transform-origin:50% 50%}
+.tile.shattering{visibility:hidden;z-index:5;perspective:600px}
+.cube,.chip{position:absolute;visibility:visible;pointer-events:none;animation:cube 1.05s var(--d,0s) both}
+/* each cube starts as an exact slice of the real tile (a copy of the tile inside, shifted), so nothing changes look at the tap */
+.cube{overflow:hidden}
+.cube .piece,.strip .piece{position:absolute;margin:0;pointer-events:none;animation:none!important;transform:none!important;transition:none!important}
+/* the ice: crack lines, bright edges and frost fade in fast first, then the cube splits off */
+.cube::after{content:"";position:absolute;inset:0;border-radius:3px;opacity:0;animation:frost .16s var(--d,0s) ease-out forwards;
+  background:linear-gradient(135deg,rgba(255,255,255,.38),rgba(200,235,255,.1) 45%,transparent 70%);
+  box-shadow:inset 0 0 0 1px rgba(235,250,255,.85),inset 2px 2px 0 rgba(255,255,255,.55),inset -2px -3px 6px rgba(0,40,70,.45)}
+@keyframes frost{to{opacity:1}}
+/* chips are invisible until the crack, then fly out */
+.chip{width:5px;height:5px;border-radius:1px;background:rgba(235,250,255,.95);opacity:0;animation:chip .6s .1s ease-out forwards}
+@keyframes chip{0%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rz));opacity:0}}
+@keyframes cube{0%{transform:none;animation-timing-function:linear}
+  12%{transform:none;animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+  24%{transform:translate(var(--nx),var(--ny));animation-timing-function:cubic-bezier(.5,0,.9,.5)}
+  100%{transform:translate3d(var(--dx),var(--dy),var(--dz)) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz));opacity:0}}
+/* rise stays first in the list, so taking 'reform' off doesn't replay the load-in rise (that was the second pop-up) */
+.tile.reform{animation:rise .8s var(--spring) both,reform .5s var(--spring)}
+@keyframes reform{from{opacity:0;transform:scale(.8)}}
+
+/* INVISIBLE PEN (packs that set body{--draw:1}): thin white lines drawn stroke by stroke along a triangle grid */
+.pen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pen path{fill:none;stroke:#fff;stroke-opacity:.42;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+
+/* DOODLES (packs that set body{--doodle:1}): white biro vehicles trundling along grid lines */
+.doodle{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+
+/* STARS (packs that set body{--stars:1}): tiny dots that each twinkle at random */
+.star{position:absolute;border-radius:50%;pointer-events:none;opacity:.2}
+
+/* POLAR BEAR (packs that set body{--bear:1}): a tiny cartoon bear walking round the screen edge; it slows, stops at random
+   to sit or stand up tall, breathes, turns its head to look around, then sets off again. Each pose fades and springs
+   into the next. Keyframe names start with "bear" so no other pack's animation can take them over. */
+.bear{position:absolute;left:0;top:0;z-index:8;width:38px;height:29px;pointer-events:none;transform-origin:19px 29px;will-change:transform}
+.bear svg{width:100%;height:100%;overflow:visible}
+/* 3D look, same line drawing: every shape is shaded like a ball (light top-left, cool blue shadow bottom-right), far legs
+   sit in shadow, and a soft shadow on the ground under the feet. Head turn = side head <-> front head (looking at you)
+   <-> side head looking back; each swaps with a squeeze like a real head turning, not a mirror flip of the whole bear. */
+.bear .hs,.bear .hf{transform-box:fill-box;transform-origin:50% 50%;transition:opacity .28s ease,transform .4s cubic-bezier(.45,0,.25,1)}
+.bear .hf{opacity:0;transform:scaleX(.45)}
+.bear[data-look="1"] .hf{opacity:1;transform:none}
+.bear[data-look="1"] .hs{opacity:0;transform:scaleX(.45)}
+.bear[data-look="2"] .hs{transform:scaleX(-1)}
+.bear .gs{fill:rgba(20,45,70,.22);stroke:none;filter:blur(.6px)}
+.bear g.p{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.9,.7);transition:opacity .3s ease,transform .5s cubic-bezier(.3,1.35,.5,1)}
+.bear.walk .pw,.bear.sit .ps2,.bear.stand .pt2{opacity:1;transform:none}
+.bear *{stroke:#111;stroke-width:1.1;stroke-linejoin:round;fill:url(#bearLit)}
+.bear .far{fill:url(#bearFar)}
+.bear .k{fill:#111;stroke:none}
+.bear .lg,.bear .hd,.bear .br,.bear .wb{transform-box:fill-box}
+.bear .lg{transform-origin:50% 10%}
+.bear .hd{transform-origin:10% 80%}
+.bear .br{transform-origin:50% 100%;animation:bearBreathe 1.7s ease-in-out infinite alternate}
+.bear .l1,.bear .l4{animation:bearLeg .56s ease-in-out infinite alternate}
+.bear .l2,.bear .l3{animation:bearLeg .56s ease-in-out infinite alternate-reverse}
+.bear .wb{animation:bearBob .28s ease-in-out infinite alternate}
+.bear .pw .hd{animation:bearNod .56s ease-in-out infinite alternate}
+@keyframes bearLeg{0%{transform:rotate(22deg)}50%{transform:rotate(0) translateY(-.8px)}100%{transform:rotate(-22deg)}}
+@keyframes bearBob{to{transform:translateY(-.5px)}}
+@keyframes bearNod{from{transform:rotate(-3deg)}to{transform:rotate(2deg)}}
+@keyframes bearBreathe{to{transform:scale(1.025,1.04)}}
+.doodle .bob{display:block;width:100%;height:100%;animation:bob .3s ease-in-out infinite alternate}
+.doodle.plane .bob,.doodle.rocket .bob{animation-duration:.55s}
+.doodle.rex .bob{animation:stomp .4s ease-in-out infinite}
+@keyframes stomp{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3.5px) rotate(4deg)}}
+.doodle .flame{animation:flame .1s linear infinite alternate;transform-box:fill-box;transform-origin:right center}
+@keyframes flame{to{transform:scaleX(.55)}}
+.doodle svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
+.doodle .puff{animation:puff .9s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.doodle .p2{animation-delay:.45s}
+@keyframes puff{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:0;transform:scale(1.6) translate(-3px,-3px)}}
+.doodle .prop{animation:prop .12s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes prop{50%{transform:scaleY(.15)}}
+
+/* BUBBLE POP (packs that set body{--press:bubble}): rim ring + droplets live in an overlay over the tile */
+.bub{position:absolute;pointer-events:none;z-index:5}
+.bub-clip{position:absolute;inset:0;overflow:hidden;border-radius:28px}
+.bub-ring{position:absolute;border-radius:50%;border:2.5px solid var(--pc,#fff);box-shadow:0 0 8px var(--pc,#fff),inset 0 0 6px var(--pc,#fff)} /* --pc = pop colour, a random tile colour each pop */
+.drop{position:absolute;left:0;top:0;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--pc,#fff);box-shadow:0 0 4px var(--pc,#fff)}
+
+/* ===== ALWAYS ON: every Client Management button is the round "Texts ON" lens from example 3 (Zerowing OPTIC) of
+   all-50-login-toggle-styles.html - a dark metal circle with a glowing dot in the middle - with its words beside it.
+   The dot colour comes from --c (all green since 18 Dec, see below). */
+.admin .ab{--c:#222;display:inline-flex;align-items:center;gap:8px;margin:0 6px 6px 0;padding:2px 10px 2px 2px!important;border:0!important;border-radius:999px!important;
+  background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;
+  color:#1a1d21!important;font:700 13px Arial,Helvetica,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;text-align:left}
+.admin .ab::before{content:"";flex:none;width:34px;height:34px;border-radius:50%;transition:transform .12s,box-shadow .12s;
+  background:radial-gradient(circle,var(--c) 0 5.5px,rgba(255,255,255,.4) 6px 7px,transparent 7.5px),
+    radial-gradient(circle,color-mix(in srgb,var(--c) 60%,transparent) 0,transparent 13px),
+    radial-gradient(circle at 35% 30%,#d3d7db,#9aa0a6 70%,#868c92);
+  box-shadow:0 3px 6px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 1px rgba(0,0,0,.18)}
+/* Carl, 18 Dec: EVERY client management button has a green centre light and an office-grey outer ring (no black).
+   A tap pushes the button in and lets it spring back up; the words beside it turn bright red for 2 seconds. */
+.admin .ab{--c:#06D6A0}
+.admin .ab.press::before{animation:abPress .32s ease-out}
+@keyframes abPress{0%{transform:none}35%{transform:scale(.86) translateY(1px);box-shadow:0 0 1px rgba(0,0,0,.35),inset 0 3px 6px rgba(0,0,0,.45)}100%{transform:none}}
+.admin .ab.hit{color:#FF0000!important}
+
+/* ===== ALWAYS ON: the slide-out shows the page's own background (same colour + the same moving layer, lined up by JS) */
+.pnl{overflow:hidden}
+.pnl>.fx{z-index:0}
+.pnl>.ph,.pnl>.pb{position:relative;z-index:1}
+
+/* ===== ALWAYS ON (after every theme): slide-out cards carry the TILE styling itself (class "rc tile"),
+   so they get the same surface, rim, glow and shape as the tiles in every pack. They never move. ===== */
+.rc.tile{display:block;min-height:0;padding:20px 18px;margin-bottom:12px;cursor:default;transform:none!important;animation:none!important;filter:none!important;transition:none!important}
+.rc.tile:hover,.rc.tile:active{transform:none!important;filter:none!important}
+.rc.tile .tl{min-height:0;margin:0;font-size:16px}
+.rc.tile .rr,.rc.tile .more,.rc.tile .ex{color:var(--card-ink,#fff)}
+.rc.tile.is-done{border-color:#CC0000!important;box-shadow:inset 0 0 0 2px #CC0000,0 0 8px rgba(204,0,0,.35)!important}
+</style>
+</head>
+<body>
+<header class="pk-h">
+  <h1>Pack 1 — Frozen Pillow</h1>
+  <p><b>Built from:</b> custom-frozen-pillow.html (Custom = 30-new card 28 shape + card 6 frozen glass)</p>
+  <p><b>Why it's here:</b> Carl built it himself, and it mixes puffy spring motion with frozen glass, which is the exact research target.</p>
+  <div class="nav"><a href="index.html">← All packs</a><a href="03-black-liquid-glass.html">Next ›</a></div>
+</header>
+<div class="frames">
+  <div>
+    <div class="phone"><div class="app"><div class="fx"></div>
+      <div class="scr lg">
+        <form class="box" id="login" onsubmit="event.preventDefault();show('loginMsg')">
+          <div class="logo">★ CallMagnet</div>
+          <h2>Welcome back.</h2>
+          <p class="sub">Sign in to view your recovery stats.</p>
+          <div class="field"><label for="em">Email</label><input type="email" id="em" placeholder="you@example.com" autocomplete="off"></div>
+          <div class="field"><label for="pw">Password</label><div class="pw"><input type="password" id="pw" placeholder="Your password" autocomplete="off"><button class="eye" type="button" aria-label="Show or hide password" onclick="pw.type=pw.type==='password'?'text':'password'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+          <span class="forgot" onclick="swap('forgot')">Forgot password?</span>
+          <button class="btn">Sign in</button>
+          <div class="msg" id="loginMsg">Mock-up only. Nothing is sent.</div>
+        </form>
+        <form class="box hide" id="forgot" onsubmit="event.preventDefault();show('resetMsg')">
+          <div class="logo">★ CallMagnet</div>
+          <span class="back" onclick="swap('login')">← Back to sign in</span>
+          <h2>Reset password.</h2>
+          <p class="sub">Enter your email and we'll send you a reset link.</p>
+          <div class="field"><label for="rem">Email</label><input type="email" id="rem" placeholder="you@example.com" autocomplete="off"></div>
+          <button class="btn">Send reset link</button>
+          <div class="msg" id="resetMsg">Reset link sent. Check your email. (Mock-up only.)</div>
+        </form>
+      </div></div>
+    </div>
+    <div class="cap">Login</div>
+  </div>
+  <div>
+    <div class="phone"><div class="app" id="dash"><div class="fx"></div>
+      <div class="topbar"><div class="topbar-logo"><span>★</span>CallMagnet</div><button class="logout-btn">Sign out</button></div>
+      <div class="scr">
+        <div class="main">
+          <div class="bgm"><button class="hb" aria-label="Choose background" aria-expanded="false"><i></i><i></i><i></i></button>
+            <div class="bgl" role="menu"><div class="fx"></div><button data-bg="aurora">Aurora</button><button data-bg="winter">Winter</button><button data-bg="space">Space</button><button data-bg="nightsky">Night Sky</button><button data-bg="doodles">Doodles</button><button data-bg="miami">Miami</button></div></div>
+          <div class="biz-name">The Golden Fork</div>
+          <div class="sec-title">Customer requests</div>
+          <div class="g6" id="g6"></div>
+          <div class="bottom">
+            <!-- renewal box: shown ONLY in the last 3 days before the subscription renews (Carl, 18 Dec); this mock-up shows that state -->
+            <div class="renewal"><div class="renewal-l">Renewal in</div><div class="renewal-v">3 days</div></div>
+          </div>
+        </div>
+        <div class="foot"><a href="#">Terms of Service</a><span>·</span><a href="#">Privacy Policy</a><span>·</span><a class="mail" href="#">hello@callmagnet.com.au</a></div>
+      </div>
+      <div class="ov" onclick="closeP()"></div>
+      <aside class="pnl" id="pnl" role="dialog" aria-modal="true" aria-label="Customer requests">
+        <div class="fx"></div>
+        <div class="ph"><div class="pt" id="pt"></div><div class="ps" id="ps"></div><button class="px" onclick="closeP()" aria-label="Close">✕</button></div>
+        <div class="pb" id="pb"></div>
+      </aside>
+    </div></div>
+    <div class="cap">Dashboard tiles + slide-out (tap a tile)</div>
+  </div>
+  <div>
+    <div class="laptop"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="admin">
+        <div class="ah"><span class="ah-t">Client Management (9)</span><button class="ab dash">← Dashboard</button><button class="ab backb">← Back</button></div>
+        <div class="abody">
+          <div class="tools"><input class="search" placeholder="Search clients…"><button class="ab ghost">Show cancelled</button></div>
+          <div class="cgrid">
+            <div class="cc"><div class="cc-name">The Golden Fork</div><div class="cc-owner">Sarah Mitchell</div>
+              <span class="cc-lab">Contact</span><div class="cc-det">bookings@goldenfork.example</div><div class="cc-det">0412 ••• 381</div>
+              <div class="badges"><span class="badge active">Active</span><span class="badge plan">Restaurant</span></div>
+              <div class="swrow">Socials page<label class="sw"><input type="checkbox" checked><i></i><b></b></label></div>
+              <div class="acts"><button class="ab suspend">Suspend</button><button class="ab">Reset password</button><button class="ab">Cancel subscription</button><button class="ab edit">Edit Client</button></div></div>
+            <div class="cc"><div class="cc-name">Lane &amp; Co Barbers</div><div class="cc-owner">Tom Reid</div>
+              <span class="cc-lab">Contact</span><div class="cc-det">hello@laneco.example</div><div class="cc-det">0433 ••• 902</div>
+              <div class="badges"><span class="badge pending">Pending setup</span><span class="badge plan">Hairdresser/Barber</span></div>
+              <div class="swrow">Socials page<label class="sw"><input type="checkbox"><i></i><b></b></label></div>
+              <div class="acts"><button class="ab activate">Activate</button><button class="ab">Reset password</button><button class="ab edit">Edit Client</button></div></div>
+            <div class="cc"><div class="cc-name">Harbour Bistro</div><div class="cc-owner">Priya Kaur</div>
+              <span class="cc-lab">Contact</span><div class="cc-det">priya@harbour.example</div><div class="cc-det">0401 ••• 117</div>
+              <div class="badges"><span class="badge suspended">Suspended</span><span class="badge plan">Restaurant</span></div>
+              <div class="swrow">Socials page<label class="sw"><input type="checkbox"><i></i><b></b></label></div>
+              <div class="acts"><button class="ab">Reactivate</button><button class="ab">Reset password</button><button class="ab edit">Edit Client</button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cap">Admin — light work page</div>
+  </div>
+</div>
+<script>
+// CallMagnet's real tile colours, same order as the live dashboard (MM_NEON in dashboard.js)
+const NEON=['#00D4FF','#FF6B00','#39FF14','#FF10F0','#FFE600','#BF00FF'];
+const NRGB=['0,212,255','255,107,0','57,255,20','255,16,240','255,230,0','191,0,255'];
+const TILES=[['📅','Book a table',7],['🔁','Change or cancel',3],['🎉','Functions',2],['⏰','Running late',4],['🧳','Lost property',1],['📞','Call me back',5]];
+const PEOPLE=[['Sarah M.','0412 ••• 381','Fri 7:30pm, 4 people'],['Tom R.','0433 ••• 902','Sat 6:00pm, 2 people'],['Priya K.','0401 ••• 117','Sun 12:30pm, 6 people'],['Jack L.','0455 ••• 664','Thu 8:00pm, 3 people'],['Mia C.','0422 ••• 509','Wed 7:00pm, 5 people'],['Ben T.','0488 ••• 233','Tue 6:30pm, 2 people'],['Zoe W.','0409 ••• 871','Mon 7:15pm, 4 people']];
+// tiles show this month or this week: a coming setting lets the user pick (Carl, 18 Dec); label sits centred at the tile bottom
+const PERIOD='month', MONTH=PERIOD==='week'?'This week':new Date().toLocaleString('en-AU',{month:'long'});
+const dash=document.getElementById('dash'), g6=document.getElementById('g6'), pnl=document.getElementById('pnl'), pb=document.getElementById('pb');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// slide-out background = page background: copy the page colour/image, and place the panel's copy of the moving layer
+// exactly over the page's one (offsets ignore the slide transform, so this is right whether the panel is open or not)
+(()=>{const a=getComputedStyle(dash), f=dash.querySelector(':scope>.fx'), pf=pnl.querySelector('.fx');
+  for(const k of ['backgroundColor','backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat'])pnl.style[k]=a[k];
+  const place=()=>Object.assign(pf.style,{inset:'auto',left:f.offsetLeft-pnl.offsetLeft+'px',top:f.offsetTop-pnl.offsetTop+'px',width:f.offsetWidth+'px',height:f.offsetHeight+'px'});
+  new ResizeObserver(place).observe(dash)})();
+const buzz=()=>{try{navigator.userActivation&&navigator.userActivation.isActive&&navigator.vibrate&&navigator.vibrate(8)}catch(e){}}; // tiny tap feel on Android; iPhones ignore it
+
+// no Socials tiles: Socials is reported by email only, no alerts (Carl, 18 Dec)
+const tilesHTML=(list,src)=>list.map(([e,l,c],i)=>`<div class="tile" data-i="${i}" data-s="${src}" style="--n:${NEON[i]};--nr:${NRGB[i]}"><div class="tl">${e} ${l}</div><div class="tc" data-c="${c}">0</div><div class="ts">${MONTH}</div></div>`).join('');
+g6.innerHTML=tilesHTML(TILES,'p');
+
+// numbers count up when the page opens
+document.querySelectorAll('.tc').forEach((el,k)=>{const end=+el.dataset.c; if(still){el.textContent=end;return}
+  const t0=performance.now()+k*60; const step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/900)); el.textContent=Math.round(end*(1-Math.pow(1-p,3))); if(p<1)requestAnimationFrame(step)}; requestAnimationFrame(step)});
+
+// glint follows your finger; tiles also tilt toward it (a theme can switch tilt off with body{--tilt:0})
+function glint(el,tilt){
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    el.style.setProperty('--mx',x*100+'%'); el.style.setProperty('--my',y*100+'%');
+    const k=parseFloat(getComputedStyle(document.body).getPropertyValue('--tilt')||'1');
+    if(tilt&&!still&&k){el.style.setProperty('--rx',(0.5-y)*14*k+'deg'); el.style.setProperty('--ry',(x-0.5)*14*k+'deg')}});
+  el.addEventListener('pointerleave',()=>['--mx','--my','--rx','--ry'].forEach(p=>el.style.removeProperty(p)));
+}
+document.querySelectorAll('.tile').forEach(t=>glint(t,true));
+document.querySelectorAll('.box').forEach(b=>glint(b,false));
+
+document.querySelectorAll('.g6').forEach(g=>g.addEventListener('click',e=>{const t=e.target.closest('.tile'); if(!t||t.classList.contains('shattering')||t.classList.contains('silking')||t.classList.contains('bubbling')||t.matches('.spin,.suck,.pop'))return; buzz();
+  const list=TILES;
+  if(getComputedStyle(document.body).getPropertyValue('--shatter').trim()==='1'&&!still){shatter(t,e); setTimeout(()=>openP(+t.dataset.i,list),450); return}
+  // other press effects: a pack sets body{--press:<class>} and styles .tile.<class> with an animation;
+  // the slide-out waits 0.7s (Carl, 18 Dec) while the animation plays, the class comes off when the animation ends
+  const fx=getComputedStyle(document.body).getPropertyValue('--press').trim();
+  if(fx==='bubble'&&!still){bubble(t,e); setTimeout(()=>openP(+t.dataset.i,list),700); return} // panel waits 0.7s so the pop is seen (Carl, 18 Dec)
+  if(fx==='silk'&&!still){silk(t); setTimeout(()=>openP(+t.dataset.i,list),700); return}
+  if(fx&&!still){
+    // random turn for spin packs: up-down, side-to-side or either diagonal, either direction, never the same twice in a row
+    let ax; do ax=AXES[Math.random()*AXES.length|0]; while(ax===lastAx); lastAx=ax; t.style.setProperty('--ax',ax);
+    t.classList.add(fx); t.addEventListener('animationend',function f(a){if(a.animationName===fx){t.classList.remove(fx); t.removeEventListener('animationend',f)}}); setTimeout(()=>openP(+t.dataset.i,list),700)} else openP(+t.dataset.i,list)}));
+// ICE BREAKS INTO CUBES: the tile cracks along a grid, the cubes split apart, then tumble and fall
+// with gravity, starting nearest the finger; a few ice chips fly out; then the tile re-forms.
+// INVISIBLE PEN: a hidden pen walks a triangle grid drawing one edge at a time (it likes to keep going straight),
+// now and then circles the point it is on; every line fades away after ~10s, so the pattern never finishes or stops.
+function pen(fx){ if(fx.closest('.bgm')&&getComputedStyle(fx.closest('.bgm')).display==='none')return;
+  const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'); svg.setAttribute('class','pen'); fx.appendChild(svg); const tok=fx._tok;
+  const S=46, H=S*Math.sqrt(3)/2, D=[[1,0],[.5,1],[-.5,1],[-1,0],[-.5,-1],[.5,-1]];
+  let x=Math.round(Math.random()*6)*S, y=Math.round(2+Math.random()*8)*H, last=-1;
+  const line=(d,len,ms)=>{const p=document.createElementNS(NS,'path'); p.setAttribute('d',d); p.style.strokeDasharray=len; svg.appendChild(p);
+    p.animate([{opacity:1},{opacity:0}],{duration:2500,delay:9500,fill:'forwards'}).onfinish=()=>p.remove();
+    return p.animate([{strokeDashoffset:len},{strokeDashoffset:0}],{duration:ms,easing:'ease-in-out',fill:'forwards'})};
+  (function step(){ if(fx._tok!==tok)return; // background switched: stop
+    const W=fx.offsetWidth, Ht=fx.offsetHeight; let k,nx,ny,n=0;
+    do{k=last>=0&&Math.random()<.45?last:Math.random()*6|0; nx=x+D[k][0]*S; ny=y+D[k][1]*H; n++}
+    while(n<30&&((last>=0&&k===(last+3)%6)||nx<0||ny<0||nx>W||ny>Ht));
+    if(Math.random()<.1){const r=S*(Math.random()<.6?.5:1); line(`M${x+r} ${y}A${r} ${r} 0 1 1 ${x-r} ${y}A${r} ${r} 0 1 1 ${x+r} ${y}`,2*Math.PI*r,1100)}
+    line(`M${x} ${y}L${nx} ${ny}`,S,480).onfinish=()=>{x=nx; y=ny; last=k; step()};
+  })();
+}
+if(getComputedStyle(document.body).getPropertyValue('--draw').trim()==='1'&&!still)document.querySelectorAll('.fx').forEach(f=>{pen(f); pen(f)});
+// SILK SHEET DOWN A HOLE (packs that set body{--press:silk}): the tile is cut into thin strips (each a slice of the
+// real tile); the strips nearest a hidden hole just below the middle go first, each sliding into the hole while it
+// narrows to nothing, the far strips follow, and a sideways ripple runs through them, so the sheet pours in smoothly.
+function silk(t){
+  const W=t.offsetWidth, H=t.offsetHeight, N=30, h=H/N, hy=H*.56;
+  const src=t.cloneNode(true); src.className='tile piece'; src.style.cssText=t.style.cssText; src.style.width=W+'px'; src.style.height=H+'px';
+  t.classList.add('silking'); let last;
+  for(let i=0;i<N;i++){
+    const el=document.createElement('i'); el.className='strip'; Object.assign(el.style,{top:i*h+'px',width:W+'px',height:h+2+'px'});
+    const k=src.cloneNode(true); k.style.left='0px'; k.style.top=-i*h+'px'; el.appendChild(k); t.appendChild(el);
+    const cy=i*h+h/2, dy=hy-cy, far=Math.abs(dy)/H, w=Math.sin(i*.42)*7;
+    last=el.animate([{transform:'none'},
+      {offset:.3,transform:`translate(${w}px,${dy*.12}px) scaleX(.9)`},
+      {offset:.7,transform:`translate(${-w*.6}px,${dy*.6}px) scale(.42,1)`},
+      {transform:`translate(0,${dy}px) scale(0,.3)`}],
+      {duration:560,delay:far*520,easing:'cubic-bezier(.5,0,.85,.4)',fill:'both'});
+  }
+  last.onfinish=()=>{t.querySelectorAll('.strip').forEach(x=>x.remove()); t.classList.remove('silking');
+    t.classList.add('reform'); setTimeout(()=>t.classList.remove('reform'),500)};
+}
+// DOODLES: about every 1.2s a tug boat, then a 1950s car, then an old biplane sets off along a random grid line
+// (boat and plane across, car up or down), each no bigger than one grid square, bobbing like an old cartoon.
+// DOODLES: every 0.7-1.7s something sets off along a random grid line (never one used in the last few goes), in a random
+// direction - tug boat, 1950s car, old biplane (each about 27% of the time), rocket or T-rex (about 10% each).
+// Each fits inside one grid square and bobs like an old cartoon. The T-rex only walks across, everything else can go any way.
+const DOODLES=[['tug',`<svg viewBox="0 0 30 22" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15 H28 L25 20 H6 Z"/><rect x="8" y="9" width="10" height="6" rx="1"/><rect x="10" y="10.5" width="3" height="2.5"/><path d="M20 15 V7.5 H23.5 V15 M20 9.5 H23.5"/><circle cx="4.5" cy="17.2" r="1.2"/><path d="M1 21.3 q2 -1.4 4 0 t4 0 t4 0 t4 0 t4 0 t4 0 t4 0" stroke-width="1"/><circle class="puff" cx="22" cy="4.5" r="1.7"/><circle class="puff p2" cx="25" cy="2" r="1.1"/></svg>`,30,22,'hv',.267,38],['car',`<svg viewBox="0 0 30 18" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5 Q2 9 6 9 H9 Q11 5 15 5 H19 Q22 5 23.5 9 L27 9.3 L28.5 7 Q29.3 10 29.2 12.5 Z"/><path d="M11.5 9 Q12.5 6.6 15 6.6 H16 V9 Z M17.5 6.6 H19 Q21 6.6 21.8 9 H17.5 Z"/><path d="M4 11 H27" stroke-width=".9"/><circle cx="8" cy="13.5" r="2.4"/><circle cx="23" cy="13.5" r="2.4"/><circle cx="8" cy="13.5" r=".5"/><circle cx="23" cy="13.5" r=".5"/><circle class="puff" cx="-1" cy="12" r="1.3"/></svg>`,30,18,'hv',.267,60],['plane',`<svg viewBox="0 0 30 22" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 Q8 9 22 10 Q26 10.5 26 12 Q26 13.5 22 14 Q8 15 3 12 Z"/><path d="M3.5 12 L1.5 7 L6 10.3"/><path d="M9 6.5 H21 M12 6.5 V10 M18 6.5 V10 M9 15 H21"/><circle cx="15" cy="8.6" r="1.4"/><path d="M15 14.5 V17.3"/><circle cx="15" cy="18.6" r="1.3"/><path class="prop" d="M27.5 7 V17"/></svg>`,30,22,'hv',.266,75],
+  ['rocket',`<svg viewBox="0 0 30 22" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11 Q11 5 20 7 Q26 8 28.5 11 Q26 14 20 15 Q11 17 5 11 Z"/><circle cx="18" cy="11" r="2.2"/><path d="M9 8.2 L5 3 L12.5 7.2 M9 13.8 L5 19 L12.5 14.8 M14 11 H11"/><path class="flame" d="M4.5 9.3 L-2.5 11 L4.5 12.7 M4.5 10.3 L0 11 L4.5 11.7" stroke-width="1.1"/></svg>`,30,22,'hv',.1,110],['rex',`<svg viewBox="0 0 30 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 10 Q5 13.5 9.5 12.3 Q12.5 8.3 16.5 8.2 L18 4.2 Q19 2 22 2 L27 2.5 Q29.2 3 29 5.2 L28.8 7 L24.6 7.4 L23.8 8.6 L21.2 8.6 Q20.4 12.5 18.2 14.4 L18.3 17.5 L20.4 21.8 H17.2 L15.2 17.3 H12.4 L12.6 21.8 H9.4 L10.1 16.4 Q6.5 16.8 4 15.6 Q2 14 1.5 10 Z"/><circle cx="24" cy="4.4" r=".5" fill="#fff"/><path d="M20 10.3 L22.2 12 L23.3 11.4 M25 7.4 l.5 1 l.5 -1 l.5 1" stroke-width="1"/></svg>`,30,24,'h',.1,32]];
+function doodles(fx){
+  const G=parseFloat(getComputedStyle(document.body).getPropertyValue('--grid'))||33, recent=[], tok=fx._tok;
+  const pick=()=>{let r=Math.random(); for(const d of DOODLES){r-=d[5]; if(r<=0)return d} return DOODLES[0]};
+  (function go(){ if(fx._tok!==tok)return; // background switched: stop
+    setTimeout(go,700+Math.random()*1000);
+    if(document.hidden||!fx.offsetWidth)return;
+    const [kind,svg,w0,h0,ways,,speed]=pick(), W=fx.offsetWidth, H=fx.offsetHeight, k=(G-3)/w0, w=w0*k, h=h0*k;
+    const vert=ways!=='h'&&Math.random()<.5, back=Math.random()<.5, lines=Math.max(1,Math.floor((vert?W:H)/G)-2);
+    let n,tries=0; do n=1+Math.floor(Math.random()*lines); while(recent.includes((vert?'v':'h')+n)&&tries++<10);
+    recent.push((vert?'v':'h')+n); if(recent.length>4)recent.shift();
+    const el=document.createElement('div'); el.className='doodle '+kind; el.innerHTML='<span class="bob">'+svg+'</span>';
+    Object.assign(el.style,{width:w+'px',height:h+'px'}); fx.appendChild(el);
+    let a,b,turn;
+    if(!vert){const y=G*(n+1)-h; a=[back?W+w:-w,y]; b=[back?-w*2:W+w,y]; turn=back?'scaleX(-1)':''}
+    else{const x=G*n-w/2; a=[x,back?H+w:-w]; b=[x,back?-w*2:H+w]; turn=back?'rotate(-90deg)':'rotate(90deg)'}
+    const dist=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    el.animate([{transform:`translate(${a[0]}px,${a[1]}px) ${turn}`},{transform:`translate(${b[0]}px,${b[1]}px) ${turn}`}],{duration:dist/speed*1000,easing:'linear'}).onfinish=()=>el.remove();
+  })();
+}
+if(getComputedStyle(document.body).getPropertyValue('--doodle').trim()==='1'&&!still)document.querySelectorAll('.fx').forEach(doodles);
+// STARS: every dot gets its own random spot, size, tint and twinkle; after each twinkle it picks a new random speed,
+// pause and brightness, so no two stars ever keep the same rhythm
+// POLAR BEAR: walks round the inside edge of each app screen on a rounded path (feet always on the edge, so it walks
+// up the sides and upside-down along the top, turning smoothly round each corner). It speeds up and slows down gently,
+// its legs slow with it; every 5-11s it stops to sit or stand tall, breathes, turns its head to look around (side, at you, back over its shoulder), then walks on.
+const bearFace=(x,y,r)=>`<g class="hf"><circle cx="${x-r*.78}" cy="${y-r*.78}" r="${r*.34}"/><circle cx="${x+r*.78}" cy="${y-r*.78}" r="${r*.34}"/>
+  <circle cx="${x}" cy="${y}" r="${r}"/><ellipse cx="${x}" cy="${y+r*.4}" rx="${r*.5}" ry="${r*.36}"/>
+  <circle class="k" cx="${x}" cy="${y+r*.22}" r="${r*.17}"/><circle class="k" cx="${x-r*.38}" cy="${y-r*.16}" r="${r*.13}"/><circle class="k" cx="${x+r*.38}" cy="${y-r*.16}" r="${r*.13}"/></g>`;
+const BEAR=`<svg viewBox="0 0 40 30"><defs>
+ <radialGradient id="bearLit" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f2f6f9"/><stop offset="1" stop-color="#bfcfdc"/></radialGradient>
+ <radialGradient id="bearFar" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#e3eaf0"/><stop offset="1" stop-color="#a9bccb"/></radialGradient></defs>
+ <g class="p pw"><ellipse class="gs" cx="21" cy="28.6" rx="14" ry="1.5"/><g class="wb"><rect class="lg l2 far" x="13.5" y="18.5" width="4.5" height="8" rx="2"/><rect class="lg l4 far" x="28.5" y="18.5" width="4.5" height="8" rx="2"/>
+  <circle cx="6.3" cy="15" r="1.4"/><ellipse cx="19" cy="17" rx="13" ry="7.5"/>
+  <rect class="lg l1" x="9" y="19" width="4.5" height="8" rx="2"/><rect class="lg l3" x="24" y="19" width="4.5" height="8" rx="2"/>
+  <g class="hd"><circle class="far" cx="31.5" cy="6.6" r="1.7"/><circle cx="30" cy="7" r="1.8"/><circle cx="32" cy="12" r="5.5"/><ellipse cx="37" cy="13.5" rx="2.8" ry="2.2"/>
+  <circle class="k" cx="39.3" cy="12.8" r=".9"/><circle class="k" cx="33.5" cy="10.8" r=".7"/></g></g></g>
+ <g class="p ps2"><ellipse class="gs" cx="18" cy="28.4" rx="11" ry="1.4"/><g class="br"><circle cx="9.5" cy="24" r="1.4"/><ellipse class="far" cx="20" cy="25.8" rx="5.5" ry="2.4"/><ellipse cx="18" cy="18" rx="9" ry="9"/><ellipse cx="16" cy="25.5" rx="6.5" ry="2.8"/>
+  <rect class="far" x="25" y="18.5" width="3.6" height="8.5" rx="1.8"/><rect x="22" y="18" width="4" height="9" rx="2"/>
+  <g class="hs"><circle class="far" cx="24.6" cy="3.2" r="1.7"/><circle cx="23" cy="3.5" r="1.8"/><circle cx="25" cy="8" r="5.5"/>
+  <ellipse cx="30" cy="9.5" rx="2.8" ry="2.2"/><circle class="k" cx="32.3" cy="8.8" r=".9"/><circle class="k" cx="26.5" cy="6.8" r=".7"/></g>${bearFace(25,8,5.5)}</g></g>
+ <g class="p pt2"><ellipse class="gs" cx="19.8" cy="28.8" rx="7" ry="1.3"/><g class="br"><rect class="far" x="19.5" y="22.6" width="4.5" height="6" rx="2"/><rect x="15" y="23" width="4.5" height="6" rx="2"/>
+  <ellipse class="far" cx="14.5" cy="13.5" rx="3.2" ry="1.5" transform="rotate(25 14.5 13.5)"/><ellipse cx="19.5" cy="16" rx="6" ry="9"/><ellipse cx="25" cy="13" rx="3.6" ry="1.6" transform="rotate(-25 25 13)"/>
+  <g class="hs"><circle class="far" cx="19.6" cy="-1.3" r="1.6"/><circle cx="18" cy="-1" r="1.8"/><circle cx="20" cy="3.5" r="4.8"/><ellipse cx="24.5" cy="5" rx="2.6" ry="2"/>
+  <circle class="k" cx="26.6" cy="4.4" r=".85"/><circle class="k" cx="21.6" cy="2.4" r=".65"/></g>${bearFace(20,3.5,4.8)}</g></g></svg>`;
+function bear(app){
+  const R=(a,b)=>a+Math.random()*(b-a), el=document.createElement('div'); el.className='bear walk'; el.innerHTML=BEAR; app.appendChild(el);
+  // point + heading at distance d along a rounded rectangle (corner radius C) just inside the screen edge
+  const C=40, pos=d=>{const w=app.clientWidth-4,h=app.clientHeight-4,sw=w-2*C,sh=h-2*C,q=Math.PI*C/2,P=2*(sw+sh)+4*q; d=(d%P+P)%P;
+    const arc=(cx,cy,a0,t)=>{const a=(a0-90*t)*Math.PI/180; return[2+cx+C*Math.cos(a),2+cy+C*Math.sin(a)]};
+    const seg=[[sw,t=>[2+C+t*sw,2+h,0]],[q,t=>[...arc(w-C,h-C,90,t),-90*t]],[sh,t=>[2+w,2+h-C-t*sh,-90]],[q,t=>[...arc(w-C,C,0,t),-90-90*t]],
+               [sw,t=>[2+w-C-t*sw,2,-180]],[q,t=>[...arc(C,C,-90,t),-180-90*t]],[sh,t=>[2,2+C+t*sh,-270]],[q,t=>[...arc(C,h-C,-180,t),-270-90*t]]];
+    for(const[L,f]of seg){if(d<=L)return f(d/L); d-=L} return seg[0][1](0)};
+  const VMAX=.024; let d=R(0,2000), v=VMAX, target=VMAX, mode='walk', until=performance.now()+R(5000,11000), look=0, last=performance.now();
+  const pose=p=>{el.classList.remove('walk','sit','stand'); el.classList.add(p)};
+  (function step(now){const dt=Math.min(now-last,100); last=now;
+    v+=(target-v)*Math.min(1,dt/280); d+=v*dt;
+    el.getAnimations({subtree:true}).forEach(a=>{if(/^bear(Leg|Bob|Nod)/.test(a.animationName))a.playbackRate=Math.max(.05,v/VMAX)});
+    if(mode==='walk'&&now>until){mode='brake'; target=0}
+    else if(mode==='brake'&&v<VMAX*.06){mode='rest'; v=0; pose(Math.random()<.5?'sit':'stand'); until=now+R(2800,5000); look=now+R(700,1200)}
+    else if(mode==='rest'){if(now>look){let n; do n=String(Math.random()*3|0); while(n===el.dataset.look); el.dataset.look=n; look=now+R(900,1800)} if(now>until){el.dataset.look='0'; mode='rise'; until=now+550}}
+    else if(mode==='rise'&&now>until){pose('walk'); mode='walk'; target=VMAX; until=now+R(5000,11000)}
+    const[x,y,r]=pos(d); el.style.transform=`translate(${x-19}px,${y-29}px) rotate(${r}deg)`; if(el.isConnected)requestAnimationFrame(step)})(last)} // stops once removed (background switched)
+if(getComputedStyle(document.body).getPropertyValue('--bear').trim()==='1'&&!still)document.querySelectorAll('.app').forEach(bear);
+const hiddenMenu=f=>{const m=f.closest('.bgm'); return m&&getComputedStyle(m).display==='none'}; // packs without the background menu
+function stars(f){ if(hiddenMenu(f))return;
+  const R=(a,b)=>a+Math.random()*(b-a), TINT=['#fff','#fff','#dfe8ff','#ffe6f4','#f6e6ff'];
+  for(let i=0;i<90;i++){const s=document.createElement('i'), z=R(1,1.8); s.className='star';
+    Object.assign(s.style,{left:R(0,100)+'%',top:R(0,100)+'%',width:z+'px',height:z+'px',background:TINT[i%TINT.length]}); f.appendChild(s);
+    if(still)continue;
+    (function tw(){const lo=R(.05,.3); s.animate([{opacity:lo},{opacity:R(.6,1),offset:R(.3,.7)},{opacity:lo}],{duration:R(900,4500),delay:R(0,3000),easing:'ease-in-out'}).onfinish=()=>{if(s.isConnected)tw()}})()}} // stops once removed (background switched)
+if(getComputedStyle(document.body).getPropertyValue('--stars').trim()==='1')document.querySelectorAll('.fx').forEach(stars);
+// BACKGROUND MENU: switching swaps the class on the dashboard (styles come from the build), stops the old moving parts
+// (pen lines, stars, doodles, bear) and starts the new ones on the dashboard, its slide-out and the menu itself.
+const bgm=document.querySelector('#dash .bgm');
+if(bgm&&getComputedStyle(bgm).display!=='none'){
+  const FEAT={aurora:f=>{pen(f); pen(f)}, nightsky:stars, doodles:doodles};
+  const setBg=n=>{[...dash.classList].filter(c=>c.startsWith('bg-')).forEach(c=>dash.classList.remove(c)); dash.classList.add('bg-'+n);
+    dash.querySelectorAll('.fx').forEach(f=>{f._tok={}; f.querySelectorAll('.pen,.star,.doodle').forEach(x=>x.remove()); if(!still&&FEAT[n])FEAT[n](f)});
+    dash.querySelectorAll(':scope>.bear').forEach(x=>x.remove()); if(n==='winter'&&!still)bear(dash);
+    bgm.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('on',b.dataset.bg===n))};
+  setBg('winter'); // each pack starts on its own background (Carl's names)
+  const hb=bgm.querySelector('.hb');
+  hb.onclick=()=>hb.setAttribute('aria-expanded',bgm.classList.toggle('open'));
+  bgm.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{setBg(b.dataset.bg); bgm.classList.remove('open'); hb.setAttribute('aria-expanded',false)});
+}
+// BUBBLE POP, based on high-speed film of real bubbles: the tile swells and wobbles; then a hole opens where you touched
+// and races across it with a bright rim at its edge, flinging tiny droplets off as the rim passes; it is gone for a beat;
+// then droplets fly back in, the tile grows back out from its middle and settles with a jelly wobble.
+function bubble(t,e){
+  const r=t.getBoundingClientRect(), A=dash.getBoundingClientRect(), W=t.offsetWidth, H=t.offsetHeight, k=W/r.width; // k undoes the phone's on-screen shrink
+  const px=e&&e.clientX?(e.clientX-r.left)*k:W/2, py=e&&e.clientY?(e.clientY-r.top)*k:H/2;
+  const far=Math.max(...[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>Math.hypot(x-px,y-py))), half=Math.hypot(W,H)/2;
+  const box=document.createElement('div'); box.className='bub';
+  Object.assign(box.style,{left:(r.left-A.left)*k+'px',top:(r.top-A.top)*k+'px',width:W+'px',height:H+'px'});
+  const cols=[...dash.querySelectorAll('.tile')].map(x=>x.style.getPropertyValue('--n')).filter(Boolean); box.style.setProperty('--pc',cols[Math.floor(Math.random()*cols.length)]); // any tile's colour, at random
+  box.innerHTML='<div class="bub-clip"><i class="bub-ring"></i></div>'; dash.appendChild(box); const ring=box.querySelector('.bub-ring');
+  t.classList.add('bubbling');
+  const swell=t.animate([{transform:'none'},{transform:'scale(1.05,.95)',offset:.3},{transform:'scale(.99,1.07)',offset:.65},{transform:'scale(1.09)'}],{duration:320,easing:'ease-in-out',fill:'forwards'});
+  const drop=(x0,y0,x1,y1,delay,inward)=>{const d=document.createElement('i'); d.className='drop'; box.appendChild(d);
+    d.animate(inward?[{transform:`translate(${x0}px,${y0}px) scale(.4)`,opacity:0},{opacity:1,offset:.4},{transform:`translate(${x1}px,${y1}px) scale(1)`,opacity:0}]
+                    :[{transform:`translate(${x0}px,${y0}px) scale(1.1)`,opacity:1},{transform:`translate(${x1}px,${y1+10}px) scale(.3)`,opacity:0}],
+      {duration:inward?300:420,delay,easing:inward?'cubic-bezier(.5,0,.8,.6)':'cubic-bezier(.1,.7,.3,1)',fill:'both'}).onfinish=()=>d.remove()};
+  const POP=320, RUP=190, BACK=760, GROW=260;
+  for(let i=0;i<30;i++){const x=Math.random()*W, y=Math.random()*H, dx=x-px, dy=y-py, d=Math.hypot(dx,dy)||1, f=18+Math.random()*32;
+    drop(x,y,x+dx/d*f,y+dy/d*f,POP+d/far*RUP,false);
+    const a=Math.random()*6.28, g=25+Math.random()*30; drop(x+Math.cos(a)*g,y+Math.sin(a)*g,x,y,BACK-180+Math.random()*120,true)}
+  const set=m=>{t.style.webkitMask=t.style.mask=m};
+  const T0=performance.now(); let jelly=false;
+  (function loop(now){const k=now-T0;
+    if(k<POP){}
+    else if(k<POP+RUP){const R=((k-POP)/RUP)**1.15*far; set(`radial-gradient(circle at ${px}px ${py}px,transparent ${R}px,#000 ${R+1}px)`);
+      Object.assign(ring.style,{left:px-R+'px',top:py-R+'px',width:2*R+'px',height:2*R+'px',opacity:1})}
+    else if(k<BACK){set('linear-gradient(transparent,transparent)'); ring.style.opacity=0}
+    else if(k<BACK+GROW){if(!jelly){jelly=true; swell.cancel(); t.animate([{transform:'scale(.82)'},{transform:'scale(1.07)',offset:.45},{transform:'scale(.97)',offset:.75},{transform:'none'}],{duration:520,easing:'ease-out'})}
+      const q=(k-BACK)/GROW, R=(1-(1-q)**3)*half; set(`radial-gradient(circle at 50% 50%,#000 ${R}px,transparent ${R+1}px)`)}
+    else{set(''); t.style.removeProperty('mask'); t.style.removeProperty('-webkit-mask'); box.remove(); setTimeout(()=>t.classList.remove('bubbling'),520); return}
+    requestAnimationFrame(loop)})(T0);
+}
+const AXES=['0,1,0','0,-1,0','1,0,0','-1,0,0','1,1,0','-1,-1,0','1,-1,0','-1,1,0']; let lastAx='';
+function shatter(t,e){
+  const W=t.offsetWidth, H=t.offsetHeight, r=t.getBoundingClientRect();
+  const px=e?(e.clientX-r.left)/r.width*W:W/2, py=e?(e.clientY-r.top)/r.height*H:H/2;
+  const C=4, w=W/C, R=Math.max(3,Math.round(H/w)), h=H/R, far=Math.hypot(W,H);
+  t.classList.add('shattering');
+  const add=(cls,st,v)=>{const el=document.createElement('i'); el.className=cls; Object.assign(el.style,st); for(const k in v)el.style.setProperty(k,v[k]); t.appendChild(el)};
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const src=t.cloneNode(true); src.className='tile piece'; src.removeAttribute('style'); src.style.cssText=t.style.cssText;
+  src.style.width=W+'px'; src.style.height=H+'px';
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++){
+    const vx=x*w+w/2-px, vy=y*h+h/2-py, d=Math.hypot(vx,vy)||1;
+    add('cube',{left:x*w+'px',top:y*h+'px',width:w+.6+'px',height:h+.6+'px'},
+      {'--d':d/far*.12+'s','--nx':vx/d*3+'px','--ny':vy/d*3+4+'px','--dx':vx/d*rnd(25,70)+'px','--dy':rnd(90,170)+'px','--dz':rnd(40,160)+'px',
+       '--rx':rnd(-200,200)+'deg','--ry':rnd(-200,200)+'deg','--rz':rnd(-45,45)+'deg'});
+    const k=src.cloneNode(true); k.style.left=-x*w+'px'; k.style.top=-y*h+'px'; t.lastChild.appendChild(k);
+  }
+  for(let k=0;k<8;k++){const a=rnd(0,6.28), v=rnd(30,80);
+    add('chip',{left:px+'px',top:py+'px'},{'--nx':'0px','--ny':'0px','--dx':Math.cos(a)*v+'px','--dy':Math.sin(a)*v+40+'px','--dz':'0px','--rx':'0deg','--ry':'0deg','--rz':rnd(0,360)+'deg'})}
+  setTimeout(()=>{t.querySelectorAll('.cube,.chip').forEach(x=>x.remove()); t.classList.remove('shattering'); t.classList.add('reform'); setTimeout(()=>t.classList.remove('reform'),500)},1250);
+}
+function openP(i,list=TILES){
+  const [e,l,c]=list[i];
+  pnl.style.setProperty('--n',NEON[i]); pnl.style.setProperty('--nr',NRGB[i]);
+  document.getElementById('pt').textContent=e+' '+l;
+  document.getElementById('ps').textContent=c+' request'+(c===1?'':'s')+' in '+MONTH;
+  pb.innerHTML=PEOPLE.slice(0,c).map(([n,p,w])=>`<div class="rc tile"><div class="rh"><span class="rt tl">${e} ${l}</span><button class="done">Done</button><button class="dis" aria-label="Dismiss">✕</button></div>
+    <div class="rr"><span>Name</span><span>${n}</span></div><div class="rr"><span>Phone</span><span>${p}</span></div><div class="rr"><span>When</span><span>${w}</span></div>
+    <div class="more">▼ Show more</div><div class="ex"><div class="rr"><span>Notes</span><span>Window table if possible</span></div></div></div>`).join('');
+  // cards never move or change when pressed: fix their resting tile look in place
+  pb.querySelectorAll('.rc').forEach(c=>{const s=getComputedStyle(c);['borderRadius','boxShadow','backgroundImage','backgroundColor','borderColor'].forEach(k=>c.style[k]=s[k])});
+  dash.classList.add('open');
+}
+function closeP(){dash.classList.remove('open')}
+// Done works like the live dashboard: asks first, then green -> red "✓ Done" and a red card edge
+pb.addEventListener('click',e=>{
+  const d=e.target.closest('.done');
+  if(d){const card=d.closest('.rc'),was=d.classList.contains('on');
+    if(!confirm(was?'Mark as not done?':'Mark as done?'))return;
+    buzz(); d.classList.toggle('on',!was); card.classList.toggle('is-done',!was); d.textContent=!was?'✓ Done':'Done'; return}
+  const x=e.target.closest('.dis'); if(x){x.closest('.rc').remove(); return}
+  const m=e.target.closest('.more'); if(m){const c=m.closest('.rc'); c.classList.toggle('openx'); m.textContent=c.classList.contains('openx')?'▲ Show less':'▼ Show more'}
+});
+function swap(id){login.classList.toggle('hide',id!=='login'); forgot.classList.toggle('hide',id!=='forgot')}
+function show(id){document.getElementById(id).classList.add('show')}
+// client management buttons: push in and back up, words red for 2 seconds (Carl, 18 Dec)
+document.querySelector('.admin').addEventListener('click',e=>{const b=e.target.closest('.ab'); if(!b)return;
+  b.classList.remove('press'); void b.offsetWidth; b.classList.add('press','hit'); b.addEventListener('animationend',()=>b.classList.remove('press'),{once:true});
+  clearTimeout(b._hit); b._hit=setTimeout(()=>b.classList.remove('hit'),2000)});
+// test helper (not shown on the page): checks Carl's rules, returns a list of problems
+async function ruleCheck(){
+  const em='6, 214, 160', R=[], cs=(e,p)=>getComputedStyle(e,p), has=(e,c)=>{const s=cs(e),b=cs(e,'::before');return (s.boxShadow+s.borderTopColor+s.borderLeftColor+s.backgroundImage+b.boxShadow+b.borderTopColor+b.backgroundImage+b.backgroundColor).includes(c)};
+  const NE=NRGB.map(x=>x.replace(/,/g,', '));
+  document.querySelectorAll('#g6 .tile').forEach((x,i)=>{const c=cs(x.querySelector('.tc')).color; if(c!=='rgb('+NE[i]+')')R.push('number'+i+' '+c); if(!has(x,NE[i]))R.push('tile rim'+i)});
+  ['.logo','.box h2','.sub','.field label','.field input','.forgot','.eye'].forEach(q=>{const c=cs(document.querySelector(q)).color; if(!c.includes(em))R.push(q+' '+c)});
+  if(!has(login,em))R.push('login rim');
+  const b=cs(document.querySelector('.btn')); if(b.color===b.backgroundColor)R.push('btn unreadable');
+  const ab={activate:'rgb(6, 214, 160)',suspend:'rgb(6, 214, 160)',edit:'rgb(6, 214, 160)',dash:'rgb(6, 214, 160)',backb:'rgb(6, 214, 160)',ghost:'rgb(6, 214, 160)'}; // all green (Carl, 18 Dec)
+  const dot=el=>{const d=document.createElement('i'); d.style.color=cs(el).getPropertyValue('--c').trim(); document.body.appendChild(d); const c=cs(d).color; d.remove(); return c}; // admin buttons carry their colour in the lens dot (--c)
+  for(const k in ab){const c=dot(document.querySelector('.ab.'+k)); if(c!==ab[k])R.push('ab.'+k+' '+c)}
+  document.querySelectorAll('.admin .ab').forEach(x=>{const c=dot(x); if(c!=='rgb(6, 214, 160)')R.push('not green: '+x.textContent.trim()+' '+c)});
+  const ad=cs(document.querySelector('.admin')); R.push('admin='+(ad.backgroundColor+' '+ad.backgroundImage).slice(0,60));
+  const old=window.confirm; window.confirm=()=>true; document.querySelector('.tile').click(); await new Promise(r=>setTimeout(r,900));
+  const px=document.querySelector('.px'); if(px.offsetWidth<38)R.push('close X small');
+  const rc=document.querySelector('.rc'); if(!has(rc,NE[0]))R.push('card rim'); if(cs(rc).transform!=='none')R.push('card moves');
+  const t0=document.querySelector('#g6 .tile'), same=['backgroundColor','backgroundImage','borderTopColor','borderTopWidth','borderRadius','boxShadow'].filter(k=>cs(t0)[k]!==cs(rc)[k]); if(same.length)R.push('card differs from tile: '+same.join(','));
+  const d=rc.querySelector('.done'); const c0=cs(d).backgroundColor; d.click(); await new Promise(r=>setTimeout(r,500)); const c1=cs(d).backgroundColor;
+  if(c0!=='rgb(6, 214, 160)'||c1!=='rgb(229, 72, 77)')R.push('done '+c0+' -> '+c1);
+  d.click(); closeP(); window.confirm=old; return R.join(' | ');
+}
+</script>
+</body>
+</html>

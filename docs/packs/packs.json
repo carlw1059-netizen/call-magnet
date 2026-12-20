@@ -1,0 +1,44 @@
+[
+  {
+    "n": 1,
+    "slug": "frozen-pillow",
+    "name": "Frozen Pillow",
+    "from": "custom-frozen-pillow.html (Custom = 30-new card 28 shape + card 6 frozen glass)",
+    "why": "Carl built it himself, and it mixes puffy spring motion with frozen glass, which is the exact research target."
+  },
+  {
+    "n": 3,
+    "slug": "black-liquid-glass",
+    "name": "Pitch-Black Liquid Glass",
+    "from": "30-new-styles-and-combos.html card 18 (apple-design, lq m-rim m-pill m-sharp)",
+    "why": "Today's sharp neon on pure black, plus an Apple glass rim: the safest big upgrade."
+  },
+  {
+    "n": 10,
+    "slug": "frosted-aurora",
+    "name": "Frosted Aurora",
+    "from": "30-new-styles-and-combos.html C1 idea (bg-aurora) on frosted glass, card Omnira UI (fr) colour strip",
+    "why": "Classic frosted glass over slow aurora light is proven and premium, and works in every browser."
+  },
+  {
+    "n": 14,
+    "slug": "spotlight-grid",
+    "name": "Spotlight Grid",
+    "from": "all-50-dashboard-tile-styles.html #34 Spectrum UI (an m-grid m-spot)",
+    "why": "A light that follows the finger over a fine tech grid is restrained, modern and purposeful."
+  },
+  {
+    "n": 15,
+    "slug": "sunset-liquid",
+    "name": "Sunset Liquid Glass",
+    "from": "30-new-styles-and-combos.html C4 (Liquid glass + Sunset shader + m-rim)",
+    "why": "The most true Apple Liquid Glass look: bent glass with a bright rim over warm moving colour."
+  },
+  {
+    "n": 18,
+    "slug": "aurora-veil",
+    "name": "Aurora Veil",
+    "from": "all-50-dashboard-tile-styles.html #41 Unicorn Studio / 30-new card 23 Scroll Shaders (sh m-aurora)",
+    "why": "A slow moving colour background behind dark glass gives depth while the tiles stay dark and sharp."
+  }
+]

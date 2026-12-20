@@ -1,0 +1,72 @@
+/* Pack 14 Spotlight Grid: from all-50-dashboard-tile-styles.html #34 Spectrum UI (.an m-grid m-spot) */
+/* Background: near-black #07090b with hand-drawn graph paper (33px squares, Doodle Jump biro style) — dark so each tile's own colour spotlight shows, the grid gives the "spec sheet" feel */
+body{--tilt:0;--press:spin;--doodle:1;--grid:33}
+/* tap = the tile spins a full turn in a random direction (up-down, side-to-side or diagonal; base JS picks --ax), then the slide-out opens (rise kept first so it doesn't replay) */
+.tile.spin{animation:rise .8s var(--spring) both,spin .7s cubic-bezier(.45,0,.2,1)}
+@keyframes spin{from{transform:perspective(600px) rotate3d(var(--ax,0,1,0),0deg)}to{transform:perspective(600px) rotate3d(var(--ax,0,1,0),360deg)}}
+.app{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2233%22 height=%2233%22 viewBox=%220 0 33 33%22%3E%3Cg stroke=%22%23fff%22 stroke-opacity=%22.1%22 stroke-width=%221%22 fill=%22none%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 .5 Q8 0 16.5 .9 T33 .5%22/%3E%3Cpath d=%22M.5 0 Q0 8 .9 16.5 T.5 33%22/%3E%3C/g%3E%3C/svg%3E") 0 0/33px 33px,#07090b}
+/* the moving layer holds the doodles (base doodles() code, body --doodle:1): every second or so a white biro tug boat,
+   a 1950s car or an old biplane trundles along a random grid line, bouncing like an old cartoon */
+.fx{inset:0;filter:none;animation:none;background:none}
+.tile::after,.rc::after{display:none}
+
+/* plain dark tiles; their own colour lights up where the finger is (base JS sets --mx/--my) */
+.tile,.rc{-webkit-backdrop-filter:none;backdrop-filter:none;background:#101418}
+.tile{border-radius:14px;
+  background:radial-gradient(120px circle at var(--mx,50%) var(--my,-80%),rgba(var(--nr),.22),transparent 70%),#101418;
+  box-shadow:inset 2px 2px 0 var(--n),inset 0 0 0 1px #262d34,0 8px 20px rgba(0,0,0,.4)}
+.tile:hover{--s:1}
+.tile:active{--s:.92;border-radius:20px;transition-duration:.12s}
+.tc{text-shadow:0 0 14px rgba(var(--nr),.45)}
+.ts{color:#c3cad2}
+.dh{color:#c3cad2;opacity:1}
+
+/* slide-out: dark with a colour edge */
+.pnl{border-radius:0;background:#0b0e11;-webkit-backdrop-filter:none;backdrop-filter:none;border-left:1px solid var(--n);box-shadow:-10px 0 40px rgba(0,0,0,.6)}
+/* SIDE SLIDE-OUT WITH A LOOSE SPRING, same as pack 3 (Carl, 18 Dec): waits 0.7s for the spin, slides in, goes a little
+   too far, falls back, a micro spring, rests; 1s. 30px wider off the right edge so no gap shows. Closes in 0.4s. */
+.pnl{width:calc(82% + 30px);right:-30px;padding-right:30px;transition:transform .4s cubic-bezier(.4,0,1,1)}
+.open .pnl{transform:none;transition:transform 1s linear(0,0.0871,0.1736,0.259,0.3426,0.4238,0.5021,0.577,0.648,0.7145,0.7762,0.8325,0.8832,0.9278,0.9661,0.9978,1.0227,1.0406,1.0514,1.055,1.0513,1.0415,1.0281,1.0134,0.9997,0.9886,0.981,0.9773,0.9773,0.9803,0.9853,0.9913,0.9973,1.0026,1.0066,1.0089,1.0097,1.009,1.0073,1.0049,1.0024,1,0.998,0.9967,0.996,0.996,0.9965,0.9974,0.9985,0.9995,1.0005,1.0012,1.0016,1.0017,1.0016,1.0013,1.0009,1.0004,1,0.9996,1)}
+.ph{border-bottom:1px solid #262d34}
+.px{width:42px;height:42px;border-radius:10px;background:#fff;color:#07090b;box-shadow:0 0 0 1px #262d34,0 0 18px rgba(var(--nr),.35)}
+.done{border-radius:8px}
+.done:active{border-radius:14px}
+.more{border-top-color:#262d34}
+
+/* live parts: solid dark bar, hairline-framed renewal and odometer with an emerald spotlight */
+.topbar{background:rgba(7,9,11,.92);box-shadow:0 1px 0 #262d34}
+.logout-btn{border-radius:8px}
+.heat-h{border-bottom-color:#262d34}
+.hm i{border-radius:2px}
+.renewal,.odo{background:radial-gradient(120px circle at 50% -60%,rgba(6,214,160,.16),transparent 70%),#101418}
+.renewal{border-radius:10px}
+.odo{border-radius:8px}
+.reset-btn{border-radius:8px;background:#101418}
+.reset-btn:active{transform:scale(.94)}
+.foot{border-top-color:#262d34}
+
+/* login: dark box, emerald spotlight follows the pointer, over the grid */
+.box{border-radius:16px;-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:radial-gradient(200px circle at var(--mx,50%) var(--my,-60%),rgba(6,214,160,.16),transparent 70%),#101418;
+  box-shadow:inset 0 0 0 1.5px var(--em),0 16px 36px rgba(0,0,0,.6)}
+.box::after{display:none}
+.field input{border-radius:10px;background:#07090b;box-shadow:inset 0 0 0 1px #262d34}
+.field input:focus{border-radius:10px;box-shadow:inset 0 0 0 1px var(--em),0 0 0 3px rgba(6,214,160,.2)}
+.btn{border-radius:12px;box-shadow:0 0 0 1px rgba(6,214,160,.4),0 8px 24px rgba(6,214,160,.18)}
+.btn:active{transform:scale(.94);border-radius:18px}
+.msg{border-radius:10px}
+
+/* admin: white page, faint grey grid, pale spotlight on the card under the cursor */
+.admin{background:linear-gradient(rgba(20,30,40,.05) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(20,30,40,.05) 1px,transparent 1px) 0 0/22px 22px,#fff}
+.ah{background:rgba(255,255,255,.9);border-bottom:1px solid #e6e9ed}
+.search{border-radius:8px}
+.cc{border-radius:14px;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;box-shadow:inset 0 0 0 1px #e1e5ea,0 6px 18px rgba(20,30,40,.05);transition:background .3s}
+/* ponytail: admin has no pointer-tracking JS, so the spotlight is a fixed glow on hover */
+.cc:hover{background:radial-gradient(220px circle at 30% 0%,rgba(6,214,160,.10),transparent 70%),#fff}
+.cc-owner{color:#4d5560}
+.cc-lab{color:#5f6873}
+.ab{border-radius:8px}
+.ab:active{transform:scale(.93);border-radius:12px}
+
+/* footer writing slightly brighter white (Carl, 18 Dec) */
+.foot a,.foot span{color:rgba(255,255,255,.75)}

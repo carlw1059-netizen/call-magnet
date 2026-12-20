@@ -1,0 +1,62 @@
+/* Background: a slow night sky — dark pink fading into purple, navy, then black and back, with tiny twinkling stars. Dark keeps the neon readable. */
+/* Pack 10 — Frosted Aurora: 30-new-styles-and-combos.html C1 idea (.bg-aurora) on frosted glass, card Omnira UI (.fr) colour strip */
+@keyframes sky{to{background-position:0 100%}}
+body{--stars:1}
+
+/* APP: one tall colour band (pink > purple > navy > black) slides slowly past, about 30 seconds each way */
+.app{background:#05040a}
+.fx{inset:0;filter:none;opacity:1;background:linear-gradient(180deg,#5c1038,#3d1460 30%,#121a4a 62%,#020206);background-size:100% 400%;animation:sky 30s ease-in-out infinite alternate}
+/* stars: single dots made by the base code (body --stars:1); each one twinkles on its own random beat, size and brightness, re-rolled every twinkle */
+
+/* TILES: frosted glass blurring the light, 3px top strip + left rim in the tile colour */
+.tile,.rc,.box{background:rgba(255,255,255,.08)}
+.tile{border-radius:18px;box-shadow:inset 2px 3px 0 var(--n),0 10px 26px rgba(0,0,0,.35)}
+.tile:active{border-radius:26px}
+.tile::after{background:radial-gradient(150px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.14),transparent 60%)}
+.tc{text-shadow:0 0 12px rgba(var(--nr),.4),0 1px 2px rgba(0,0,0,.5)}
+.tl{text-shadow:0 1px 2px rgba(0,0,0,.5)}
+
+/* SLIDE-OUT: heavy frost with a colour edge; cards are the tiles themselves (rc tile) */
+.pnl{background:rgba(14,20,25,.7);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);box-shadow:inset 3px 0 0 var(--n),-10px 0 40px rgba(0,0,0,.4)}
+.ph{border-bottom-color:rgba(255,255,255,.12)}
+
+/* LIVE PARTS: frosted glass bar and strips over the drifting light */
+.topbar{background:rgba(8,16,24,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.heat-h{border-bottom-color:rgba(255,255,255,.12)}
+.renewal{background:rgba(255,255,255,.08);border-radius:14px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.odo{background:rgba(0,0,0,.35);border-radius:8px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+.logout-btn,.reset-btn{border-radius:10px;background:rgba(255,255,255,.06)}
+.foot{border-top-color:rgba(255,255,255,.12)}
+
+/* LOGIN: frosted card over the drifting light, emerald rim, writing and button */
+.box{border-radius:24px;background:rgba(10,16,22,.45);box-shadow:inset 2px 3px 0 var(--em),0 16px 36px rgba(0,0,0,.45)}
+.field input{background:rgba(0,0,0,.35);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+
+/* ADMIN: white page with very faint pastel light, white frosted cards with an emerald top strip */
+.admin{background:radial-gradient(circle at 15% 15%,rgba(6,214,160,.10),transparent 40%),radial-gradient(circle at 85% 30%,rgba(122,60,255,.07),transparent 40%),radial-gradient(circle at 50% 100%,rgba(42,108,255,.08),transparent 45%),#fbfcfd}
+.cc{border-radius:16px;background:rgba(255,255,255,.75);box-shadow:inset 0 3px 0 #06D6A0,inset 0 0 0 1px rgba(20,30,40,.06),0 8px 24px rgba(30,40,60,.08)}
+
+/* SLIDE-OUT = PAGE FALL: the panel is a page hinged at the top. It falls down toward the screen like real paper:
+   speeds up as it drops, a ripple runs down it, then it flutters and settles flat. Closing lifts it back up.
+   Only transform + background-position move (GPU, smooth). */
+.pnl{transform-origin:50% 0;transform:perspective(1200px) rotateX(92deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  transition:transform .55s cubic-bezier(.4,0,.6,1);will-change:transform}
+.open .pnl{transform:none;animation:pageFall 1.35s both}
+@keyframes pageFall{
+  0%{transform:perspective(1200px) rotateX(92deg) scaleY(.94);animation-timing-function:cubic-bezier(.5,0,.9,.6)}
+  42%{transform:perspective(1200px) rotateX(-8deg) skewX(.8deg) scaleY(1.015);animation-timing-function:ease-in-out}
+  60%{transform:perspective(1200px) rotateX(4.5deg) skewX(-.6deg) scaleY(.995);animation-timing-function:ease-in-out}
+  75%{transform:perspective(1200px) rotateX(-2deg) skewX(.3deg);animation-timing-function:ease-in-out}
+  88%{transform:perspective(1200px) rotateX(.7deg);animation-timing-function:ease-in-out}
+  100%{transform:perspective(1200px) rotateX(0)}}
+.pnl::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;opacity:0;
+  background:linear-gradient(180deg,transparent 0 38%,rgba(255,255,255,.22) 45%,rgba(0,0,0,.32) 51%,rgba(255,255,255,.12) 56%,transparent 63% 100%) 0 100%/100% 320% no-repeat}
+.open .pnl::after{animation:pageWave 1.35s ease-in-out both}
+@keyframes pageWave{0%{opacity:1;background-position:0 100%}70%{opacity:1}100%{opacity:0;background-position:0 0}}
+
+
+/* footer writing slightly brighter white (Carl, 18 Dec) */
+.foot a,.foot span{color:rgba(255,255,255,.75)}
+
+/* see-through tiles: on the white Winter background the month under each number goes dark (Carl, 18 Dec) */
+#dash.bg-winter .ts{color:#123a52}

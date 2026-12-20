@@ -1,0 +1,45 @@
+/* Pack 18 Aurora Veil, from all-50-dashboard-tile-styles.html #41 Unicorn Studio / 30-new card 23 Scroll Shaders (sh m-aurora) */
+/* Background: always deep blue (no green) with slow-moving blue light; two invisible pens (base code, body --draw:1)
+   keep drawing thin white geometric lines along a triangle grid, and old lines fade, so it never finishes */
+body{--draw:1}
+.app{background:#040b18}
+.fx{inset:0;filter:none;background:radial-gradient(at 20% 30%,#174aa8 0,transparent 55%),radial-gradient(at 80% 70%,#20308a 0,transparent 55%),radial-gradient(at 60% 10%,#2e6cc8 0,transparent 50%),#040b18;background-size:180% 180%;animation:mesh 14s ease-in-out infinite alternate}
+@keyframes mesh{to{background-position:100% 100%}}
+/* crisper pen lines: same 1px width, brighter, and kept a sharp 1 screen pixel even though the phone is shrunk */
+.app .pen path{stroke-opacity:.8;vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}
+
+
+/* dark smoked glass shared by tiles, cards and the login box */
+.tile,.rc,.box{background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+
+/* tiles: border in their colour, full-strength rim on top and left. Cards copy this exactly. */
+.tile{border-radius:22px;border:1px solid rgba(var(--nr),.55);box-shadow:inset 2px 2px 0 var(--n),0 8px 20px rgba(0,0,0,.35)}
+.tile:active{--s:.92;border-radius:32px}
+.tc{text-shadow:0 0 14px rgba(var(--nr),.45)}
+
+/* slide-out: dark, with a soft glow of the tile colour in its top corner */
+.pnl{border-radius:28px 0 0 28px;background:radial-gradient(at 0% 0%,rgba(var(--nr),.25),transparent 60%),#0b0d10;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 1.5px 0 0 var(--n),-14px 0 40px rgba(0,0,0,.6)}
+.ph{border-bottom-color:rgba(var(--nr),.25)}
+.px{width:42px;height:42px;background:#fff;color:#0b0d10;box-shadow:0 0 0 2px rgba(var(--nr),.7),0 4px 14px rgba(0,0,0,.6)}
+.more{border-top-color:rgba(var(--nr),.25)}
+
+/* live parts: smoked glass strips with soft round corners over the aurora */
+.topbar{background:rgba(10,12,14,.6)}
+.logout-btn,.reset-btn{border-radius:999px}
+.renewal,.odo{background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.renewal{border-radius:16px}
+.odo{border-radius:10px}
+.foot{background:none} /* no darker strip at the bottom: background stays the same however far you scroll (Carl, 18 Dec) */
+
+/* login: smoked glass over the aurora, emerald rim */
+.box{border:1px solid rgba(6,214,160,.45);box-shadow:inset 2px 2px 0 var(--em),0 16px 36px rgba(0,0,0,.5)}
+.field input{background:rgba(0,0,0,.45)}
+
+/* admin: white page, a very pale aurora band at the top only, plain white cards */
+.admin{background:linear-gradient(90deg,rgba(6,214,160,.12),rgba(122,60,255,.1),rgba(42,108,255,.1)) top/100% 120px no-repeat,#fbfcfd}
+.ah{background:rgba(255,255,255,.6)}
+.cc{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #e3e7ec;box-shadow:0 4px 14px rgba(30,40,60,.06)}
+
+
+/* footer writing slightly brighter white (Carl, 18 Dec) */
+.foot a,.foot span{color:rgba(255,255,255,.75)}

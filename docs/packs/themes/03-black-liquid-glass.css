@@ -1,0 +1,69 @@
+/* Background: pure black #000 — liquid glass only reads as glass when the neon edges glow against true black. */
+/* tap = the same bubble pop as pack 4 (base bubble() code) */
+body{--press:bubble}
+/* Pack 3 — Pitch-Black Liquid Glass. Source: docs/30-new-styles-and-combos.html card 18 (apple-design: .lq m-rim m-pill m-sharp). */
+
+/* APP: pure black, no moving background, so the neon stays sharp */
+.app{background:#000}
+.fx{display:none}
+.dh{color:#f2f4f6}
+
+/* TILES: clear glass, thin neon border + glow, colour rim top-left instead of the white rim */
+.tile{background:rgba(255,255,255,.04);-webkit-backdrop-filter:none;backdrop-filter:none}
+.tile{border-radius:30px;border:1.5px solid rgba(var(--nr),.6);
+  box-shadow:inset 2px 2px 0 var(--n),0 0 12px rgba(var(--nr),.35),0 0 24px rgba(var(--nr),.15)}
+.tile:hover{--s:1.03}
+.tile:active{--s:.92;border-radius:38px}
+/* searchlight in the tile's own colour (taken from the old pack 6) */
+.tile::after{background:radial-gradient(140px circle at var(--mx,25%) var(--my,0%),rgba(var(--nr),.14),transparent 60%)}
+.tc{text-shadow:0 0 14px rgba(var(--nr),.45)}
+
+/* SLIDE-OUT: black, neon left edge */
+.pnl{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border-left:1.5px solid var(--n);
+  box-shadow:-4px 0 24px rgba(var(--nr),.25)}
+/* SIDE SLIDE-OUT WITH A LOOSE SPRING (Carl, 18 Dec): slides in from the right, goes a little too far (~5.5%), falls
+   back, a micro spring, falls back, rests; 1s (Carl, 18 Dec). It is 30px wider off the right edge so no gap shows while it is too
+   far. Closing slides straight out in 0.4s. */
+.pnl{width:calc(82% + 30px);right:-30px;padding-right:30px;transition:transform .4s cubic-bezier(.4,0,1,1)}
+.open .pnl{transform:none;transition:transform 1s linear(0,0.0871,0.1736,0.259,0.3426,0.4238,0.5021,0.577,0.648,0.7145,0.7762,0.8325,0.8832,0.9278,0.9661,0.9978,1.0227,1.0406,1.0514,1.055,1.0513,1.0415,1.0281,1.0134,0.9997,0.9886,0.981,0.9773,0.9773,0.9803,0.9853,0.9913,0.9973,1.0026,1.0066,1.0089,1.0097,1.009,1.0073,1.0049,1.0024,1,0.998,0.9967,0.996,0.996,0.9965,0.9974,0.9985,0.9995,1.0005,1.0012,1.0016,1.0017,1.0016,1.0013,1.0009,1.0004,1,0.9996,1)}
+.ph{border-bottom-color:rgba(255,255,255,.1)}
+.px{width:40px;height:40px;background:#fff;color:#000;box-shadow:0 0 0 2px rgba(var(--nr),.6)}
+.done{border-radius:999px}
+.done:active{border-radius:10px}
+.more{border-top-color:rgba(255,255,255,.12)}
+
+/* LIVE PARTS: black glass topbar, clear pill strips with a thin emerald glow */
+.topbar{background:rgba(0,0,0,.8);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+.heat-h{border-bottom-color:rgba(255,255,255,.1)}
+.hm{color:rgba(255,255,255,.6)}
+.hm-peak{color:rgba(255,255,255,.55)}
+.logout-btn{border-radius:999px}
+.renewal,.odo{background:rgba(255,255,255,.04);border-color:rgba(6,214,160,.6);box-shadow:inset 1px 1px 0 var(--em),0 0 12px rgba(6,214,160,.25)}
+.renewal{border-radius:18px}
+.odo{border-radius:12px}
+.reset-btn{border-radius:999px;box-shadow:0 0 12px rgba(204,85,0,.3);transition:transform .4s var(--spring),border-radius .4s var(--spring)}
+.reset-btn:active{transform:scale(.94);border-radius:10px}
+.foot{border-top-color:rgba(255,255,255,.1)}
+.foot a,.foot span{color:rgba(255,255,255,.75)} /* slightly brighter (Carl, 18 Dec) */
+
+/* LOGIN: black glass box, emerald border and rim, emerald writing */
+.box{border-radius:32px;background:rgba(255,255,255,.04);-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid rgba(6,214,160,.6);
+  box-shadow:inset 2px 2px 0 var(--em),0 0 14px rgba(6,214,160,.3),0 0 28px rgba(6,214,160,.12)}
+.box::after{background:radial-gradient(170px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.1),transparent 60%)}
+.field input{background:#0b0b0b;box-shadow:inset 0 0 0 1px rgba(6,214,160,.35)}
+.field input:focus{box-shadow:inset 0 0 0 1px rgba(6,214,160,.35),0 0 0 2px var(--em),0 0 14px rgba(6,214,160,.3)}
+.btn{border-radius:999px;box-shadow:0 0 16px rgba(6,214,160,.45)}
+.btn:active{transform:scale(.94);border-radius:16px}
+.msg{background:rgba(6,214,160,.08)}
+
+/* ADMIN: white page, clear cards with a thin emerald border, soft grey shadow, white top highlight */
+.admin{background:#fafbfc}
+.ah{background:rgba(255,255,255,.85);border-bottom-color:#eceef1}
+.cc{border-radius:24px;background:#fff;border:1px solid rgba(6,214,160,.45);
+  box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,30,40,.06),0 10px 24px rgba(20,30,40,.08)}
+.search{border-radius:999px}
+.ab{border-radius:999px}
+.ab:active{border-radius:8px}
+
+/* see-through tiles: on the white Winter background the month under each number goes dark (Carl, 18 Dec) */
+#dash.bg-winter .ts{color:#123a52}
