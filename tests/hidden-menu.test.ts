@@ -30,26 +30,27 @@ async function run(host: string, search: string, stored: Record<string, string> 
 		body: { appendChild: (x: { src: string }) => scripts.push(x) },
 		readyState: "complete",
 	};
-	new Function("location", "localStorage", "document", "window", m[1])({ hostname: host, search }, localStorage, document, {});
-	return { shown: !els.cmMenu.hidden, els, store, docClicks, items, classes, links, scripts };
+	const win: Record<string, unknown> = {};
+	new Function("location", "localStorage", "document", "window", m[1])({ hostname: host, search }, localStorage, document, win);
+	return { shown: () => !els.cmMenu.hidden, els, store, docClicks, items, classes, links, scripts, win };
 }
 
 Deno.test("owners on the live app never see the menu", async () => {
-	assertEquals((await run("app.callmagnet.com.au", "")).shown, false);
-	assertEquals((await run("callmagnet-app.pages.dev", "")).shown, false);
+	assertEquals((await run("app.callmagnet.com.au", "")).shown(), false);
+	assertEquals((await run("callmagnet-app.pages.dev", "")).shown(), false);
 });
 
 Deno.test("test copies always show the menu", async () => {
-	assertEquals((await run("feature-hidden-menu.callmagnet-app.pages.dev", "")).shown, true);
+	assertEquals((await run("feature-hidden-menu.callmagnet-app.pages.dev", "")).shown(), true);
 });
 
 Deno.test("secret ?menu=on turns it on for this phone, ?menu=off turns it off", async () => {
 	const on = await run("app.callmagnet.com.au", "?menu=on");
-	assertEquals(on.shown, true);
-	assertEquals((await run("app.callmagnet.com.au", "", on.store)).shown, true, "stays on next visit");
+	assertEquals(on.shown(), true);
+	assertEquals((await run("app.callmagnet.com.au", "", on.store)).shown(), true, "stays on next visit");
 	const off = await run("app.callmagnet.com.au", "?menu=off", on.store);
-	assertEquals(off.shown, false);
-	assertEquals((await run("app.callmagnet.com.au", "", off.store)).shown, false, "stays off next visit");
+	assertEquals(off.shown(), false);
+	assertEquals((await run("app.callmagnet.com.au", "", off.store)).shown(), false, "stays off next visit");
 });
 
 Deno.test("tapping the button opens and closes the list; tapping elsewhere closes it", async () => {
@@ -257,4 +258,49 @@ Deno.test("a look's code waits until its style file has arrived, so the top bar 
 	r.links[0].onload!();
 	assertEquals(r.scripts.length, 1, "code starts once the style file is in");
 	assert(r.scripts[0].src.startsWith("/assets/js/pack-miami.js?v="));
+});
+
+// Styles per business (Carl, 21 Dec): a business with its switch ON gets the menu for its owner.
+// First open on a phone = Space, then the owner's last pick on that phone. Switch OFF = today's look.
+const biz = (on: boolean) => JSON.stringify({ id: "x", styles_on: on });
+Deno.test("an owner whose business switch is ON sees the menu and opens on Space the first time", async () => {
+	const r = await run(OWNER, "", { cm_client_cache: biz(true) });
+	assertEquals(r.shown(), true);
+	assertEquals(r.classes.has("pk-space"), true, "first open = Space");
+	assertEquals(r.store.cm_pack, "space");
+});
+
+Deno.test("an owner whose switch is ON keeps their last pick on this phone", async () => {
+	const r = await run(OWNER, "", { cm_client_cache: biz(true), cm_pack: "miami" });
+	assertEquals(r.classes.has("pk-miami"), true);
+	r.items[0].onclick!();
+	const again = await run(OWNER, "", { ...r.store });
+	assertEquals(again.classes.size, 0, "Classic picked = Classic next time, not Space");
+});
+
+Deno.test("an owner whose switch is OFF gets today's look, even if the phone remembers a style", async () => {
+	const r = await run(OWNER, "", { cm_client_cache: biz(false), cm_pack: "winter" });
+	assertEquals(r.shown(), false);
+	assertEquals(r.classes.size, 0);
+	assertEquals(r.links.length, 0);
+});
+
+Deno.test("signing in fresh with the switch ON turns the menu on, opening on Space", async () => {
+	const r = await run(OWNER, "");
+	assertEquals(r.shown(), false, "nothing before sign-in");
+	(r.win.cmStylesOn as () => void)();
+	assertEquals(r.shown(), true);
+	assertEquals(r.classes.has("pk-space"), true);
+	(r.win.cmStylesOn as () => void)();
+	assertEquals(r.links.length, 1, "a second call changes nothing");
+});
+
+Deno.test("test copies still open on Classic when nothing is remembered", async () => {
+	const r = await run("feature-x.callmagnet-app.pages.dev", "");
+	assertEquals(r.classes.size, 0);
+});
+
+Deno.test("sign-in tells the menu when the business switch is ON (owners only, not staff)", async () => {
+	const js = await Deno.readTextFile("assets/js/dashboard.js");
+	assert(/if \(clients\[0\]\.styles_on && !_staffMember && window\.cmStylesOn\) window\.cmStylesOn\(\);/.test(js), "dashboard.js calls cmStylesOn after sign-in");
 });

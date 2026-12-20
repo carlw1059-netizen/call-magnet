@@ -414,6 +414,8 @@ async function loadDashboard(user, opts = {}) {
   if (!_staffMember) {
     try { localStorage.setItem('cm_client_cache', JSON.stringify(clients[0])); } catch(e) {}
   }
+  // Styles per business (Carl, 21 Dec): switch ON = this owner gets the style menu (index.html)
+  if (clients[0].styles_on && !_staffMember && window.cmStylesOn) window.cmStylesOn();
 
   // Staff view: only Customer requests + Sign out (owner-only parts hidden in dashboard.css)
   document.getElementById('dash').classList.toggle('staff-view', !!_staffMember);

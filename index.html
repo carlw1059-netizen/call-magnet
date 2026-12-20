@@ -274,8 +274,14 @@
       if(q==='on')localStorage.setItem('cm_menu','on');
       if(q==='off')localStorage.removeItem('cm_menu');
       on=on||localStorage.getItem('cm_menu')==='on';
+      // Styles per business (Carl, 21 Dec): the owner of a business with its switch ON gets the menu too
+      var biz=JSON.parse(localStorage.getItem('cm_client_cache')||'null');
+      if(!on&&biz&&biz.styles_on===true)on='biz';
     }catch(e){}
-    if(!on)return;
+    // a fresh sign-in tells us after the business has loaded (dashboard.js)
+    if(!on){window.cmStylesOn=function(){if(!on){on='biz';start(on);}};return;}
+    start(on);
+    function start(on){
     var m=document.getElementById('cmMenu'),b=document.getElementById('cmMenuBtn'),l=document.getElementById('cmMenuList');
     m.hidden=false;
     function set(open){l.hidden=!open;b.setAttribute('aria-expanded',String(open));}
@@ -290,8 +296,8 @@
                doodles:['/assets/css/pack-doodles.css?v=20261220a','/assets/js/pack-doodles.js?v=20261221a'],
                miami:['/assets/css/pack-miami.css?v=20261221b','/assets/js/pack-miami.js?v=20261221a'],
                aurora:['/assets/css/pack-aurora.css?v=20261221b','/assets/js/pack-aurora.js?v=20261221a']},loaded={};
-    var pack='classic';
-    try{var saved=localStorage.getItem('cm_pack');if(PACKS.hasOwnProperty(saved))pack=saved;}catch(e){}
+    var pack=on==='biz'?'space':'classic'; // a business owner's first open on a phone = Space
+    try{var saved=localStorage.getItem('cm_pack');if(saved==='classic'||PACKS.hasOwnProperty(saved))pack=saved;}catch(e){}
     function apply(p){
       if(!PACKS.hasOwnProperty(p))p='classic';
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
@@ -309,6 +315,7 @@
     // the slide-out takes the colour of the tile that opened it, so its cards can wear the same rim
     document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.mm-tile'),pn=document.getElementById('mmPanel');
       if(t&&pn){pn.style.setProperty('--mm-neon',t.style.getPropertyValue('--mm-neon'));pn.style.setProperty('--mm-neon-rgb',t.style.getPropertyValue('--mm-neon-rgb'));}},true);
+    }
   })();
   </script>
 
@@ -527,7 +534,7 @@
     </div>
   </div>
 </div>
-<script src="/assets/js/dashboard.js?v=20261219a" defer></script>
+<script src="/assets/js/dashboard.js?v=20261221a" defer></script>
 <div id="buildStamp" style="position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;font:12px/1 monospace;color:#fff;background:rgba(0,0,0,0.55);padding:2px 5px;border-radius:3px;z-index:99999;pointer-events:none">build 20261201a</div>
 </body>
 </html>
