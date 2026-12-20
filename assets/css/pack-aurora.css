@@ -22,11 +22,12 @@ html:not(.pk-aurora) .a-sky{display:none}
 /* pen lines: thin, bright, a sharp 1 screen pixel */
 html.pk-aurora .a-sky .pen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 html.pk-aurora .a-sky .pen path{fill:none;stroke:#fff;stroke-opacity:.8;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}
-/* no fade mask here: a mask stops the glass tiles blurring the picture behind them (seen 20 Dec); the tinted top bar covers the scroll instead */
-html.pk-aurora #pka .a-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px)}
+/* no fade mask here: a mask stops the glass tiles blurring the picture behind them (seen 20 Dec). The scroller starts at the green
+   line instead, so tiles are cut off there and the strip above it shows the same background as below (Carl, 21 Dec) */
+html.pk-aurora #pka .a-scr{position:absolute;top:var(--tb,98px);left:0;right:0;bottom:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
-/* TOP BAR: smoked glass strip over the aurora; green line sweeps under it */
-html.pk-aurora #pka .a-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px;background:rgba(10,12,14,.6)}
+/* TOP BAR: see-through, same background above the green line as below it (Carl, 21 Dec); green line sweeps under it */
+html.pk-aurora #pka .a-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px}
 html.pk-aurora #pka .a-top::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,transparent 0%,var(--em) 50%,transparent 100%);background-size:200% 100%;animation:pkaSweep 3s ease-in-out infinite}
 @keyframes pkaSweep{0%{background-position:100% 0}100%{background-position:-100% 0}}
 html.pk-aurora #pka .a-logo{display:flex;align-items:center;gap:12px;font:700 20px/1 Candara,"Trebuchet MS",sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--em)}
