@@ -1,0 +1,157 @@
+/* Miami (Carl, 20 Dec) = pack 15 Sunset Liquid Glass, brought in from docs/packs/15-sunset-liquid.html as its own screen (#pkm).
+   Classic stays underneath and keeps loading the data; Miami shows that data its own way.
+   Every rule starts with html.pk-miami (one rule hides its picture layers while another look is picked);
+   this file is only loaded once Miami is picked from the hidden menu. */
+html.pk-miami{--spring:linear(0,.28 6%,.75 15%,1.06 26%,1.12 32%,1.06 42%,.99 55%,1.01 70%,1);--em:#06D6A0}
+html.pk-miami body{background:#22466e}
+
+/* the old dashboard is hidden while Miami shows (its slide-out stays: Miami dresses it below) */
+html.pk-miami #dash>:not(.mm-panel):not(.mm-panel-overlay){display:none!important}
+html.pk-miami #dash{background:transparent!important;min-height:0}
+
+/* SCREEN: a faded old Miami souvenir tee - ocean blue at the bottom up through purple and pink to orange, outline striped sun,
+   thin white line drawing of an island with two palms and sea lines; little white "m" birds flap, glide and fly off the edge */
+html.pk-miami #pkm{position:fixed;top:0;bottom:0;left:0;right:0;max-width:500px;margin:0 auto;z-index:500;overflow:hidden;color:rgba(255,255,255,.92);
+  font-family:Aptos,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#22466e}
+html.pk-miami #pkm[hidden]{display:none}
+html.pk-miami .m-sky{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 860%22 preserveAspectRatio=%22xMidYMax slice%22%3E %3Cdefs%3E%3ClinearGradient id=%22k%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23a8613f%22/%3E%3Cstop offset=%22.3%22 stop-color=%22%2394475f%22/%3E%3Cstop offset=%22.58%22 stop-color=%22%2353306a%22/%3E%3Cstop offset=%22.82%22 stop-color=%22%2322466e%22/%3E%3C/linearGradient%3E %3ClinearGradient id=%22s%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%231d4a73%22/%3E%3Cstop offset=%221%22 stop-color=%22%230f2c48%22/%3E%3C/linearGradient%3E %3Cmask id=%22m%22%3E%3Crect width=%22400%22 height=%22860%22 fill=%22%23fff%22/%3E%3Cg fill=%22%23000%22%3E%3Crect y=%22652%22 width=%22400%22 height=%223%22/%3E%3Crect y=%22664%22 width=%22400%22 height=%224%22/%3E%3Crect y=%22677%22 width=%22400%22 height=%225%22/%3E%3Crect y=%22691%22 width=%22400%22 height=%227%22/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E %3Crect width=%22400%22 height=%22860%22 fill=%22url(%23k)%22/%3E %3Cg mask=%22url(%23m)%22%3E%3Ccircle cx=%22150%22 cy=%22705%22 r=%22105%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.4%22 opacity=%22.6%22/%3E%3C/g%3E %3Crect y=%22705%22 width=%22400%22 height=%22155%22 fill=%22url(%23s)%22/%3E %3Cg stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.3%22 opacity=%22.55%22%3E%3Cpath d=%22M0 705 H400%22/%3E%3Cpath d=%22M30 730 q10 -4 20 0 t20 0 t20 0 M160 745 q10 -4 20 0 t20 0 M60 770 q10 -4 20 0 t20 0 t20 0 t20 0 M250 790 q10 -4 20 0 t20 0 t20 0 M120 815 q10 -4 20 0 t20 0%22/%3E%3C/g%3E %3Cg opacity=%22.8%22 transform=%22translate(275 712) scale(1.6) translate(-297 -712)%22%3E%3Cpath d=%22M222 712 Q295 676 372 712 Z%22 fill=%22%231a3552%22 stroke=%22%23fff%22 stroke-linejoin=%22round%22 stroke-width=%221.2%22/%3E %3Cpath d=%22M282 702 Q276 645 292 592 M310 704 Q322 660 340 622%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.4%22/%3E %3Cpath d=%22M281 690 h5 M279 672 h5 M281 654 h5 M284 636 h5 M287 618 h5 M313 690 h5 M317 674 h5 M322 658 h5 M328 642 h5%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%22.8%22 opacity=%22.7%22/%3E %3Cg transform=%22translate(292 592) scale(1)%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.6%22%3E%3Cpath d=%22M0 0 q-22 -6 -40 12 M0 0 q-18 -20 -40 -16 M0 0 q2 -24 -12 -40 M0 0 q20 -18 40 -10 M0 0 q26 2 38 24 M0 0 q-6 -3 -26 2%22/%3E%3C/g%3E%3Cg transform=%22translate(340 622) scale(0.8)%22 stroke=%22%23fff%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%221.6%22%3E%3Cpath d=%22M0 0 q-22 -6 -40 12 M0 0 q-18 -20 -40 -16 M0 0 q2 -24 -12 -40 M0 0 q20 -18 40 -10 M0 0 q26 2 38 24 M0 0 q-6 -3 -26 2%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") center bottom/cover no-repeat}
+html:not(.pk-miami) .m-sky{display:none}
+/* birds: two per layer, each layer on its own slow route; flapping = wing frames up / level / down, then a glide */
+html.pk-miami .m-sky::before,html.pk-miami .m-sky::after{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:21.6px 13.5px,17.5px 10.9px;
+  animation:pkmFlyA 46s linear infinite,pkmFlap 3.2s infinite}
+html.pk-miami .m-sky::after{animation:pkmFlyB 62s linear infinite,pkmFlap 4.1s -1.3s infinite}
+@keyframes pkmFlap{0%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}5%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}10%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}15%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}
+  20%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}25%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 6 Q4.5 0.5 8 6 Q11.5 0.5 15 6%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}30%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}35%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 8.5 Q4.5 5 8 6 Q11.5 5 15 8.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}40%,100%{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 10%22%3E%3Cpath d=%22M1 5.5 Q4.5 3.5 8 6 Q11.5 3.5 15 5.5%22 stroke=%22%23fff%22 stroke-width=%221.3%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 opacity=%22.85%22/%3E%3C/svg%3E")}}
+@keyframes pkmFlyA{0%{background-position:-30px 210px,460px 330px}25%{background-position:90px 170px,460px 330px}
+  45%{background-position:200px 220px,340px 290px}70%{background-position:300px 160px,220px 330px}100%{background-position:460px 120px,-40px 280px}}
+@keyframes pkmFlyB{0%{background-position:150px -30px,-40px 430px}20%{background-position:110px 90px,-40px 430px}
+  40%{background-position:170px 200px,-40px 430px}60%{background-position:260px 250px,90px 390px}80%{background-position:330px 330px,220px 440px}100%{background-position:460px 380px,460px 360px}}
+html.pk-miami #pkm .m-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px));mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px))}
+
+/* TOP BAR: tinted dark glass bar over the sunset; green line sweeps under it */
+html.pk-miami #pkm .m-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px;background:rgba(24,10,18,.7);box-shadow:inset 0 -1px 0 rgba(255,255,255,.18)}
+html.pk-miami #pkm .m-top::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,transparent 0%,var(--em) 50%,transparent 100%);background-size:200% 100%;animation:pkmSweep 3s ease-in-out infinite}
+@keyframes pkmSweep{0%{background-position:100% 0}100%{background-position:-100% 0}}
+html.pk-miami #pkm .m-logo{display:flex;align-items:center;gap:12px;font:700 20px/1 Candara,"Trebuchet MS",sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--em)}
+html.pk-miami #pkm .m-right{display:flex;align-items:center;gap:8px}
+html.pk-miami #pkm .m-out{background:rgba(10,4,8,.4);border:1px solid var(--em);color:var(--em);border-radius:999px;padding:5px 12px;font:700 14px "DM Mono",ui-monospace,monospace;letter-spacing:.05em;cursor:pointer}
+
+/* 3-LINE MENU (right of Sign out, Carl 19 Dec): turns into an X when open; the list wears the Miami picture */
+html.pk-miami #pkm .m-menu{position:relative}
+html.pk-miami #pkm .m-hb{width:40px;height:40px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:rgba(10,12,14,.3);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+html.pk-miami #pkm .m-hb i{display:block;width:18px;height:2px;border-radius:2px;background:var(--em);transition:transform .3s,opacity .3s}
+html.pk-miami #pkm .m-menu.open .m-hb i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+html.pk-miami #pkm .m-menu.open .m-hb i:nth-child(2){opacity:0}
+html.pk-miami #pkm .m-menu.open .m-hb i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+html.pk-miami #pkm .m-list{position:absolute;right:0;top:48px;width:210px;padding:8px;border-radius:16px;overflow:hidden;background:#22466e;border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .25s}
+html.pk-miami #pkm .m-menu.open .m-list{opacity:1;transform:none;pointer-events:auto}
+html.pk-miami #pkm .m-list button{position:relative;z-index:1;display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 15px/1.2 system-ui,sans-serif;cursor:pointer}
+html.pk-miami #pkm .m-list button:hover{background:rgba(255,255,255,.14)}
+html.pk-miami #pkm .m-list button.on{background:rgba(6,214,160,.25)}
+html.pk-miami #pkm .m-list button.on::after{content:" \2713";color:var(--em)}
+
+/* CONTENT: name, heading (gap 40% smaller, as Winter - Carl 20 Dec), tiles 2 across, renewal, footer */
+html.pk-miami #pkm .m-main{position:relative;padding:12px 24px 24px}
+html.pk-miami #pkm .m-name{font-size:30px;font-weight:700;color:var(--em);letter-spacing:-.02em;line-height:1.1;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+html.pk-miami #pkm .m-sec{font-size:13px;font-weight:700;color:var(--em);letter-spacing:.02em;padding-top:4px;margin:5.3px 0 12px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+html.pk-miami #pkm .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html.pk-miami #pkm .m-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:20px 0 12px}
+html.pk-miami #pkm .m-bottom[hidden]{display:none}
+html.pk-miami #pkm .m-renew{display:flex;flex-direction:column;padding:10px 14px;border:1.5px solid #FF2020;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),rgba(20,8,14,.55);-webkit-backdrop-filter:blur(5px) saturate(180%);backdrop-filter:blur(5px) saturate(180%);animation:pkmRenew 1.8s ease-out infinite}
+html.pk-miami #pkm .m-renew-l{font-size:10px;font-weight:700;letter-spacing:.02em;color:#FF2020}
+html.pk-miami #pkm .m-renew-v{font:700 13px "DM Mono",ui-monospace,monospace;color:#FF2020}
+@keyframes pkmRenew{0%{box-shadow:0 0 0 0 rgba(255,32,32,.55),0 0 10px rgba(255,32,32,.35)}70%{box-shadow:0 0 0 9px rgba(255,32,32,0),0 0 16px rgba(255,32,32,.15)}100%{box-shadow:0 0 0 0 rgba(255,32,32,0),0 0 10px rgba(255,32,32,.35)}}
+html.pk-miami #pkm .m-foot{text-align:center;padding:20px 24px calc(34px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.1);margin-top:20px}
+html.pk-miami #pkm .m-foot a{font:12px "DM Mono",ui-monospace,monospace;color:rgba(255,255,255,.75);text-decoration:none;letter-spacing:.08em}
+html.pk-miami #pkm .m-foot a.mail{font-size:16px}
+html.pk-miami #pkm .m-foot span{color:rgba(255,255,255,.75);font-size:12px;margin:0 8px}
+
+/* TILES: clear bent glass (sunset shows through), colour border and corner, bright white rim; white light follows the finger;
+   heat haze: faint warm wavy bands drift up and sway inside, like hot humid air; rise, count up, tilt, squish */
+html.pk-miami #pkm .m-tile{position:relative;border-radius:22px;padding:20px 16px 36px;min-height:110px;color:var(--n);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),rgba(20,8,14,.32);-webkit-backdrop-filter:blur(5px) saturate(180%);backdrop-filter:blur(5px) saturate(180%);
+  box-shadow:inset 2px 2px 0 var(--n),inset 0 0 0 1px rgba(var(--nr),.7),inset -1px -1px 0 1px rgba(255,255,255,.45),inset 0 -10px 16px -10px rgba(255,255,255,.4),0 10px 24px rgba(0,0,0,.4);
+  transform:perspective(600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));
+  transition:transform .55s var(--spring),border-radius .55s var(--spring)}
+html.pk-miami #pkm .m-tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(150px circle at var(--mx,30%) var(--my,0%),rgba(255,255,255,.28),transparent 60%)}
+html.pk-miami #pkm .m-tile::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;filter:blur(3px);opacity:.9;
+  background:repeating-linear-gradient(0deg,transparent 0 12px,rgba(255,225,190,.07) 18px,transparent 26px) 0 0/100% 52px,
+    radial-gradient(60% 40% at 30% 70%,rgba(255,190,150,.08),transparent 70%) 0 0/100% 120%;
+  animation:pkmHaze 3.4s linear infinite,pkmSway 4.6s ease-in-out infinite alternate}
+@keyframes pkmHaze{to{background-position:0 -52px,0 -40px}}
+@keyframes pkmSway{0%{transform:skewX(-2deg) scaleY(1.02)}50%{transform:skewX(1.5deg)}100%{transform:skewX(2deg) scaleY(.99)}}
+html.pk-miami #pkm .m-tile.rise{animation:pkmRise .8s var(--spring) both}
+@keyframes pkmRise{from{opacity:0;transform:translateY(24px) scale(.9)}}
+html.pk-miami #pkm .m-tile:hover{--s:1.04}
+html.pk-miami #pkm .m-tile:active{--s:.9;border-radius:30px;transition-duration:.12s}
+/* writing: bold, colour lifted toward white, glow in its own colour (Carl, 18 Dec); sits above the shine and haze */
+html.pk-miami #pkm .m-tl{position:relative;z-index:1;font:italic 700 14px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;min-height:2.8em;margin-bottom:10px;
+  color:color-mix(in srgb,var(--n) 55%,#fff);text-shadow:0 0 8px rgba(var(--nr),.8),0 1px 2px rgba(0,0,0,.5)}
+html.pk-miami #pkm .m-tc{position:relative;z-index:1;font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1;text-shadow:0 0 14px rgba(var(--nr),.45)}
+html.pk-miami #pkm .m-ts{position:absolute;z-index:1;bottom:12px;left:8px;right:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+/* SLIDE-OUT (the real one, so Done, remove and notes keep working): dark see-through glass with a colour + white inner edge, Miami picture inside.
+   PAGE FALL (from the mock-up, same as Night Sky): it drops down from its top edge like a sheet of paper, swings past, settles in 1.35s,
+   while a fold of light runs up it; closing tips it back up in 0.55s. Opens at once - no wait. */
+html.pk-miami .mm-panel-overlay{background:rgba(0,0,0,.5)}
+html.pk-miami .mm-panel{border-radius:30px 0 0 30px;background:rgba(24,10,18,.68);color:#e9edf1;border-left:0!important;
+  box-shadow:inset 2px 0 0 var(--mm-neon,#06D6A0),inset 3px 0 0 rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.3),-14px 0 40px rgba(0,0,0,.55)!important;
+  transform-origin:50% 0;transform:perspective(1200px) rotateX(92deg);-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  transition:transform .55s cubic-bezier(.4,0,.6,1),visibility 0s linear .55s}
+html.pk-miami .mm-panel.open{transform:none;animation:pkmFall 1.35s both;transition:visibility 0s linear 0s}
+@keyframes pkmFall{
+  0%{transform:perspective(1200px) rotateX(92deg) scaleY(.94);animation-timing-function:cubic-bezier(.5,0,.9,.6)}
+  42%{transform:perspective(1200px) rotateX(-8deg) skewX(.8deg) scaleY(1.015);animation-timing-function:ease-in-out}
+  60%{transform:perspective(1200px) rotateX(4.5deg) skewX(-.6deg) scaleY(.995);animation-timing-function:ease-in-out}
+  75%{transform:perspective(1200px) rotateX(-2deg) skewX(.3deg);animation-timing-function:ease-in-out}
+  88%{transform:perspective(1200px) rotateX(.7deg);animation-timing-function:ease-in-out}
+  100%{transform:perspective(1200px) rotateX(0)}}
+html.pk-miami .mm-panel::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;opacity:0;
+  background:linear-gradient(180deg,transparent 0 38%,rgba(255,255,255,.22) 45%,rgba(0,0,0,.32) 51%,rgba(255,255,255,.12) 56%,transparent 63% 100%) 0 100%/100% 320% no-repeat}
+html.pk-miami .mm-panel.open::after{animation:pkmWave 1.35s ease-in-out both}
+@keyframes pkmWave{0%{opacity:1;background-position:0 100%}70%{opacity:1}100%{opacity:0;background-position:0 0}}
+html.pk-miami .mm-panel>:not(.m-sky){position:relative;z-index:1}
+html.pk-miami .mm-panel-header{background:transparent;padding:calc(env(safe-area-inset-top,0px) + 22px) 64px 14px 20px;border-bottom:1px solid rgba(255,255,255,.14)}
+html.pk-miami .mm-panel-title{font-size:18px;font-weight:700;color:#fff}
+html.pk-miami .mm-panel-sub{font-size:13px;color:#fff;opacity:.85}
+html.pk-miami .mm-panel-close{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:42px;height:42px;border-radius:50%;background:#fff;font-size:18px;font-weight:800;
+  box-shadow:inset 0 -2px 4px rgba(0,0,0,.15),0 2px 10px rgba(0,0,0,.5);color:#140a10;transition:transform .4s var(--spring)}
+html.pk-miami .mm-panel-close:active{transform:scale(.85)}
+html.pk-miami .mm-panel-body .mm-empty{color:#fff}
+/* cards wear the tile itself (clear glass) and never move */
+html.pk-miami .mm-card{border:0!important;border-radius:22px;padding:20px 18px;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),rgba(20,8,14,.32);-webkit-backdrop-filter:blur(5px) saturate(180%);backdrop-filter:blur(5px) saturate(180%);
+  box-shadow:inset 2px 2px 0 var(--mm-neon),inset 0 0 0 1px rgba(var(--mm-neon-rgb),.7),inset -1px -1px 0 1px rgba(255,255,255,.45),0 10px 24px rgba(0,0,0,.4)!important}
+html.pk-miami .mm-card.mm-card-done{border-color:#CC0000!important;box-shadow:inset 0 0 0 2px #CC0000,0 0 8px rgba(204,0,0,.35)!important}
+html.pk-miami .mm-card-header{align-items:center;margin-bottom:10px}
+html.pk-miami .mm-card-title{flex:1;font:italic 700 16px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;color:color-mix(in srgb,var(--mm-neon) 55%,#fff);text-shadow:0 0 8px rgba(var(--mm-neon-rgb),.8),0 1px 2px rgba(0,0,0,.5)}
+html.pk-miami .mm-card-key,html.pk-miami .mm-card-val{font-size:14px;color:#fff}
+html.pk-miami .mm-card-toggle{font-size:12px;color:#fff;border-top-color:rgba(255,255,255,.12)}
+html.pk-miami .mm-done-btn{border:0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:12px;background:#06D6A0;color:#06231a;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:transform .4s var(--spring),border-radius .4s var(--spring)}
+html.pk-miami .mm-done-btn:active{transform:scale(.9);border-radius:999px}
+html.pk-miami .mm-card-done .mm-done-btn{background:#E5484D;color:#fff}
+html.pk-miami .mm-dismiss-btn{background:#fff!important;border:1px solid #FF0000!important;color:#FF0000!important;font-weight:800;border-radius:8px!important;width:28px!important;height:28px!important}
+html.pk-miami .mm-notes-input{background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.25)}
+
+/* SIGN-IN: the Miami picture behind, rounded clear glass box with an emerald rim and glow, all writing emerald, round button (from the mock-up) */
+html.pk-miami :is(.login-screen,.forgot-screen){position:relative;overflow:hidden;background:#22466e;background-image:none}
+html.pk-miami :is(.login-screen,.forgot-screen)>:not(.m-sky){position:relative;z-index:1}
+html.pk-miami .login-box{border-radius:24px;padding:32px 28px 28px;color:var(--em);border:0;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04)),rgba(20,8,14,.32);-webkit-backdrop-filter:blur(5px) saturate(180%);backdrop-filter:blur(5px) saturate(180%);
+  box-shadow:inset 0 0 0 1.5px var(--em),inset 0 12px 18px -12px rgba(6,214,160,.45),0 16px 36px rgba(0,0,0,.5)}
+html.pk-miami :is(.login-logo,.login-heading,.login-sub,.field label,.forgot-link,.back-link,.eye-btn){color:var(--em)}
+html.pk-miami .field input{border:0;border-radius:18px;padding:13px 16px;color:var(--em);background:rgba(10,4,8,.45);border-radius:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+html.pk-miami .field input::placeholder{color:rgba(6,214,160,.6);opacity:1}
+html.pk-miami .field input:focus{border-width:0;box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 0 0 2px var(--em),0 0 14px rgba(6,214,160,.3)}
+html.pk-miami .btn-primary{border-radius:999px;padding:15px;font-weight:800;color:#06231a;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.15),0 10px 24px rgba(0,0,0,.45);transition:transform .45s var(--spring)}
+html.pk-miami .btn-primary:active{transform:scale(.95)}
+/* sign-in words exactly as the mock-up: plain logo, normal-case labels, plain link (not the old app's spaced capitals) */
+html.pk-miami .login-logo{font-size:18px;font-weight:800;line-height:1.2;font-family:Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;margin-bottom:18px}
+html.pk-miami .field label{font:600 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none}
+html.pk-miami :is(.forgot-link,.back-link){font:400 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif}
+
+@media (prefers-reduced-motion:reduce){
+  html.pk-miami .m-sky::before,html.pk-miami .m-sky::after,html.pk-miami #pkm .m-tile::before,html.pk-miami #pkm .m-top::after,html.pk-miami #pkm .m-renew,html.pk-miami #pkm .m-tile.rise,
+  html.pk-miami .mm-panel.open,html.pk-miami .mm-panel.open::after{animation:none}
+  html.pk-miami #pkm .m-tile,html.pk-miami .mm-panel,html.pk-miami .mm-panel.open{transition:none}
+}

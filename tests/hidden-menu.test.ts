@@ -9,7 +9,7 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
 	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
 	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
-	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles")];
+	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles"), item("miami", "Miami")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -190,4 +190,32 @@ Deno.test("every Doodles rule is locked to Doodles, so Classic cannot change", a
 	assert(selectors.length > 20, "rules found");
 	// the one other rule only hides Doodles' own doodle layers while another look is picked
 	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-doodles") || part.trim() === "html:not(.pk-doodles) .d-fx", "not locked to Doodles: " + part.trim());
+});
+
+Deno.test("picking Miami loads only its own files once and switches Doodles off (Carl, 20 Dec)", async () => {
+	const r = await run(OWNER, "?menu=on");
+	r.items[4].onclick!();
+	r.items[5].onclick!();
+	assertEquals(r.classes.has("pk-miami"), true);
+	assertEquals(r.classes.has("pk-doodles"), false, "only one pack at a time");
+	assertEquals(r.store.cm_pack, "miami");
+	assertEquals(r.links.length, 2, "Doodles + Miami style files");
+	assert(r.links[1].href.startsWith("/assets/css/pack-miami.css?v="));
+	assert(r.scripts[1].src.startsWith("/assets/js/pack-miami.js?v="));
+	r.items[4].onclick!(); r.items[5].onclick!();
+	assertEquals(r.links.length, 2, "nothing loaded twice");
+	r.items[0].onclick!();
+	assertEquals(r.classes.has("pk-miami"), false, "Classic goes straight back");
+	const owner = await run(OWNER, "", { cm_pack: "miami" });
+	assertEquals(owner.classes.has("pk-miami"), false, "owners never get Miami");
+	assertEquals(owner.scripts.length, 0);
+});
+
+Deno.test("every Miami rule is locked to Miami, so Classic cannot change", async () => {
+	const css = (await Deno.readTextFile("assets/css/pack-miami.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
+	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
+	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
+	assert(selectors.length > 20, "rules found");
+	// the one other rule only hides Miami's own picture layers while another look is picked
+	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-miami") || part.trim() === "html:not(.pk-miami) .m-sky", "not locked to Miami: " + part.trim());
 });

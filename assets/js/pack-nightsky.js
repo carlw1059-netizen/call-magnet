@@ -13,7 +13,7 @@
     '<div class="n-top"><div class="n-logo"><span>\u2605</span>CallMagnet</div><div class="n-right">' +
       '<button class="n-out" type="button">Sign out</button>' +
       '<div class="n-menu"><button class="n-hb" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>' +
-      '<div class="n-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button></div></div>' +
+      '<div class="n-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button></div></div>' +
     '</div></div>' +
     '<div class="n-scr"><div class="n-main"><div class="n-name"></div><div class="n-sec">Customer requests</div><div class="n-grid"></div>' +
       '<div class="n-bottom" hidden><div class="n-renew"><div class="n-renew-l">Renewal in</div><div class="n-renew-v"></div></div></div></div>' +

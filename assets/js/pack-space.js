@@ -13,7 +13,7 @@
     '<div class="s-top"><div class="s-logo"><span>\u2605</span>CallMagnet</div><div class="s-right">' +
       '<button class="s-out" type="button">Sign out</button>' +
       '<div class="s-menu"><button class="s-hb" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>' +
-      '<div class="s-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button></div></div>' +
+      '<div class="s-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button></div></div>' +
     '</div></div>' +
     '<div class="s-scr"><div class="s-main"><div class="s-name"></div><div class="s-sec">Customer requests</div><div class="s-grid"></div>' +
       '<div class="s-bottom" hidden><div class="s-renew"><div class="s-renew-l">Renewal in</div><div class="s-renew-v"></div></div></div></div>' +
