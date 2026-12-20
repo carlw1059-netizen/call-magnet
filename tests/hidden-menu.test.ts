@@ -7,7 +7,9 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	const m = html.match(/<script>\s*(\(function\(\)\{\s*\/\/ Hidden menu[\s\S]*?)<\/script>/);
 	assert(m, "hidden menu script found in index.html");
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
-	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {} });
+	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
+	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
+	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -16,9 +18,18 @@ async function run(host: string, search: string, stored: Record<string, string> 
 		removeItem: (k: string) => { delete store[k]; },
 	};
 	const docClicks: (() => void)[] = [];
-	const document = { getElementById: (id: string) => els[id], addEventListener: (_: string, f: () => void) => docClicks.push(f) };
+	const classes = new Set<string>();
+	const links: { href: string }[] = [];
+	const document = {
+		getElementById: (id: string) => els[id],
+		addEventListener: (type: string, f: () => void, capture?: boolean) => { if (type === "click" && !capture) docClicks.push(f); },
+		documentElement: { classList: { toggle: (c: string, on: boolean) => on ? classes.add(c) : classes.delete(c) } },
+		createElement: () => ({ rel: "", href: "", className: "", innerHTML: "" }),
+		head: { appendChild: (l: { href: string }) => links.push(l) },
+		readyState: "complete",
+	};
 	new Function("location", "localStorage", "document", m[1])({ hostname: host, search }, localStorage, document);
-	return { shown: !els.cmMenu.hidden, els, store, docClicks };
+	return { shown: !els.cmMenu.hidden, els, store, docClicks, items, classes, links };
 }
 
 Deno.test("owners on the live app never see the menu", async () => {
@@ -49,4 +60,40 @@ Deno.test("tapping the button opens and closes the list; tapping elsewhere close
 	tap();
 	r.docClicks.forEach((f) => f());
 	assertEquals(r.els.cmMenuList.hidden, true);
+});
+
+// Winter (Carl, 20 Dec): picked from the menu, remembered on this phone, never for owners.
+const OWNER = "app.callmagnet.com.au";
+Deno.test("picking Winter switches the look, loads the style once and is remembered", async () => {
+	const r = await run(OWNER, "?menu=on");
+	assertEquals(r.classes.has("pk-winter"), false, "starts on Classic");
+	assertEquals(r.links.length, 0, "no style file loaded for Classic");
+	r.items[1].onclick!();
+	assertEquals(r.classes.has("pk-winter"), true);
+	assertEquals(r.store.cm_pack, "winter");
+	assertEquals(r.links.length, 1);
+	assert(r.links[0].href.startsWith("/assets/css/pack-winter.css?v="));
+	assert(r.items[1].textContent.startsWith("\u2713"), "Winter has the tick");
+	r.items[0].onclick!();
+	assertEquals(r.classes.has("pk-winter"), false, "Classic goes straight back");
+	assertEquals(r.links.length, 1, "style file not loaded twice");
+	const again = await run(OWNER, "", { ...r.store, cm_pack: "winter" });
+	assertEquals(again.classes.has("pk-winter"), true, "remembered next visit");
+});
+
+Deno.test("owners never get Winter, even if the phone remembers it", async () => {
+	const r = await run(OWNER, "", { cm_pack: "winter" });
+	assertEquals(r.classes.has("pk-winter"), false);
+	assertEquals(r.links.length, 0);
+	const off = await run(OWNER, "?menu=off", { cm_menu: "on", cm_pack: "winter" });
+	assertEquals(off.classes.has("pk-winter"), false, "menu off puts this phone back to Classic");
+	assertEquals(off.links.length, 0);
+});
+
+Deno.test("every Winter rule is locked to Winter, so Classic cannot change", async () => {
+	const css = (await Deno.readTextFile("assets/css/pack-winter.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
+	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
+	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
+	assert(selectors.length > 20, "rules found");
+	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-winter"), "not locked to Winter: " + part.trim());
 });

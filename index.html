@@ -253,7 +253,8 @@
       <div id="cmMenu" hidden style="position:relative">
         <button id="cmMenuBtn" type="button" aria-label="Menu" aria-expanded="false" style="background:none;border:1px solid var(--accent);border-radius:4px;padding:7px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation"><span style="display:block;width:18px;height:2px;background:var(--accent)"></span><span style="display:block;width:18px;height:2px;background:var(--accent);margin:4px 0"></span><span style="display:block;width:18px;height:2px;background:var(--accent)"></span></button>
         <div id="cmMenuList" hidden style="position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:#0E1419;border:1px solid var(--accent);border-radius:6px;padding:4px;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.45)">
-          <div style="padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap">&#10003; Classic (today's look)</div>
+          <button type="button" data-pack="classic" data-name="Classic (today's look)" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#10003; Classic (today's look)</button>
+          <button type="button" data-pack="winter" data-name="Winter" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Winter</button>
         </div>
       </div>
     </div>
@@ -275,6 +276,24 @@
     function set(open){l.hidden=!open;b.setAttribute('aria-expanded',String(open));}
     b.onclick=function(e){e.stopPropagation();set(l.hidden);};
     document.addEventListener('click',function(){if(!l.hidden)set(false);});
+    // Styles (Carl, 20 Dec): the menu picks the look; this phone remembers it. Only while the menu is on,
+    // so owners never get a style. The style file is only loaded once a style is picked.
+    var pack='classic',css=null;
+    try{if(localStorage.getItem('cm_pack')==='winter')pack='winter';}catch(e){}
+    function snow(){['dash','mmPanel'].forEach(function(id){var el=document.getElementById(id);
+      if(el&&!el.querySelector(':scope>.pk-fx')){var f=document.createElement('div');f.className='pk-fx';f.innerHTML='<i></i>';el.insertBefore(f,el.firstChild);}});}
+    function apply(p){
+      pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
+      if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220a';document.head.appendChild(css);
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',snow);else snow();}
+      document.documentElement.classList.toggle('pk-winter',p==='winter');
+      l.querySelectorAll('[data-pack]').forEach(function(x){x.textContent=(x.dataset.pack===p?'\u2713 ':'\u2003')+x.dataset.name;});
+    }
+    l.querySelectorAll('[data-pack]').forEach(function(x){x.onclick=function(){apply(x.dataset.pack);};});
+    apply(pack);
+    // the slide-out takes the colour of the tile that opened it, so its cards can wear the same rim
+    document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.mm-tile'),pn=document.getElementById('mmPanel');
+      if(t&&pn){pn.style.setProperty('--mm-neon',t.style.getPropertyValue('--mm-neon'));pn.style.setProperty('--mm-neon-rgb',t.style.getPropertyValue('--mm-neon-rgb'));}},true);
   })();
   </script>
 
