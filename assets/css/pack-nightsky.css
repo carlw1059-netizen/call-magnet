@@ -17,8 +17,9 @@ html.pk-nightsky .n-sky{position:absolute;inset:0;z-index:0;pointer-events:none;
 @keyframes pknSky{to{background-position:0 100%}}
 html:not(.pk-nightsky) .n-sky{display:none}
 html.pk-nightsky .n-sky .star{position:absolute;border-radius:50%;pointer-events:none;opacity:.2}
-html.pk-nightsky #pkn .n-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px));mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px))}
+/* no fade mask here: a mask stops the frosted tiles blurring the stars behind them (seen on Miami 20 Dec, checked on Night Sky 21 Dec).
+   The scroller starts at the green line instead, so tiles are cut off there */
+html.pk-nightsky #pkn .n-scr{position:absolute;top:var(--tb,98px);left:0;right:0;bottom:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
 /* TOP BAR: no banner; logo straight on the sky; green line sweeps under it */
 html.pk-nightsky #pkn .n-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px}
