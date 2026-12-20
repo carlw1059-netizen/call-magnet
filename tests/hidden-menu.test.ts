@@ -2,7 +2,7 @@
 // (<branch>.callmagnet-app.pages.dev) and on a phone that opened the secret ?menu=on address.
 import { assert, assertEquals } from "jsr:@std/assert";
 
-async function run(host: string, search: string, stored: Record<string, string> = {}) {
+async function run(host: string, search: string, stored: Record<string, string> = {}, holdCss = false) {
 	const html = await Deno.readTextFile("index.html");
 	const m = html.match(/<script>\s*(\(function\(\)\{\s*\/\/ Hidden menu[\s\S]*?)<\/script>/);
 	assert(m, "hidden menu script found in index.html");
@@ -19,14 +19,14 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	};
 	const docClicks: (() => void)[] = [];
 	const classes = new Set<string>();
-	const links: { href: string }[] = [];
+	const links: { href: string; onload?: () => void }[] = [];
 	const scripts: { src: string }[] = [];
 	const document = {
 		getElementById: (id: string) => els[id],
 		addEventListener: (type: string, f: () => void, capture?: boolean) => { if (type === "click" && !capture) docClicks.push(f); },
 		documentElement: { classList: { toggle: (c: string, on: boolean) => on ? classes.add(c) : classes.delete(c) } },
 		createElement: () => ({ rel: "", href: "", src: "", defer: false, className: "", innerHTML: "" }),
-		head: { appendChild: (l: { href: string }) => links.push(l) },
+		head: { appendChild: (l: { href: string; onload?: () => void }) => { links.push(l); if (!holdCss && l.onload) l.onload(); } }, // a style file arrives at once unless holdCss
 		body: { appendChild: (x: { src: string }) => scripts.push(x) },
 		readyState: "complete",
 	};
@@ -246,4 +246,15 @@ Deno.test("every Aurora rule is locked to Aurora, so Classic cannot change", asy
 	assert(selectors.length > 20, "rules found");
 	// the one other rule only hides Aurora's own background layers while another look is picked
 	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-aurora") || part.trim() === "html:not(.pk-aurora) .a-sky", "not locked to Aurora: " + part.trim());
+});
+
+Deno.test("a look's code waits until its style file has arrived, so the top bar is measured in the right place (Carl, 21 Dec)", async () => {
+	// before: the code could run first and measure the top bar with no style yet - tiles started ~1100px down (seen on Miami)
+	const r = await run(OWNER, "?menu=on", {}, true);
+	r.items[5].onclick!();
+	assertEquals(r.links.length, 1, "style file asked for");
+	assertEquals(r.scripts.length, 0, "code not started before its style file arrives");
+	r.links[0].onload!();
+	assertEquals(r.scripts.length, 1, "code starts once the style file is in");
+	assert(r.scripts[0].src.startsWith("/assets/js/pack-miami.js?v="));
 });

@@ -295,9 +295,11 @@
     function apply(p){
       if(!PACKS.hasOwnProperty(p))p='classic';
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
-      if(PACKS[p]&&!loaded[p]){loaded[p]=1;var css=document.createElement('link');css.rel='stylesheet';css.href=PACKS[p][0];document.head.appendChild(css);
+      if(PACKS[p]&&!loaded[p]){loaded[p]=1;var css=document.createElement('link');css.rel='stylesheet';css.href=PACKS[p][0];
         var js=document.createElement('script');js.src=PACKS[p][1];js.defer=true;
-        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(js);});else document.body.appendChild(js);}
+        // the look's code starts only once its style file is in, else it measures the top bar unstyled and the tiles start far down (Carl, 21 Dec)
+        css.onload=css.onerror=function(){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(js);});else document.body.appendChild(js);};
+        document.head.appendChild(css);}
       for(var k in PACKS)document.documentElement.classList.toggle('pk-'+k,p===k);
       l.querySelectorAll('[data-pack]').forEach(function(x){x.textContent=(x.dataset.pack===p?'\u2713 ':'\u2003')+x.dataset.name;});
     }
