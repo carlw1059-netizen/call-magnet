@@ -277,3 +277,10 @@ Deno.test("sign-in tells the menu when the business switch is ON (owners only, n
 	const js = await Deno.readTextFile("assets/js/dashboard.js");
 	assert(/if \(clients\[0\]\.styles_on && !_staffMember && window\.cmStylesOn\) window\.cmStylesOn\(\);/.test(js), "dashboard.js calls cmStylesOn after sign-in");
 });
+
+Deno.test("no look's own menu still offers Winter (Carl, 21 Dec: it showed on every look except Classic)", async () => {
+	for (const p of ["space", "nightsky", "doodles", "miami", "aurora"]) {
+		const js = await Deno.readTextFile(`assets/js/pack-${p}.js`);
+		assert(!js.includes('data-pack="winter"'), `${p} menu still has Winter`);
+	}
+});

@@ -13,7 +13,7 @@
     '<div class="d-top"><div class="d-logo"><span>\u2605</span>CallMagnet</div><div class="d-right">' +
       '<button class="d-out" type="button">Sign out</button>' +
       '<div class="d-menu"><button class="d-hb" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>' +
-      '<div class="d-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button><button type="button" data-pack="aurora">Aurora</button></div></div>' +
+      '<div class="d-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button><button type="button" data-pack="aurora">Aurora</button></div></div>' +
     '</div></div>' +
     '<div class="d-scr"><div class="d-main"><div class="d-name"></div><div class="d-sec">Customer requests</div><div class="d-grid"></div>' +
       '<div class="d-bottom" hidden><div class="d-renew"><div class="d-renew-l">Renewal in</div><div class="d-renew-v"></div></div></div></div>' +
