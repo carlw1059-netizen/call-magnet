@@ -159,3 +159,7 @@ html.pk-winter .btn-primary:active{transform:scale(.94);border-radius:30px}
   html.pk-winter .pk-fx i,html.pk-winter .pk-fx i::before,html.pk-winter .pk-fx i::after,html.pk-winter #pkw .w-top::after,html.pk-winter #pkw .w-renew,html.pk-winter #pkw .w-tile.rise{animation:none}
   html.pk-winter #pkw .w-tile,html.pk-winter .mm-panel,html.pk-winter .mm-panel.open{transition:none}
 }
+/* sign-in words exactly as the mock-up: plain logo, normal-case labels, plain link (not the old app's spaced capitals) */
+html.pk-winter .login-logo{font:800 18px/1.2 inherit;font-family:Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;margin-bottom:18px}
+html.pk-winter .field label{font:600 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none}
+html.pk-winter :is(.forgot-link,.back-link){font:400 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif}
