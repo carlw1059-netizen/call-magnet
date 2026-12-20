@@ -254,7 +254,6 @@
         <button id="cmMenuBtn" type="button" aria-label="Menu" aria-expanded="false" style="background:none;border:1px solid var(--accent);border-radius:4px;padding:7px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation"><span style="display:block;width:18px;height:2px;background:var(--accent)"></span><span style="display:block;width:18px;height:2px;background:var(--accent);margin:4px 0"></span><span style="display:block;width:18px;height:2px;background:var(--accent)"></span></button>
         <div id="cmMenuList" hidden style="position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:#0E1419;border:1px solid var(--accent);border-radius:6px;padding:4px;z-index:30;box-shadow:0 6px 24px rgba(0,0,0,.45)">
           <button type="button" data-pack="classic" data-name="Classic (today's look)" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#10003; Classic (today's look)</button>
-          <button type="button" data-pack="winter" data-name="Winter" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Winter</button>
           <button type="button" data-pack="space" data-name="Space" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Space</button>
           <button type="button" data-pack="nightsky" data-name="Night Sky" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Night Sky</button>
           <button type="button" data-pack="doodles" data-name="Doodles" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Doodles</button>
@@ -290,8 +289,7 @@
     // Styles (Carl, 20 Dec): the menu picks the look; this phone remembers it. Only while the menu is on,
     // so owners never get a style. The style file is only loaded once a style is picked.
     // each pack = its two files (loaded once, the first time it is picked); Space, Night Sky, Doodles + Miami added 20 Dec, Aurora 21 Dec
-    var PACKS={winter:['/assets/css/pack-winter.css?v=20261220f','/assets/js/pack-winter.js?v=20261221a'],
-               space:['/assets/css/pack-space.css?v=20261220b','/assets/js/pack-space.js?v=20261221a'],
+    var PACKS={space:['/assets/css/pack-space.css?v=20261220b','/assets/js/pack-space.js?v=20261221a'],
                nightsky:['/assets/css/pack-nightsky.css?v=20261221a','/assets/js/pack-nightsky.js?v=20261221a'],
                doodles:['/assets/css/pack-doodles.css?v=20261220a','/assets/js/pack-doodles.js?v=20261221a'],
                miami:['/assets/css/pack-miami.css?v=20261221b','/assets/js/pack-miami.js?v=20261221a'],

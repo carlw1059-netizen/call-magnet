@@ -9,7 +9,7 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
 	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
 	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
-	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles"), item("miami", "Miami"), item("aurora", "Aurora")];
+	const items = [item("classic", "Classic (today's look)"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles"), item("miami", "Miami"), item("aurora", "Aurora")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -65,61 +65,34 @@ Deno.test("tapping the button opens and closes the list; tapping elsewhere close
 	assertEquals(r.els.cmMenuList.hidden, true);
 });
 
-// Winter (Carl, 20 Dec): picked from the menu, remembered on this phone, never for owners.
+// Winter was deleted (Carl, 21 Dec: "i dont like it").
 const OWNER = "app.callmagnet.com.au";
-Deno.test("picking Winter switches the look, loads the style once and is remembered", async () => {
-	const r = await run(OWNER, "?menu=on");
-	assertEquals(r.classes.has("pk-winter"), false, "starts on Classic");
-	assertEquals(r.links.length, 0, "no style file loaded for Classic");
-	r.items[1].onclick!();
-	assertEquals(r.classes.has("pk-winter"), true);
-	assertEquals(r.store.cm_pack, "winter");
-	assertEquals(r.links.length, 1);
-	assert(r.links[0].href.startsWith("/assets/css/pack-winter.css?v="));
-	assertEquals(r.scripts.length, 1, "Winter screen code loaded once");
-	assert(r.scripts[0].src.startsWith("/assets/js/pack-winter.js?v="));
-	assert(r.items[1].textContent.startsWith("\u2713"), "Winter has the tick");
-	r.items[0].onclick!();
-	assertEquals(r.classes.has("pk-winter"), false, "Classic goes straight back");
-	assertEquals(r.links.length, 1, "style file not loaded twice");
-	assertEquals(r.scripts.length, 1, "Winter screen code not loaded twice");
-	const again = await run(OWNER, "", { ...r.store, cm_pack: "winter" });
-	assertEquals(again.classes.has("pk-winter"), true, "remembered next visit");
+Deno.test("Winter is gone: a phone that remembered it gets Classic, or Space for a switched-on business", async () => {
+	const html = await Deno.readTextFile("index.html");
+	assert(!/winter/i.test(html), "no Winter left in index.html");
+	const test = await run(OWNER, "?menu=on", { cm_pack: "winter" });
+	assertEquals(test.classes.size, 0, "Classic");
+	assertEquals(test.links.length, 0, "no Winter files asked for");
+	const owner = await run(OWNER, "", { cm_client_cache: JSON.stringify({ styles_on: true }), cm_pack: "winter" });
+	assertEquals(owner.classes.has("pk-space"), true, "Space");
+	assertEquals(owner.links.length, 1);
+	assert(owner.links[0].href.startsWith("/assets/css/pack-space.css?v="));
 });
 
-Deno.test("owners never get Winter, even if the phone remembers it", async () => {
-	const r = await run(OWNER, "", { cm_pack: "winter" });
-	assertEquals(r.classes.has("pk-winter"), false);
-	assertEquals(r.links.length, 0);
-	assertEquals(r.scripts.length, 0, "owners never load the Winter screen");
-	const off = await run(OWNER, "?menu=off", { cm_menu: "on", cm_pack: "winter" });
-	assertEquals(off.classes.has("pk-winter"), false, "menu off puts this phone back to Classic");
-	assertEquals(off.links.length, 0);
-});
-
-Deno.test("every Winter rule is locked to Winter, so Classic cannot change", async () => {
-	const css = (await Deno.readTextFile("assets/css/pack-winter.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
-	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
-	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
-	assert(selectors.length > 20, "rules found");
-	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-winter"), "not locked to Winter: " + part.trim());
-});
-
-Deno.test("picking Space loads only its own files once and switches Winter off (Carl, 20 Dec)", async () => {
+Deno.test("picking Space loads only its own files once (Carl, 20 Dec)", async () => {
 	const r = await run(OWNER, "?menu=on");
 	r.items[1].onclick!();
-	r.items[2].onclick!();
 	assertEquals(r.classes.has("pk-space"), true);
-	assertEquals(r.classes.has("pk-winter"), false, "only one pack at a time");
 	assertEquals(r.store.cm_pack, "space");
-	assertEquals(r.links.length, 2, "Winter + Space style files");
-	assert(r.links[1].href.startsWith("/assets/css/pack-space.css?v="));
-	assert(r.scripts[1].src.startsWith("/assets/js/pack-space.js?v="));
-	r.items[1].onclick!(); r.items[2].onclick!();
-	assertEquals(r.links.length, 2, "nothing loaded twice");
-	assertEquals(r.scripts.length, 2);
+	assertEquals(r.links.length, 1, "Space style file");
+	assert(r.links[0].href.startsWith("/assets/css/pack-space.css?v="));
+	assert(r.scripts[0].src.startsWith("/assets/js/pack-space.js?v="));
+	assert(r.items[1].textContent.startsWith("\u2713"), "Space has the tick");
+	r.items[1].onclick!(); r.items[1].onclick!();
+	assertEquals(r.links.length, 1, "nothing loaded twice");
+	assertEquals(r.scripts.length, 1);
 	r.items[0].onclick!();
-	assertEquals(r.classes.has("pk-space") || r.classes.has("pk-winter"), false, "Classic goes straight back");
+	assertEquals(r.classes.has("pk-space"), false, "Classic goes straight back");
 	const again = await run(OWNER, "", { ...r.store, cm_pack: "space" });
 	assertEquals(again.classes.has("pk-space"), true, "remembered next visit");
 	const owner = await run(OWNER, "", { cm_pack: "space" });
@@ -139,15 +112,15 @@ Deno.test("every Space rule is locked to Space, so Classic cannot change", async
 
 Deno.test("picking Night Sky loads only its own files once and switches Space off (Carl, 20 Dec)", async () => {
 	const r = await run(OWNER, "?menu=on");
+	r.items[1].onclick!();
 	r.items[2].onclick!();
-	r.items[3].onclick!();
 	assertEquals(r.classes.has("pk-nightsky"), true);
 	assertEquals(r.classes.has("pk-space"), false, "only one pack at a time");
 	assertEquals(r.store.cm_pack, "nightsky");
 	assertEquals(r.links.length, 2, "Space + Night Sky style files");
 	assert(r.links[1].href.startsWith("/assets/css/pack-nightsky.css?v="));
 	assert(r.scripts[1].src.startsWith("/assets/js/pack-nightsky.js?v="));
-	r.items[2].onclick!(); r.items[3].onclick!();
+	r.items[1].onclick!(); r.items[2].onclick!();
 	assertEquals(r.links.length, 2, "nothing loaded twice");
 	r.items[0].onclick!();
 	assertEquals(r.classes.has("pk-nightsky"), false, "Classic goes straight back");
@@ -167,15 +140,15 @@ Deno.test("every Night Sky rule is locked to Night Sky, so Classic cannot change
 
 Deno.test("picking Doodles loads only its own files once and switches Night Sky off (Carl, 20 Dec)", async () => {
 	const r = await run(OWNER, "?menu=on");
+	r.items[2].onclick!();
 	r.items[3].onclick!();
-	r.items[4].onclick!();
 	assertEquals(r.classes.has("pk-doodles"), true);
 	assertEquals(r.classes.has("pk-nightsky"), false, "only one pack at a time");
 	assertEquals(r.store.cm_pack, "doodles");
 	assertEquals(r.links.length, 2, "Night Sky + Doodles style files");
 	assert(r.links[1].href.startsWith("/assets/css/pack-doodles.css?v="));
 	assert(r.scripts[1].src.startsWith("/assets/js/pack-doodles.js?v="));
-	r.items[3].onclick!(); r.items[4].onclick!();
+	r.items[2].onclick!(); r.items[3].onclick!();
 	assertEquals(r.links.length, 2, "nothing loaded twice");
 	r.items[0].onclick!();
 	assertEquals(r.classes.has("pk-doodles"), false, "Classic goes straight back");
@@ -195,15 +168,15 @@ Deno.test("every Doodles rule is locked to Doodles, so Classic cannot change", a
 
 Deno.test("picking Miami loads only its own files once and switches Doodles off (Carl, 20 Dec)", async () => {
 	const r = await run(OWNER, "?menu=on");
+	r.items[3].onclick!();
 	r.items[4].onclick!();
-	r.items[5].onclick!();
 	assertEquals(r.classes.has("pk-miami"), true);
 	assertEquals(r.classes.has("pk-doodles"), false, "only one pack at a time");
 	assertEquals(r.store.cm_pack, "miami");
 	assertEquals(r.links.length, 2, "Doodles + Miami style files");
 	assert(r.links[1].href.startsWith("/assets/css/pack-miami.css?v="));
 	assert(r.scripts[1].src.startsWith("/assets/js/pack-miami.js?v="));
-	r.items[4].onclick!(); r.items[5].onclick!();
+	r.items[3].onclick!(); r.items[4].onclick!();
 	assertEquals(r.links.length, 2, "nothing loaded twice");
 	r.items[0].onclick!();
 	assertEquals(r.classes.has("pk-miami"), false, "Classic goes straight back");
@@ -223,15 +196,15 @@ Deno.test("every Miami rule is locked to Miami, so Classic cannot change", async
 
 Deno.test("picking Aurora loads only its own files once and switches Miami off (Carl, 21 Dec)", async () => {
 	const r = await run(OWNER, "?menu=on");
+	r.items[4].onclick!();
 	r.items[5].onclick!();
-	r.items[6].onclick!();
 	assertEquals(r.classes.has("pk-aurora"), true);
 	assertEquals(r.classes.has("pk-miami"), false, "only one pack at a time");
 	assertEquals(r.store.cm_pack, "aurora");
 	assertEquals(r.links.length, 2, "Miami + Aurora style files");
 	assert(r.links[1].href.startsWith("/assets/css/pack-aurora.css?v="));
 	assert(r.scripts[1].src.startsWith("/assets/js/pack-aurora.js?v="));
-	r.items[5].onclick!(); r.items[6].onclick!();
+	r.items[4].onclick!(); r.items[5].onclick!();
 	assertEquals(r.links.length, 2, "nothing loaded twice");
 	r.items[0].onclick!();
 	assertEquals(r.classes.has("pk-aurora"), false, "Classic goes straight back");
@@ -252,7 +225,7 @@ Deno.test("every Aurora rule is locked to Aurora, so Classic cannot change", asy
 Deno.test("a look's code waits until its style file has arrived, so the top bar is measured in the right place (Carl, 21 Dec)", async () => {
 	// before: the code could run first and measure the top bar with no style yet - tiles started ~1100px down (seen on Miami)
 	const r = await run(OWNER, "?menu=on", {}, true);
-	r.items[5].onclick!();
+	r.items[4].onclick!();
 	assertEquals(r.links.length, 1, "style file asked for");
 	assertEquals(r.scripts.length, 0, "code not started before its style file arrives");
 	r.links[0].onload!();
