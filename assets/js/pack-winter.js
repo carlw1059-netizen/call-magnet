@@ -64,6 +64,9 @@ window.cmWinterBear=bear;
   w.querySelector('.w-list').insertBefore(snow(), w.querySelector('.w-list').firstChild);
   document.body.appendChild(w);
   ['mmPanel', 'loginScreen', 'forgotScreen'].forEach(function (id) { var el = document.getElementById(id); if (el) el.insertBefore(snow(), el.firstChild); });
+  // iPhone Safari drew the slide-out under the Winter screen while it sat inside the old dashboard (Carl's tracker, 20 Dec),
+  // so move it (and its dark backdrop) out beside the Winter screen. dashboard.js finds them by id, so nothing else changes.
+  ['mmPanelOverlay', 'mmPanel'].forEach(function (id) { var el = document.getElementById(id); if (el) document.body.appendChild(el); });
 
   // DEBUG (Carl, 20 Dec): tap tracker, test copy only (branch debug/winter-tap). Never merge.
   var dbg = document.createElement('div');
