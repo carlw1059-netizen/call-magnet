@@ -65,6 +65,16 @@ window.cmWinterBear=bear;
   document.body.appendChild(w);
   ['mmPanel', 'loginScreen', 'forgotScreen'].forEach(function (id) { var el = document.getElementById(id); if (el) el.insertBefore(snow(), el.firstChild); });
 
+  // DEBUG (Carl, 20 Dec): tap tracker, test copy only (branch debug/winter-tap). Never merge.
+  var dbg = document.createElement('div');
+  dbg.style.cssText = 'position:fixed;left:0;right:0;bottom:40px;z-index:99999;background:#ffe600;color:#000;font:12px/1.35 monospace;padding:6px 8px;pointer-events:none;word-break:break-all';
+  dbg.textContent = 'tracker on';
+  document.body.appendChild(dbg);
+  window.dbgLog = function (s) { dbg.textContent = (s + ' | ' + dbg.textContent).slice(0, 400); };
+  addEventListener('error', function (e) { dbgLog('ERROR ' + e.message); });
+  addEventListener('unhandledrejection', function (e) { dbgLog('ERROR ' + (e.reason && e.reason.message || e.reason)); });
+  ['pointerdown', 'click'].forEach(function (ev) { document.addEventListener(ev, function (e) { var c = e.target.closest ? e.target.closest('.w-tile,.mm-tile,#mmPanel') : null; dbgLog(ev + ':' + (c ? (c.id || c.className) : String(e.target.className || e.target.tagName))); }, true); });
+
   var $ = function (s) { return w.querySelector(s); };
   var dash = document.getElementById('dash'), grid = $('.w-grid');
 
@@ -111,7 +121,9 @@ window.cmWinterBear=bear;
         t.style.animationDelay = (i * 0.06) + 's';
         t.innerHTML = '<div class="w-tl"></div><div class="w-tc"></div><div class="w-ts"></div>';
         t.querySelector('.w-ts').textContent = MONTH;
-        t.onclick = function () { var r = document.querySelectorAll('#mmGrid .mm-tile')[i]; if (r) r.click(); };
+        t.onclick = function () { var r = document.querySelectorAll('#mmGrid .mm-tile')[i]; dbgLog('tile' + i + ' real=' + (r ? 'yes' : 'NO')); if (r) r.click();
+          setTimeout(function () { var p = document.getElementById('mmPanel'), cs = getComputedStyle(p), b = p.getBoundingClientRect(), top = document.elementFromPoint(innerWidth - 30, innerHeight / 2);
+            dbgLog('open=' + p.classList.contains('open') + ' vis=' + cs.visibility + ' disp=' + cs.display + ' left=' + Math.round(b.left) + ' w=' + Math.round(b.width) + ' on-top=' + (top ? (top.id || String(top.className)) : 'none')); }, 900); };
         tilt(t); grid.appendChild(t);
       }
       t.style.setProperty('--n', rt.style.getPropertyValue('--mm-neon'));

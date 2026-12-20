@@ -283,7 +283,7 @@
     function apply(p){
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
       if(p==='winter'&&!css){css=document.createElement('link');css.rel='stylesheet';css.href='/assets/css/pack-winter.css?v=20261220e';document.head.appendChild(css);
-        var js=document.createElement('script');js.src='/assets/js/pack-winter.js?v=20261220c';js.defer=true;
+        var js=document.createElement('script');js.src='/assets/js/pack-winter.js?v=20261220dbg';js.defer=true;
         if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(js);});else document.body.appendChild(js);}
       document.documentElement.classList.toggle('pk-winter',p==='winter');
       l.querySelectorAll('[data-pack]').forEach(function(x){x.textContent=(x.dataset.pack===p?'\u2713 ':'\u2003')+x.dataset.name;});
