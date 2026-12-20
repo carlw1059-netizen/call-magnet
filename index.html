@@ -283,9 +283,9 @@
     var PACKS={winter:['/assets/css/pack-winter.css?v=20261220f','/assets/js/pack-winter.js?v=20261220e'],
                space:['/assets/css/pack-space.css?v=20261220b','/assets/js/pack-space.js?v=20261220a']},loaded={};
     var pack='classic';
-    try{var saved=localStorage.getItem('cm_pack');if(PACKS[saved])pack=saved;}catch(e){}
+    try{var saved=localStorage.getItem('cm_pack');if(PACKS.hasOwnProperty(saved))pack=saved;}catch(e){}
     function apply(p){
-      if(!PACKS[p])p='classic';
+      if(!PACKS.hasOwnProperty(p))p='classic';
       pack=p;try{localStorage.setItem('cm_pack',p);}catch(e){}
       if(PACKS[p]&&!loaded[p]){loaded[p]=1;var css=document.createElement('link');css.rel='stylesheet';css.href=PACKS[p][0];document.head.appendChild(css);
         var js=document.createElement('script');js.src=PACKS[p][1];js.defer=true;
