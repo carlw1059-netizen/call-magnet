@@ -42,104 +42,167 @@ supabase functions deploy <function-name>
 
 ## Themes (style packs) for the owner app
 
-A theme is a complete new look for the owner app (app.callmagnet.com.au) that sits on top of the normal app ("Classic"). Winter (pack 1) was the first, live on 20 Dec 2026 (main a75f16d). This section explains how themes work and is the checklist for building the next one.
+A theme is a complete new look for the owner app (app.callmagnet.com.au). It sits on top of the normal app ("Classic"). Two are live: **Winter** (pack 1, 20 Dec 2026, main a75f16d) and **Space** (pack 3, 20 Dec 2026, main 70777a1). This section is the framework: how themes work, the exact process that built both, and the checks that catch the known traps. Follow it step by step for every new theme.
 
-### How it works (read this first)
+### How it works
 
-- **Classic stays underneath and does all the work.** `assets/js/dashboard.js` still signs in, loads the business, builds the real tiles (`#mmGrid .mm-tile`), the renewal days (`#renewalValue`) and the slide-out (`#mmPanel`). A theme never talks to the database.
-- **A theme is its own screen, not a recolour.** `assets/js/pack-<name>.js` builds a full-screen element (Winter: `#pkw`) from the mock-up. It copies from the hidden Classic screen with MutationObservers:
-  - the business name from `#bizNameLarge`
-  - one theme tile per real tile: label, count, and `--mm-neon` / `--mm-neon-rgb` colours
-  - the renewal text, shown only when 3 days or fewer are left
-- **Taps go to the real thing.** A theme tile calls `.click()` on the matching real tile, so the real slide-out opens with real records, Done, remove and notes. The theme only restyles the slide-out with CSS.
-- **Two files per theme, both loaded only when picked:**
-  - `assets/css/pack-<name>.css`: every selector starts with `html.pk-<name>` (a test enforces this). It hides Classic with `html.pk-<name> #dash>:not(.mm-panel):not(.mm-panel-overlay){display:none!important}`.
-  - `assets/js/pack-<name>.js`: builds the screen and adds the effects, such as snow and the bear.
-- **The switch lives in `index.html`** (the hidden menu script after `#cmMenuList`):
-  - `apply(p)` sets `localStorage cm_pack`, loads the two files once, and toggles the `pk-<name>` class on `<html>`.
-  - `window.cmPack(p)` lets the theme's own menu switch back.
-- **Who can see it:** only phones with the menu on, which means test copies (`*.callmagnet-app.pages.dev`) or a phone that opened `app.callmagnet.com.au/?menu=on`. Owners never load a theme. `tests/hidden-menu.test.ts` proves it.
-- **Mock-ups** live in `docs/packs/`:
-  - `01-frozen-pillow.html` and the other packs, `themes/*.css`, `_base.html`
-  - `THEME-GUIDE.md`: Carl's look rules for every pack, such as tile colours, rims, the Done button and the close ✕
-  - `packs.json`: pack numbers and names
+- **Classic does all the work.** `assets/js/dashboard.js` signs in, loads the business, and builds the real tiles (`#mmGrid .mm-tile`), the renewal days (`#renewalValue`) and the slide-out (`#mmPanel`). A theme never touches the database.
+- **A theme is its own screen, never a recolour.** `assets/js/pack-<name>.js` builds a full-screen element (`#pkw` Winter, `#pks` Space) from the mock-up. MutationObservers copy into it from the hidden Classic screen:
+  - the name (`#bizNameLarge`)
+  - one theme tile per real tile: label, count, and `--mm-neon` / `--mm-neon-rgb`
+  - the renewal text, shown only at 3 days or fewer
+- **Taps go to the real thing.** A theme tile calls `.click()` on the matching real tile. That opens the real slide-out with real records, Done, remove and notes. A tap effect (such as Space's bubble pop) plays first, then the real click follows 0.7s later.
+- **The slide-out is moved out of `#dash` to `<body>`** when the theme loads. If it stays inside `#dash`, iPhone Safari draws it under the theme screen. This is built into every theme.
+- **Two files per theme.** Both load only the first time that theme is picked.
+  - `assets/css/pack-<name>.css`: every selector starts with `html.pk-<name>` (a test enforces this). It hides Classic with `html.pk-<name> #dash>:not(.mm-panel):not(.mm-panel-overlay){display:none!important}` and restyles the slide-out and sign-in.
+  - `assets/js/pack-<name>.js`: builds the screen, its menu and its effects.
+- **The switch** is in `index.html` (the hidden menu script):
+  - `PACKS = { winter: [css, js], space: [css, js] }` lists each theme's two files.
+  - `apply(p)` loads a theme's files once, puts exactly one `pk-<name>` class on `<html>` and remembers it in `localStorage cm_pack`. Unknown names fall back to Classic.
+  - `window.cmPack(p)` lets each theme's own menu switch looks.
+- **Each theme's menu** lists Classic and every theme. Its tick follows the look on screen (`ticks()` runs on every look change), never the last tap inside that menu.
+- **Who can see themes:** only phones with the menu on, meaning test copies (`*.callmagnet-app.pages.dev`) or a phone that opened `app.callmagnet.com.au/?menu=on`. Owners never load a theme. `tests/hidden-menu.test.ts` proves this.
+- **Mock-ups** are in `docs/packs/`:
+  - `NN-slug.html`: the pack shown in a phone frame
+  - `themes/NN-slug.css`: that pack's look
+  - `_base.html`: shared parts and effects, such as the bubble pop and `openP`
+  - `THEME-GUIDE.md`: Carl's look rules
+  - `packs.json`: numbers and names
 
-  Saved in git since 20 Dec 2026. Open a mock-up straight in a browser to see it.
+### Decisions every theme must follow (Carl, 18-20 Dec 2026)
 
-### Decisions every theme must follow (Carl, 18 Dec 2026)
-
-- Not on the theme screen:
+- Not on a theme screen:
   - Missed call patterns (email reports only)
-  - the "Messages sent this month" counter and Reset counter
+  - the "Messages sent this month" counter
+  - the Reset counter
   - Socials tiles
   - the "Pull every customer back" tagline
-- Tiles always 2 across, mock-up shape, month centred at the tile bottom.
-- Tile words bright, bold, thin white outline.
+- Tiles are always 2 across, in the mock-up's shape, with the month centred at the tile bottom.
 - Renewal box: bright red #FF2020 writing and border, pulsing, shown only in the last 3 days.
-- No dark strip behind the logo. Content fades softly under it.
-- Card ✕ is red on white.
-- The menu sits right of Sign out (Carl, 19 Dec). It switches the whole pack. Classic is the "off" position.
+- No dark strip behind the logo. Content fades softly under it. The green line sweeps under the top bar.
+- The gap between the business name and "Customer requests" is 40% smaller than the mock-up (`margin:5.3px 0 12px`).
+- The 3-line menu sits right of Sign out and switches the whole theme. Classic is the "off" position.
+- Card ✕ is red on white. The slide-out ✕ is white, 40px, 16px from the screen edge.
+- Done is green #06D6A0, then red #E5484D. A done card has a red #CC0000 edge.
 - Up to 20 tiles must scroll smoothly.
-- Pack numbers: Winter = 1, Space = 3, Night Sky = 10, Doodles = 14, Miami = 15, Aurora = 18. First sign-in will open on pack 3.
+- Pack names: Winter = 1, Space = 3, Night Sky = 10, Doodles = 14, Miami = 15, Aurora = 18. First sign-in will open on Space (pack 3).
 
-### Recipe for a new theme (follow in order)
+### The process (used for Winter and Space)
 
-1. **Read first, build second.** Read:
-   - the pack's mock-up in `docs/packs/`, plus `THEME-GUIDE.md`
-   - the decisions above
-   - the memory note on the dashboard redesign rules
+Each step has a gate. Don't start the next step until the gate is passed. Carl decides at every gate marked **Carl**.
 
-   List the differences between the mock-up and Classic before writing code.
-2. **Branch.** Make `feature/pack-<name>` from `main`. The push builds a test copy at `https://feature-pack-<name>.callmagnet-app.pages.dev`, which has the menu on.
-3. **Copy Winter's two files** to `pack-<name>.css` / `pack-<name>.js`:
-   - Rename `pk-winter` to `pk-<name>`, `#pkw` to the new id, and the `w-` class prefix.
-   - Keep the parts every theme needs: the copy-tiles, copy-text, show/hide and fit logic, the tile tap, and the slide-out move (below).
-   - Replace only the look and the effects with the mock-up's.
-4. **Wire the menu** in `index.html`:
-   - Add a `data-pack="<name>"` button to `#cmMenuList` and to the theme's own menu list.
-   - Teach `apply()` to load the new pair of files, toggle `pk-<name>`, and remove the other packs' classes.
-   - The second theme is when `apply()` should change from Winter-only to a short list of packs.
-5. **Bump `?v=`** on both file links in `index.html` every time either file changes. The phone's cache keeps old files otherwise.
-6. **Tests and checks:**
-   - Extend `tests/hidden-menu.test.ts` so the new pack loads once, is remembered, never loads for owners, and every CSS selector starts with `html.pk-<name>`.
-   - Run `deno test -A --no-check tests/` and `node scripts/check.mjs`.
-7. **Compare with the mock-up at iPhone size:**
-   - Use 402×874 (iPhone 17) and 375×812, pouring made-up data into the real Classic elements.
-   - Check tiles 2 per row and nothing from the removed list.
-   - Check that a **real tap** (not a script `.click()`) on a tile opens the slide-out **on top** (`document.elementFromPoint` at the panel's middle must be inside `#mmPanel`).
-   - Check that Classic comes back from the menu.
-8. **Carl checks on his iPhone** on the test copy, with a real test business. Then the pre-live checks:
-   - staging grep 0/0
-   - the middleman files match
-   - tests and checks pass
-   - code review
-9. **Carl's typed YES:**
-   - Fast-forward `main` (`git push origin <sha>:refs/heads/main`).
-   - Wait for deploy, checks and security review.
-   - Check the live files and build number.
-   - Carl taps a tile on the live app.
+| # | Step | Who | Gate / proof |
+|---|---|---|---|
+| 1 | **Read only.** Open the pack's mock-up `docs/packs/NN-slug.html` and its `themes/NN-slug.css`, plus any effect code it uses from `_base.html` (search the mock-up for its `--press`, its background and `openP`). List what the pack has, compared with Classic, in plain words. | Claude | **Carl** says yes to the list and any open choices (for example, keep the smaller name gap). |
+| 2 | **Branch** `feature/pack-<name>` from `main`. | Claude | Branch exists. |
+| 3 | **Copy the frame.** Copy the newest theme's two files and rename them (see the table below). Keep the frame parts. Replace only the look and the effects with the mock-up's. Copy effect code word for word where possible (the bear, the bubble pop). | Claude | `node --check` passes on the JS. |
+| 4 | **Wire the menu.** Add the pack to `PACKS` and to `#cmMenuList` in `index.html`, and to the `data-pack` buttons in **every** theme's menu. Bump `?v=` on every file that changed. | Claude | Every menu lists every theme. |
+| 5 | **Tests.** Extend `tests/hidden-menu.test.ts`: the files load once, only one `pk-` class at a time, the choice is remembered, owners never get it, and every CSS rule starts with `html.pk-<name>`. Run `deno test -A --no-check tests/` and `node scripts/check.mjs`. **Read the results before committing.** | Claude | All tests pass. |
+| 6 | **Push the branch.** The test copy builds at `https://feature-pack-<name>.callmagnet-app.pages.dev`. Wait for "Deploy branch preview" to show success. | Claude | Build number on the test copy = the commit. |
+| 7 | **Check at iPhone size** (402×874, then 375×812) with made-up data (snippet below). Use real taps, not script clicks, and run the checklist below. Fix anything found, then go back to step 5. | Claude | Every checklist line passes. Screenshot matches the mock-up. |
+| 8 | **Carl checks on his iPhone** on the test copy, signed in with his test business. | **Carl** | "Looks right". If it's wrong and the computer can't show it, see "When it only fails on the iPhone". |
+| 9 | **Pre-live checks:** `grep -c staging b.html cm1site/b.html` gives 0/0; the middleman files match (`cmp`); tests and checks pass; `main` can fast-forward; read the whole diff once more as a code review. | Claude | All pass. |
+| 10 | **Carl types YES.** | **Carl** | The typed word YES, in this session. |
+| 11 | **Go live:** `git push origin <sha>:refs/heads/main`. Wait for Automatic checks, Deploy app and Security Review to show success. Then check the live app: build number = `version.json`, the theme's files are served, owners see no theme, no menu and no strip. | Claude | All green and checked. |
+| 12 | **Carl taps it on the live app** (`app.callmagnet.com.au/?menu=on`). | **Carl** | "It works". |
+| 13 | **Log it:** a line in `.claude/progress-log.md` and in the status list in `CLAUDE.local.md`. | Claude | Done. |
 
-### Mistakes made on Winter (do not repeat)
+### What to copy and rename
 
-| What went wrong | Why | Rule now |
-|---|---|---|
-| First build painted Winter colours over the old Classic screen: 3 tiles a row, old shapes, Missed call patterns, counter and Reset still showing, no bear. Carl rejected it. | Started coding before reading the mock-up and the 18 Dec decisions. | A theme is its own screen built from the mock-up. Read the mock-up and the decisions first. |
-| Tiles showed 3 per row. | Classic's grid switches to 3 columns above 400px wide. An iPhone 17 is 402 wide. | The theme sets its own 2-column grid. Test at 402 and 375 wide. |
-| Said the counter had already been removed by a clean-up. | That clean-up (18 Dec) was rolled back at 17:01 and never redone. | Check the live code, not the history. |
-| Sign-in logo stayed 20px. | `font:800 18px/1.2 inherit` is an invalid shorthand, so the browser silently ignored the whole line. | Use separate font properties. Confirm with the computed style. |
-| Tests crashed ("window is not defined"). | Loading the theme JS needed `window` and a `body` in the fake test page. | The test's fake page has `window` and `body`. |
-| **Tile tap did nothing on iPhone Safari** (worked on the computer). | The slide-out sat inside `#dash`. iPhone Safari drew all of `#dash`, slide-out included, under the theme screen (`z-index` 500). A yellow tap tracker on Carl's iPhone proved `open=true` with the theme on top. | The theme JS moves `#mmPanelOverlay` and `#mmPanel` to `<body>`. Check with a real tap and `elementFromPoint`. A script `.click()` skips this. |
-| Couldn't see the iPhone bug on the computer. | The desktop browser isn't iPhone Safari. | Prove it on Carl's iPhone. If stuck, use a throw-away `debug/*` branch with an on-screen tracker (`debug/winter-tap`). Never merge it. |
-| Spacing change request ("reduce the gap by 40%"). | n/a | Measure the pixels before and after, and change only that one margin so everything below moves together. |
-| `/tmp` paths failed in Windows Python. | Git Bash `/tmp` isn't Windows `/tmp`. | Use a scratch folder inside the worktree and delete it after. |
+| Part | Winter | Space | New theme |
+|---|---|---|---|
+| Screen id | `#pkw` | `#pks` | `#pk` + letter |
+| Class on `<html>` | `pk-winter` | `pk-space` | `pk-<name>` |
+| Class prefix inside the screen | `w-` | `s-` | one new letter |
+| Keyframe prefix | `pkw…` | `pks…` | `pk<letter>…` |
+| Files | `pack-winter.css/js` | `pack-space.css/js` | `pack-<name>.css/js` |
+
+**Keep these frame parts unchanged:**
+- the screen build, top bar, Sign out and menu
+- `show()`, `fit()`, `ticks()`
+- `copyText()`, `copyTiles()`, `countUp()`
+- the tile tap that clicks the real tile
+- the slide-out move to `<body>`
+- the renewal and footer markup
+- the hide-Classic rule
+- the reduced-motion block
+
+**Change these to match the mock-up:**
+- the colours and background
+- the tile surface and shape
+- the tap effect
+- the slide-out look and timing
+- the sign-in look
+- any characters or effects (snow, bear, stars)
+
+### Checks at iPhone size (step 7)
+
+Paste this into the test copy's console. It pours made-up data into the real Classic parts, so the theme fills in:
+
+```js
+cmPack('<name>'); await new Promise(r=>setTimeout(r,1500));
+document.getElementById('loginScreen').style.display='none';
+currentClient={id:'00000000-0000-0000-0000-000000000000'};
+document.getElementById('dash').style.display='block';
+document.getElementById('bizNameLarge').textContent='Arcane Fairies';
+document.getElementById('renewalValue').textContent='Tomorrow';
+const N=['#00D4FF','#FF6B00','#39FF14','#FF10F0','#FFE600','#BF00FF'],R=['0,212,255','255,107,0','57,255,20','255,16,240','255,230,0','191,0,255'];
+const g=document.getElementById('mmGrid'); g.innerHTML='';
+N.forEach((c,i)=>{const t=document.createElement('div');t.className='mm-tile';t.style.setProperty('--mm-neon',c);t.style.setProperty('--mm-neon-rgb',R[i]);
+  t.innerHTML='<div class="mm-tile-label">Tile '+i+'</div><div class="mm-tile-count">'+i+'</div>';
+  t.addEventListener('click',()=>openMmPanel('Tile '+i,'Tile '+i,'x',c,'x',false,'phone'));g.appendChild(t)});
+```
+
+Checklist:
+- The theme screen shows, Classic is hidden, and the background matches the mock-up.
+- 6 tiles in 3 rows (2 across) at both 402 and 375 wide. Each tile shows its label, its number and the month.
+- No Missed call patterns, counter, Reset, Socials or tagline.
+- The red renewal box shows at "Tomorrow" and hides at "10 days".
+- **Real tap** on a tile: the effect plays, then the slide-out opens. `document.elementFromPoint(innerWidth-40, innerHeight/2)` must be inside `#mmPanel` (the slide-out is on top).
+- Slide-out ✕: 40px, and `innerWidth - closeButton.right` = 16. It closes the slide-out.
+- Cards look like tiles, and a done card has a red edge. To test cards, fill `#mmPanelBody` with `buildMmCard(...)` using two made-up records, one with `done:true`.
+- Menu: every theme is listed. Switch back and forth several times with real taps. The look on screen and the tick in **every** theme's menu always match.
+- Classic comes back fully. The sign-in screen matches the mock-up (box, border, writing, button).
+- Reset the browser size to desktop when finished.
+
+### When it only fails on the iPhone
+
+The computer browser isn't iPhone Safari. Winter's slide-out bug only showed on the iPhone.
+1. Make a throw-away branch `debug/<name>-<problem>` from the theme branch.
+2. Add an on-screen yellow tracker line. It shows each step of the tap: the finger down, the tile found, the slide-out open, and what is on top. See branch `debug/winter-tap`.
+3. Carl taps and sends a screenshot of the line.
+4. Fix the cause it shows on the debug copy. Carl confirms. Then copy only the fix (never the tracker) to the theme branch.
+5. Never merge a `debug/*` branch.
+
+### Problems found on Winter and Space (and the rule now)
+
+| Theme | What went wrong | Why | Rule now |
+|---|---|---|---|
+| Winter | First build recoloured the Classic screen: 3 tiles a row, old shapes, removed parts still showing, no bear. Carl rejected it. | Coding started before reading the mock-up and the decisions. | Step 1: read only, list it, get Carl's yes. A theme is its own screen. |
+| Winter | Tiles showed 3 per row. | Classic's grid goes 3 across above 400px wide. An iPhone 17 is 402 wide. | The theme has its own 2-column grid. Check at 402 and 375. |
+| Winter | Claimed the counter had been removed by an earlier clean-up. | That clean-up was rolled back. | Check the live code, not the history. |
+| Winter | The sign-in logo size was ignored. | An invalid `font:` shorthand (`… inherit`) drops the whole line. | Use separate font properties and confirm the computed style. |
+| Winter | **Tile tap did nothing on iPhone** (fine on the computer). | The slide-out inside `#dash` was drawn under the theme screen in iPhone Safari. | Move `#mmPanelOverlay` and `#mmPanel` to `<body>` (now in the frame). Check with a real tap and `elementFromPoint`. |
+| Winter | Gap change ("reduce by 40%"). | n/a | Measure the pixels before and after. Change one margin so everything below moves together. |
+| Space | Slide-out ✕ sat 46px in from the edge. | Space's slide-out is 30px wider off-screen, but the header (the ✕'s box) already ends at the screen edge. | Measure `innerWidth - ✕.right` = 16. |
+| Space | **The menu ticked the wrong theme** after switching from the other theme's menu. | Each menu only updated its tick on its own taps. | `ticks()` follows the look on screen and runs on every change (now in the frame). Check with real taps in both directions. |
+| Space | A stored name like "constructor" counted as a theme. | `PACKS[name]` sees built-in names. | Use `PACKS.hasOwnProperty(name)`. |
+| Both | Tests were committed while one was failing (chained commands). | Test, commit and push ran in one line. | Run the tests, read the result, then commit. |
+
+### Speed notes
+
+- Copying the newest theme's two files and changing only the look took Space from start to "looks right" in one pass. Winter took three passes.
+- Pour in made-up data with the snippet, then check with real taps at both phone sizes **before** Carl looks. The ✕ position was caught this way. The menu tick problem would have been caught too, by the back-and-forth menu check, which is now on the checklist.
+- Wait for the test copy build to show success before checking. Check that the build number matches the commit.
 
 ### Not built yet
 
 - **Turning a theme on for a business** (rather than one phone) doesn't exist yet. Today the choice is stored per phone (`cm_pack`) and only with the menu on.
 - Plan step 6 needs a per-business setting:
   - Turn it on for one business first, then everyone.
-  - First sign-in opens on pack 3, then the owner's last choice.
-- The admin screens have no themes yet (later job).
+  - First sign-in opens on Space, then the owner's last choice.
+- Charging for themes isn't built.
+- The admin screens have no themes yet.
 
 ## License
 
