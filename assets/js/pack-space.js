@@ -27,7 +27,7 @@
   var dash = document.getElementById('dash'), grid = $('.s-grid'), main = $('.s-main');
 
   // show Space only while Space is picked and someone is signed in (the old dashboard is showing)
-  function show() { w.hidden = !(document.documentElement.classList.contains('pk-space') && dash && dash.style.display !== 'none'); fit(); }
+  function show() { w.hidden = !(document.documentElement.classList.contains('pk-space') && dash && dash.style.display !== 'none'); fit(); ticks(); }
   function fit() { var t = $('.s-top'); w.style.setProperty('--tb', (t.offsetTop + t.offsetHeight) + 'px'); }
   new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   if (dash) new MutationObserver(show).observe(dash, { attributes: true, attributeFilter: ['style'] });
@@ -38,10 +38,9 @@
   var menu = $('.s-menu'), hb = $('.s-hb');
   hb.onclick = function (e) { e.stopPropagation(); hb.setAttribute('aria-expanded', menu.classList.toggle('open')); };
   document.addEventListener('click', function () { menu.classList.remove('open'); hb.setAttribute('aria-expanded', 'false'); });
-  w.querySelectorAll('[data-pack]').forEach(function (b) {
-    b.classList.toggle('on', b.dataset.pack === 'space');
-    b.onclick = function () { if (window.cmPack) window.cmPack(b.dataset.pack); w.querySelectorAll('[data-pack]').forEach(function (x) { x.classList.toggle('on', x === b); }); };
-  });
+  // the tick always follows the look on screen, whichever menu switched it (Carl, 20 Dec: the ticks went stale)
+  function ticks() { w.querySelectorAll('[data-pack]').forEach(function (b) { b.classList.toggle('on', document.documentElement.classList.contains('pk-' + b.dataset.pack)); }); }
+  w.querySelectorAll('[data-pack]').forEach(function (b) { b.onclick = function () { if (window.cmPack) window.cmPack(b.dataset.pack); }; });
 
   // business name and renewal (renewal only in the last 3 days, Carl 18 Dec)
   function copyText() {
