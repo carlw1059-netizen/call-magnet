@@ -259,6 +259,7 @@
           <button type="button" data-pack="nightsky" data-name="Night Sky" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Night Sky</button>
           <button type="button" data-pack="doodles" data-name="Doodles" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Doodles</button>
           <button type="button" data-pack="miami" data-name="Miami" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Miami</button>
+          <button type="button" data-pack="aurora" data-name="Aurora" style="display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;color:var(--accent);font:600 14px var(--mono);white-space:nowrap;cursor:pointer">&#8195;Aurora</button>
         </div>
       </div>
     </div>
@@ -282,12 +283,13 @@
     document.addEventListener('click',function(){if(!l.hidden)set(false);});
     // Styles (Carl, 20 Dec): the menu picks the look; this phone remembers it. Only while the menu is on,
     // so owners never get a style. The style file is only loaded once a style is picked.
-    // each pack = its two files (loaded once, the first time it is picked); Space, Night Sky, Doodles + Miami added 20 Dec
-    var PACKS={winter:['/assets/css/pack-winter.css?v=20261220f','/assets/js/pack-winter.js?v=20261220i'],
-               space:['/assets/css/pack-space.css?v=20261220b','/assets/js/pack-space.js?v=20261220e'],
-               nightsky:['/assets/css/pack-nightsky.css?v=20261220a','/assets/js/pack-nightsky.js?v=20261220c'],
-               doodles:['/assets/css/pack-doodles.css?v=20261220a','/assets/js/pack-doodles.js?v=20261220b'],
-               miami:['/assets/css/pack-miami.css?v=20261220b','/assets/js/pack-miami.js?v=20261220a']},loaded={};
+    // each pack = its two files (loaded once, the first time it is picked); Space, Night Sky, Doodles + Miami added 20 Dec, Aurora 21 Dec
+    var PACKS={winter:['/assets/css/pack-winter.css?v=20261220f','/assets/js/pack-winter.js?v=20261221a'],
+               space:['/assets/css/pack-space.css?v=20261220b','/assets/js/pack-space.js?v=20261221a'],
+               nightsky:['/assets/css/pack-nightsky.css?v=20261220a','/assets/js/pack-nightsky.js?v=20261221a'],
+               doodles:['/assets/css/pack-doodles.css?v=20261220a','/assets/js/pack-doodles.js?v=20261221a'],
+               miami:['/assets/css/pack-miami.css?v=20261220b','/assets/js/pack-miami.js?v=20261221a'],
+               aurora:['/assets/css/pack-aurora.css?v=20261221a','/assets/js/pack-aurora.js?v=20261221a']},loaded={};
     var pack='classic';
     try{var saved=localStorage.getItem('cm_pack');if(PACKS.hasOwnProperty(saved))pack=saved;}catch(e){}
     function apply(p){

@@ -1,0 +1,130 @@
+/* Aurora (Carl, 21 Dec) = pack 18 Aurora Veil, brought in from docs/packs/18-aurora-veil.html as its own screen (#pka).
+   Classic stays underneath and keeps loading the data; Aurora shows that data its own way.
+   Every rule starts with html.pk-aurora (one rule hides its background layers while another look is picked);
+   this file is only loaded once Aurora is picked from the hidden menu. */
+html.pk-aurora{--spring:linear(0,.28 6%,.75 15%,1.06 26%,1.12 32%,1.06 42%,.99 55%,1.01 70%,1);--em:#06D6A0}
+html.pk-aurora body{background:#040b18}
+
+/* the old dashboard is hidden while Aurora shows (its slide-out stays: Aurora dresses it below) */
+html.pk-aurora #dash>:not(.mm-panel):not(.mm-panel-overlay){display:none!important}
+html.pk-aurora #dash{background:transparent!important;min-height:0}
+
+/* SCREEN: always deep blue (no green) with slow-moving blue light; two invisible pens (JS) keep drawing thin white lines
+   along a triangle grid, and old lines fade, so it never finishes */
+html.pk-aurora #pka{position:fixed;top:0;bottom:0;left:0;right:0;max-width:500px;margin:0 auto;z-index:500;overflow:hidden;color:rgba(255,255,255,.92);
+  font-family:Aptos,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#040b18}
+html.pk-aurora #pka[hidden]{display:none}
+html.pk-aurora .a-sky{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit;
+  background:radial-gradient(at 20% 30%,#174aa8 0,transparent 55%),radial-gradient(at 80% 70%,#20308a 0,transparent 55%),radial-gradient(at 60% 10%,#2e6cc8 0,transparent 50%),#040b18;
+  background-size:180% 180%;animation:pkaMesh 14s ease-in-out infinite alternate}
+@keyframes pkaMesh{to{background-position:100% 100%}}
+html:not(.pk-aurora) .a-sky{display:none}
+/* pen lines: thin, bright, a sharp 1 screen pixel */
+html.pk-aurora .a-sky .pen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+html.pk-aurora .a-sky .pen path{fill:none;stroke:#fff;stroke-opacity:.8;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}
+/* no fade mask here: a mask stops the glass tiles blurring the picture behind them (seen 20 Dec); the tinted top bar covers the scroll instead */
+html.pk-aurora #pka .a-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px)}
+
+/* TOP BAR: smoked glass strip over the aurora; green line sweeps under it */
+html.pk-aurora #pka .a-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px;background:rgba(10,12,14,.6)}
+html.pk-aurora #pka .a-top::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,transparent 0%,var(--em) 50%,transparent 100%);background-size:200% 100%;animation:pkaSweep 3s ease-in-out infinite}
+@keyframes pkaSweep{0%{background-position:100% 0}100%{background-position:-100% 0}}
+html.pk-aurora #pka .a-logo{display:flex;align-items:center;gap:12px;font:700 20px/1 Candara,"Trebuchet MS",sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--em)}
+html.pk-aurora #pka .a-right{display:flex;align-items:center;gap:8px}
+html.pk-aurora #pka .a-out{background:none;border:1px solid var(--em);color:var(--em);border-radius:999px;padding:5px 12px;font:700 14px "DM Mono",ui-monospace,monospace;letter-spacing:.05em;cursor:pointer}
+
+/* 3-LINE MENU (right of Sign out, Carl 19 Dec): turns into an X when open; the list wears the aurora */
+html.pk-aurora #pka .a-menu{position:relative}
+html.pk-aurora #pka .a-hb{width:40px;height:40px;border-radius:12px;border:1px solid rgba(6,214,160,.6);background:rgba(10,12,14,.3);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+html.pk-aurora #pka .a-hb i{display:block;width:18px;height:2px;border-radius:2px;background:var(--em);transition:transform .3s,opacity .3s}
+html.pk-aurora #pka .a-menu.open .a-hb i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+html.pk-aurora #pka .a-menu.open .a-hb i:nth-child(2){opacity:0}
+html.pk-aurora #pka .a-menu.open .a-hb i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+html.pk-aurora #pka .a-list{position:absolute;right:0;top:48px;width:210px;padding:8px;border-radius:16px;overflow:hidden;background:#040b18;border:1px solid rgba(255,255,255,.3);box-shadow:0 14px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .25s}
+html.pk-aurora #pka .a-menu.open .a-list{opacity:1;transform:none;pointer-events:auto}
+html.pk-aurora #pka .a-list button{position:relative;z-index:1;display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 15px/1.2 system-ui,sans-serif;cursor:pointer}
+html.pk-aurora #pka .a-list button:hover{background:rgba(255,255,255,.14)}
+html.pk-aurora #pka .a-list button.on{background:rgba(6,214,160,.25)}
+html.pk-aurora #pka .a-list button.on::after{content:" \2713";color:var(--em)}
+
+/* CONTENT: name, heading (gap 40% smaller, as Winter - Carl 20 Dec), tiles 2 across, renewal, footer */
+html.pk-aurora #pka .a-main{position:relative;padding:12px 24px 24px}
+html.pk-aurora #pka .a-name{font-size:30px;font-weight:700;color:var(--em);letter-spacing:-.02em;line-height:1.1}
+html.pk-aurora #pka .a-sec{font-size:13px;font-weight:700;color:var(--em);letter-spacing:.02em;padding-top:4px;margin:5.3px 0 12px}
+html.pk-aurora #pka .a-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+html.pk-aurora #pka .a-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:20px 0 12px}
+html.pk-aurora #pka .a-bottom[hidden]{display:none}
+html.pk-aurora #pka .a-renew{display:flex;flex-direction:column;padding:10px 14px;border:1.5px solid #FF2020;border-radius:16px;background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:pkaRenew 1.8s ease-out infinite}
+html.pk-aurora #pka .a-renew-l{font-size:10px;font-weight:700;letter-spacing:.02em;color:#FF2020}
+html.pk-aurora #pka .a-renew-v{font:700 13px "DM Mono",ui-monospace,monospace;color:#FF2020}
+@keyframes pkaRenew{0%{box-shadow:0 0 0 0 rgba(255,32,32,.55),0 0 10px rgba(255,32,32,.35)}70%{box-shadow:0 0 0 9px rgba(255,32,32,0),0 0 16px rgba(255,32,32,.15)}100%{box-shadow:0 0 0 0 rgba(255,32,32,0),0 0 10px rgba(255,32,32,.35)}}
+html.pk-aurora #pka .a-foot{text-align:center;padding:20px 24px calc(34px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.1);margin-top:20px}
+html.pk-aurora #pka .a-foot a{font:12px "DM Mono",ui-monospace,monospace;color:rgba(255,255,255,.75);text-decoration:none;letter-spacing:.08em}
+html.pk-aurora #pka .a-foot a.mail{font-size:16px}
+html.pk-aurora #pka .a-foot span{color:rgba(255,255,255,.75);font-size:12px;margin:0 8px}
+
+/* TILES: dark smoked glass, border in their colour, full-strength rim on top and left; white light follows the finger; rise, count up, tilt, squish */
+html.pk-aurora #pka .a-tile{position:relative;border-radius:22px;padding:20px 16px 36px;min-height:110px;color:var(--n);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(var(--nr),.55);box-shadow:inset 2px 2px 0 var(--n),0 8px 20px rgba(0,0,0,.35);
+  transform:perspective(600px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));
+  transition:transform .55s var(--spring),border-radius .55s var(--spring)}
+html.pk-aurora #pka .a-tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(150px circle at var(--mx,25%) var(--my,0%),rgba(255,255,255,.12),transparent 60%)}
+html.pk-aurora #pka .a-tile.rise{animation:pkaRise .8s var(--spring) both}
+@keyframes pkaRise{from{opacity:0;transform:translateY(24px) scale(.9)}}
+html.pk-aurora #pka .a-tile:hover{--s:1.03}
+html.pk-aurora #pka .a-tile:active{--s:.92;border-radius:32px;transition-duration:.12s}
+html.pk-aurora #pka .a-tl{font:italic 14px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;min-height:2.8em;margin-bottom:10px}
+html.pk-aurora #pka .a-tc{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1;text-shadow:0 0 14px rgba(var(--nr),.45)}
+html.pk-aurora #pka .a-ts{position:absolute;bottom:12px;left:8px;right:8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:#fff}
+
+/* SLIDE-OUT (the real one, so Done, remove and notes keep working): dark, soft glow of the tile colour in its top corner, colour edge;
+   the pens keep drawing inside it (no blue light there, so the glow shows). Slides in with a small spring (from the mock-up); opens at once. */
+html.pk-aurora .mm-panel-overlay{background:rgba(0,0,0,.5)}
+html.pk-aurora .mm-panel{border-radius:28px 0 0 28px;background:radial-gradient(at 0% 0%,rgba(var(--mm-neon-rgb,6,214,160),.25),transparent 60%),#0b0d10;color:#e9edf1;border-left:0!important;
+  box-shadow:inset 1.5px 0 0 var(--mm-neon,#06D6A0),-14px 0 40px rgba(0,0,0,.6)!important;
+  transform:translateX(105%);transition:transform .65s var(--spring),visibility 0s linear .65s}
+html.pk-aurora .mm-panel.open{transform:none;transition:transform .65s var(--spring),visibility 0s linear 0s}
+html.pk-aurora .mm-panel .a-sky{background:none;animation:none}
+html.pk-aurora .mm-panel>:not(.a-sky){position:relative;z-index:1}
+html.pk-aurora .mm-panel-header{background:transparent;padding:calc(env(safe-area-inset-top,0px) + 22px) 64px 14px 20px;border-bottom:1px solid rgba(var(--mm-neon-rgb,6,214,160),.25)}
+html.pk-aurora .mm-panel-title{font-size:18px;font-weight:700;color:#fff}
+html.pk-aurora .mm-panel-sub{font-size:13px;color:#fff;opacity:.85}
+html.pk-aurora .mm-panel-close{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;width:42px;height:42px;border-radius:50%;background:#fff;font-size:18px;font-weight:800;
+  box-shadow:0 0 0 2px rgba(var(--mm-neon-rgb,6,214,160),.7),0 4px 14px rgba(0,0,0,.6);color:#0b0d10;transition:transform .4s var(--spring)}
+html.pk-aurora .mm-panel-close:active{transform:scale(.85)}
+html.pk-aurora .mm-panel-body .mm-empty{color:#fff}
+/* cards copy the tile exactly and never move */
+html.pk-aurora .mm-card{border:1px solid rgba(var(--mm-neon-rgb),.55)!important;border-radius:22px;padding:20px 18px;color:#fff;background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:inset 2px 2px 0 var(--mm-neon),0 8px 20px rgba(0,0,0,.35)!important}
+html.pk-aurora .mm-card.mm-card-done{border-color:#CC0000!important;box-shadow:inset 0 0 0 2px #CC0000,0 0 8px rgba(204,0,0,.35)!important}
+html.pk-aurora .mm-card-header{align-items:center;margin-bottom:10px}
+html.pk-aurora .mm-card-title{flex:1;font:italic 16px/1.4 Georgia,"Cormorant Garamond",serif;letter-spacing:.02em;color:var(--mm-neon)}
+html.pk-aurora .mm-card-key,html.pk-aurora .mm-card-val{font-size:14px;color:#fff}
+html.pk-aurora .mm-card-toggle{font-size:12px;color:#fff;border-top-color:rgba(var(--mm-neon-rgb),.25)}
+html.pk-aurora .mm-done-btn{border:0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:12px;background:#06D6A0;color:#06231a;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);transition:transform .4s var(--spring),border-radius .4s var(--spring)}
+html.pk-aurora .mm-done-btn:active{transform:scale(.9);border-radius:999px}
+html.pk-aurora .mm-card-done .mm-done-btn{background:#E5484D;color:#fff}
+html.pk-aurora .mm-dismiss-btn{background:#fff!important;border:1px solid #FF0000!important;color:#FF0000!important;font-weight:800;border-radius:8px!important;width:28px!important;height:28px!important}
+html.pk-aurora .mm-notes-input{background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.25)}
+
+/* SIGN-IN: smoked glass over the aurora and pen lines, emerald border and rim, all writing emerald */
+html.pk-aurora :is(.login-screen,.forgot-screen){position:relative;overflow:hidden;background:#040b18;background-image:none}
+html.pk-aurora :is(.login-screen,.forgot-screen)>:not(.a-sky){position:relative;z-index:1}
+html.pk-aurora .login-box{border-radius:24px;padding:32px 28px 28px;color:var(--em);background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid rgba(6,214,160,.45);box-shadow:inset 2px 2px 0 var(--em),0 16px 36px rgba(0,0,0,.5)}
+html.pk-aurora :is(.login-logo,.login-heading,.login-sub,.field label,.forgot-link,.back-link,.eye-btn){color:var(--em)}
+html.pk-aurora .field input{border:0;border-radius:18px;padding:13px 16px;color:var(--em);background:rgba(0,0,0,.45);border-radius:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
+html.pk-aurora .field input::placeholder{color:rgba(6,214,160,.6);opacity:1}
+html.pk-aurora .field input:focus{border-width:0;box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 0 0 2px var(--em),0 0 14px rgba(6,214,160,.3)}
+html.pk-aurora .btn-primary{border-radius:999px;padding:15px;font-weight:800;color:#06231a;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.15),0 10px 24px rgba(0,0,0,.45);transition:transform .45s var(--spring)}
+html.pk-aurora .btn-primary:active{transform:scale(.95)}
+/* sign-in words exactly as the mock-up: plain logo, normal-case labels, plain link (not the old app's spaced capitals) */
+html.pk-aurora .login-logo{font-size:18px;font-weight:800;line-height:1.2;font-family:Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;margin-bottom:18px}
+html.pk-aurora .field label{font:600 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none}
+html.pk-aurora :is(.forgot-link,.back-link){font:400 13px/1.4 Aptos,-apple-system,"Segoe UI",sans-serif}
+
+@media (prefers-reduced-motion:reduce){
+  html.pk-aurora .a-sky,html.pk-aurora #pka .a-top::after,html.pk-aurora #pka .a-renew,html.pk-aurora #pka .a-tile.rise{animation:none}
+  html.pk-aurora #pka .a-tile,html.pk-aurora .mm-panel,html.pk-aurora .mm-panel.open{transition:none}
+}

@@ -9,7 +9,7 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
 	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
 	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
-	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles"), item("miami", "Miami")];
+	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky"), item("doodles", "Doodles"), item("miami", "Miami"), item("aurora", "Aurora")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -218,4 +218,32 @@ Deno.test("every Miami rule is locked to Miami, so Classic cannot change", async
 	assert(selectors.length > 20, "rules found");
 	// the one other rule only hides Miami's own picture layers while another look is picked
 	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-miami") || part.trim() === "html:not(.pk-miami) .m-sky", "not locked to Miami: " + part.trim());
+});
+
+Deno.test("picking Aurora loads only its own files once and switches Miami off (Carl, 21 Dec)", async () => {
+	const r = await run(OWNER, "?menu=on");
+	r.items[5].onclick!();
+	r.items[6].onclick!();
+	assertEquals(r.classes.has("pk-aurora"), true);
+	assertEquals(r.classes.has("pk-miami"), false, "only one pack at a time");
+	assertEquals(r.store.cm_pack, "aurora");
+	assertEquals(r.links.length, 2, "Miami + Aurora style files");
+	assert(r.links[1].href.startsWith("/assets/css/pack-aurora.css?v="));
+	assert(r.scripts[1].src.startsWith("/assets/js/pack-aurora.js?v="));
+	r.items[5].onclick!(); r.items[6].onclick!();
+	assertEquals(r.links.length, 2, "nothing loaded twice");
+	r.items[0].onclick!();
+	assertEquals(r.classes.has("pk-aurora"), false, "Classic goes straight back");
+	const owner = await run(OWNER, "", { cm_pack: "aurora" });
+	assertEquals(owner.classes.has("pk-aurora"), false, "owners never get Aurora");
+	assertEquals(owner.scripts.length, 0);
+});
+
+Deno.test("every Aurora rule is locked to Aurora, so Classic cannot change", async () => {
+	const css = (await Deno.readTextFile("assets/css/pack-aurora.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
+	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
+	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
+	assert(selectors.length > 20, "rules found");
+	// the one other rule only hides Aurora's own background layers while another look is picked
+	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-aurora") || part.trim() === "html:not(.pk-aurora) .a-sky", "not locked to Aurora: " + part.trim());
 });

@@ -55,7 +55,7 @@ window.cmWinterBear=bear;
     '<div class="w-top"><div class="w-logo"><span>\u2605</span>CallMagnet</div><div class="w-right">' +
       '<button class="w-out" type="button">Sign out</button>' +
       '<div class="w-menu"><button class="w-hb" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>' +
-      '<div class="w-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button></div></div>' +
+      '<div class="w-list" role="menu"><button type="button" data-pack="classic">Classic (today\'s look)</button><button type="button" data-pack="winter">Winter</button><button type="button" data-pack="space">Space</button><button type="button" data-pack="nightsky">Night Sky</button><button type="button" data-pack="doodles">Doodles</button><button type="button" data-pack="miami">Miami</button><button type="button" data-pack="aurora">Aurora</button></div></div>' +
     '</div></div>' +
     '<div class="w-scr"><div class="w-main"><div class="w-name"></div><div class="w-sec">Customer requests</div><div class="w-grid"></div>' +
       '<div class="w-bottom" hidden><div class="w-renew"><div class="w-renew-l">Renewal in</div><div class="w-renew-v"></div></div></div></div>' +
