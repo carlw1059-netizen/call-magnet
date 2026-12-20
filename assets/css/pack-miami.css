@@ -26,8 +26,8 @@ html.pk-miami .m-sky::after{animation:pkmFlyB 62s linear infinite,pkmFlap 4.1s -
   45%{background-position:200px 220px,340px 290px}70%{background-position:300px 160px,220px 330px}100%{background-position:460px 120px,-40px 280px}}
 @keyframes pkmFlyB{0%{background-position:150px -30px,-40px 430px}20%{background-position:110px 90px,-40px 430px}
   40%{background-position:170px 200px,-40px 430px}60%{background-position:260px 250px,90px 390px}80%{background-position:330px 330px,220px 440px}100%{background-position:460px 380px,460px 360px}}
-html.pk-miami #pkm .m-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px);
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px));mask-image:linear-gradient(to bottom,transparent 0 calc(var(--tb,98px) - 6px),#000 calc(var(--tb,98px) + 12px))}
+/* no fade mask here: a mask stops the glass tiles blurring the picture behind them (seen 20 Dec); the tinted top bar covers the scroll instead */
+html.pk-miami #pkm .m-scr{position:absolute;inset:0;z-index:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:var(--tb,98px)}
 
 /* TOP BAR: tinted dark glass bar over the sunset; green line sweeps under it */
 html.pk-miami #pkm .m-top{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:16px 24px 10px;background:rgba(24,10,18,.7);box-shadow:inset 0 -1px 0 rgba(255,255,255,.18)}
