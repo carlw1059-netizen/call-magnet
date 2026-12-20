@@ -9,7 +9,7 @@ async function run(host: string, search: string, stored: Record<string, string> 
 	assert(html.includes('id="cmMenu" hidden'), "menu starts hidden in the page");
 	const el = () => ({ hidden: true, onclick: null as null | ((e: unknown) => void), setAttribute() {}, querySelectorAll: (_: string) => items, querySelector: () => null, insertBefore() {} });
 	const item = (pack: string, name: string) => ({ dataset: { pack, name }, textContent: "", onclick: null as null | (() => void) });
-	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space")];
+	const items = [item("classic", "Classic (today's look)"), item("winter", "Winter"), item("space", "Space"), item("nightsky", "Night Sky")];
 	const els: Record<string, ReturnType<typeof el>> = { cmMenu: el(), cmMenuBtn: el(), cmMenuList: el() };
 	const store = { ...stored };
 	const localStorage = {
@@ -134,4 +134,32 @@ Deno.test("every Space rule is locked to Space, so Classic cannot change", async
 	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
 	assert(selectors.length > 20, "rules found");
 	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-space"), "not locked to Space: " + part.trim());
+});
+
+Deno.test("picking Night Sky loads only its own files once and switches Space off (Carl, 20 Dec)", async () => {
+	const r = await run(OWNER, "?menu=on");
+	r.items[2].onclick!();
+	r.items[3].onclick!();
+	assertEquals(r.classes.has("pk-nightsky"), true);
+	assertEquals(r.classes.has("pk-space"), false, "only one pack at a time");
+	assertEquals(r.store.cm_pack, "nightsky");
+	assertEquals(r.links.length, 2, "Space + Night Sky style files");
+	assert(r.links[1].href.startsWith("/assets/css/pack-nightsky.css?v="));
+	assert(r.scripts[1].src.startsWith("/assets/js/pack-nightsky.js?v="));
+	r.items[2].onclick!(); r.items[3].onclick!();
+	assertEquals(r.links.length, 2, "nothing loaded twice");
+	r.items[0].onclick!();
+	assertEquals(r.classes.has("pk-nightsky"), false, "Classic goes straight back");
+	const owner = await run(OWNER, "", { cm_pack: "nightsky" });
+	assertEquals(owner.classes.has("pk-nightsky"), false, "owners never get Night Sky");
+	assertEquals(owner.scripts.length, 0);
+});
+
+Deno.test("every Night Sky rule is locked to Night Sky, so Classic cannot change", async () => {
+	const css = (await Deno.readTextFile("assets/css/pack-nightsky.css")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/"[^"]*"/g, '""');
+	const body = css.replace(/@keyframes[^{]*\{([^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(/@media[^{]*\{/g, "");
+	const selectors = [...body.matchAll(/([^{}]+)\{[^{}]*\}/g)].map((x) => x[1].trim()).filter(Boolean);
+	assert(selectors.length > 20, "rules found");
+	// the one other rule only hides Night Sky's own sky layers while another look is picked
+	for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) assert(part.trim().startsWith("html.pk-nightsky") || part.trim() === "html:not(.pk-nightsky) .n-sky", "not locked to Night Sky: " + part.trim());
 });
