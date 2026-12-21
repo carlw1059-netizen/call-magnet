@@ -78,7 +78,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261201a">
+<link rel="stylesheet" href="/assets/css/dashboard.css?v=20261221a">
 
 
 
@@ -290,10 +290,10 @@
     // so owners never get a style. The style file is only loaded once a style is picked.
     // each pack = its two files (loaded once, the first time it is picked); Space, Night Sky, Doodles + Miami added 20 Dec, Aurora 21 Dec
     var PACKS={space:['/assets/css/pack-space.css?v=20261220b','/assets/js/pack-space.js?v=20261221b'],
-               nightsky:['/assets/css/pack-nightsky.css?v=20261221a','/assets/js/pack-nightsky.js?v=20261221b'],
-               doodles:['/assets/css/pack-doodles.css?v=20261220a','/assets/js/pack-doodles.js?v=20261221b'],
-               miami:['/assets/css/pack-miami.css?v=20261221b','/assets/js/pack-miami.js?v=20261221b'],
-               aurora:['/assets/css/pack-aurora.css?v=20261221b','/assets/js/pack-aurora.js?v=20261221b']},loaded={};
+               nightsky:['/assets/css/pack-nightsky.css?v=20261221b','/assets/js/pack-nightsky.js?v=20261221b'],
+               doodles:['/assets/css/pack-doodles.css?v=20261221a','/assets/js/pack-doodles.js?v=20261221b'],
+               miami:['/assets/css/pack-miami.css?v=20261221c','/assets/js/pack-miami.js?v=20261221b'],
+               aurora:['/assets/css/pack-aurora.css?v=20261221c','/assets/js/pack-aurora.js?v=20261221b']},loaded={};
     var pack=on==='biz'?'space':'classic'; // a business owner's first open on a phone = Space
     try{var saved=localStorage.getItem('cm_pack');if(saved==='classic'||PACKS.hasOwnProperty(saved))pack=saved;}catch(e){}
     function apply(p){

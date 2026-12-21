@@ -110,7 +110,7 @@ html.pk-aurora .mm-dismiss-btn{background:#fff!important;border:1px solid #FF000
 html.pk-aurora .mm-notes-input{background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.25)}
 
 /* SIGN-IN: smoked glass over the aurora and pen lines, emerald border and rim, all writing emerald */
-html.pk-aurora :is(.login-screen,.forgot-screen){position:relative;overflow:hidden;background:#040b18;background-image:none}
+html.pk-aurora :is(.login-screen,.forgot-screen){overflow:hidden;background:#040b18;background-image:none}
 html.pk-aurora :is(.login-screen,.forgot-screen)>:not(.a-sky){position:relative;z-index:1}
 html.pk-aurora .login-box{border-radius:24px;padding:32px 28px 28px;color:var(--em);background:rgba(10,12,14,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   border:1px solid rgba(6,214,160,.45);box-shadow:inset 2px 2px 0 var(--em),0 16px 36px rgba(0,0,0,.5)}

@@ -104,7 +104,8 @@ body.panel-open .main { pointer-events: none; }
 
 
 .login-screen, .forgot-screen {
-  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;
+  /* pinned to the screen, never scrolls (Carl, 21 Dec); only the tiles page scrolls */
+  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; display: flex; align-items: center; justify-content: center; padding: 2rem;
   background: var(--bg-primary, #0E1419);
   background-image: radial-gradient(ellipse at 25% 35%, var(--accent-08, rgba(6,214,160,0.08)), transparent 45%),
                     radial-gradient(ellipse at 75% 65%, var(--accent-04, rgba(6,214,160,0.04)), transparent 40%);
