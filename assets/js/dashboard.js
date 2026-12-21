@@ -472,18 +472,7 @@ async function loadDashboard(user, opts = {}) {
   }
 
   if (currentClient.subscription_start) {
-    const start = new Date(currentClient.subscription_start);
-    const today = new Date();
-    const dayOfMonth = start.getDate();
-    let days;
-    if (currentClient.free_period_ends_at) {
-      const trialEnd = new Date(currentClient.free_period_ends_at);
-      days = Math.ceil((trialEnd - today) / 86400000);
-    } else {
-      let renewal = new Date(today.getFullYear(), today.getMonth(), dayOfMonth);
-      if (renewal <= today) renewal.setMonth(renewal.getMonth() + 1);
-      days = Math.ceil((renewal - today) / 86400000);
-    }
+    const days = renewalDays(currentClient, new Date());
     document.getElementById('renewalValue').textContent = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : days + ' days';
   }
 
@@ -493,6 +482,17 @@ async function loadDashboard(user, opts = {}) {
   loadStats().catch(e => console.error('loadStats failed during login', e));
   startAutoRefresh();
   return true;
+}
+
+// Days until the next renewal. While a free period runs: days to its end. After it (or with none):
+// monthly, on the day the free period ended, or else the start day. Before 21 Dec an ended free period said "Today" forever (Carl).
+function renewalDays(client, today) {
+  const trialEnd = client.free_period_ends_at ? new Date(client.free_period_ends_at) : null;
+  if (trialEnd && trialEnd > today) return Math.ceil((trialEnd - today) / 86400000);
+  const dayOfMonth = (trialEnd || new Date(client.subscription_start)).getDate();
+  let renewal = new Date(today.getFullYear(), today.getMonth(), dayOfMonth);
+  if (renewal <= today) renewal.setMonth(renewal.getMonth() + 1);
+  return Math.ceil((renewal - today) / 86400000);
 }
 
 function startAutoRefresh() {
